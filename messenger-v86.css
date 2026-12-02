@@ -1,0 +1,184 @@
+/* Otla3li Messenger v86 — contrast, tap targets, overlays, and gesture feedback */
+#messages .rim-chat-tools #rimCallAudioV50,
+#messages .rim-chat-tools #rimCallVideoV50,
+#messages .rim-chat-tools #rimChatMoreV50,
+#messages .rim-chat-tools #backChats{
+  display:grid!important;place-items:center!important;flex:0 0 40px!important;
+  width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;
+  padding:0!important;margin:0!important;border:1px solid #9bc9ad!important;
+  border-radius:50%!important;background:#e7f5ec!important;color:#075b3f!important;
+  opacity:1!important;visibility:visible!important;filter:none!important;
+  pointer-events:auto!important;box-shadow:0 1px 3px rgba(7,91,63,.12)!important;
+  font-size:0!important;line-height:1!important;
+}
+#messages .rim-chat-tools #rimCallAudioV50 .rim-v86-icon,
+#messages .rim-chat-tools #rimCallVideoV50 .rim-v86-icon,
+#messages .rim-chat-tools #rimChatMoreV50 .rim-v86-icon,
+#messages .rim-chat-tools #backChats .rim-v86-icon{
+  display:grid!important;place-items:center!important;width:22px!important;height:22px!important;
+  color:#075b3f!important;opacity:1!important;
+}
+#messages .rim-chat-tools .rim-v86-icon svg,
+#messages .rim-composer .rim-v86-icon svg{
+  display:block!important;width:22px!important;height:22px!important;
+  fill:none!important;stroke:#075b3f!important;stroke-width:2.1!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;opacity:1!important;
+}
+#messages .rim-chat-tools #rimChatMoreV50 .rim-v86-icon svg{fill:none!important;stroke-width:2.8!important}
+#messages .rim-chat-tools #backChats::before{content:none!important}
+#messages .rim-chat-tools #rimChatProfile,
+#messages .rim-chat-tools #chatDetails,
+#messages .rim-chat-tools #chatPrivacy{color:#174c38!important}
+#messages .rim-composer #attachMessage,
+#messages .rim-composer #voiceRecord,
+#messages .rim-composer #rimStickerBtnV50,
+#messages .rim-composer #rimGifBtnV50,
+#messages .rim-composer #sendMessage{
+  display:grid!important;place-items:center!important;flex:0 0 42px!important;
+  width:42px!important;min-width:42px!important;height:42px!important;min-height:42px!important;
+  padding:0!important;border:1px solid #a6cdb5!important;border-radius:50%!important;
+  background:#e7f5ec!important;color:#075b3f!important;
+  opacity:1!important;visibility:visible!important;filter:none!important;
+  pointer-events:auto!important;font-size:0!important;
+}
+#messages .rim-composer #rimGifBtnV50{
+  flex-basis:42px!important;width:42px!important;min-width:42px!important;
+  border-radius:14px!important;font-size:12px!important;font-weight:900!important;
+}
+#messages .rim-composer #sendMessage{
+  background:#087653!important;border-color:#087653!important;color:#fff!important;
+}
+#messages .rim-composer #sendMessage .rim-v86-icon svg{
+  stroke:#fff!important;width:21px!important;height:21px!important;
+}
+#messages .rim-composer .rim-v86-icon{
+  display:grid!important;place-items:center!important;width:22px!important;height:22px!important;
+  color:#075b3f!important;opacity:1!important;
+}
+#messages .rim-composer #sendMessage .rim-v86-icon{color:#fff!important}
+#messages .rim-composer #messageDraft{
+  background:#f4f8f5!important;color:#18382a!important;border:1px solid #a7cbb5!important;
+  opacity:1!important;
+}
+#messages .rim-chat-header{position:relative;z-index:2}
+#messages .rim-composer{position:relative;z-index:4}
+#rimStickerTrayV50{
+  position:fixed!important;z-index:2147483500!important;
+  inset-inline:10px!important;inset-block-end:calc(88px + env(safe-area-inset-bottom))!important;
+  display:grid!important;grid-template-columns:repeat(4,minmax(44px,1fr))!important;
+  gap:8px!important;max-width:360px!important;margin-inline-start:auto!important;
+  padding:12px!important;border:1px solid #b8d5c2!important;border-radius:20px!important;
+  background:#fff!important;color:#18382a!important;
+  box-shadow:0 16px 46px rgba(9,35,23,.28)!important;
+}
+#rimStickerTrayV50[hidden]{display:none!important}
+#rimStickerTrayV50 .rim-sticker-choice-v50{
+  display:grid!important;place-items:center!important;width:100%!important;height:48px!important;
+  border:1px solid #e0ebe3!important;border-radius:13px!important;
+  background:#f4faf6!important;color:#173d2b!important;font-size:27px!important;
+  opacity:1!important;visibility:visible!important;
+}
+#rimChatActionsV50[open]{
+  display:block!important;position:fixed!important;inset:0!important;margin:auto!important;
+  width:min(460px,calc(100vw - 28px))!important;max-width:calc(100vw - 28px)!important;
+  max-height:min(84dvh,760px)!important;overflow:auto!important;
+  padding:0!important;border:1px solid #cbded1!important;border-radius:22px!important;
+  background:#fff!important;color:#18382a!important;
+  box-shadow:0 22px 70px rgba(0,0,0,.32)!important;
+  z-index:2147483600!important;opacity:1!important;visibility:visible!important;
+}
+#rimChatActionsV50 .rim-privacy-head,
+#rimChatActionsV50 .rim-privacy-content,
+#rimChatActionsV50 .rim-privacy-actions{color:#18382a!important}
+#rimChatActionsV50 .rim-privacy-actions-v66{display:grid!important;grid-template-columns:1fr 1fr!important;gap:9px!important}
+#rimChatActionsV50 .rim-privacy-actions-v66 button{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-height:46px!important;padding:9px 12px!important;border:1px solid #087653!important;
+  border-radius:13px!important;background:#087653!important;color:#fff!important;
+  font-size:13px!important;font-weight:750!important;opacity:1!important;visibility:visible!important;
+}
+#rimChatActionsV50 .rim-privacy-actions-v66 button.rim-danger-v50{
+  background:#fff0ef!important;color:#a1261e!important;border-color:#e4aaa5!important;
+}
+#rimChatActionsV50 #rimCloseActionsV50,
+#rimChatActionsV50 #rimCloseActionsSecondaryV50{
+  background:#edf4ef!important;color:#174b37!important;border-color:#c3d9ca!important;
+}
+#rimChatActionsV50::backdrop{background:rgba(4,16,10,.58)!important;backdrop-filter:blur(4px)}
+#rimMessageMenu{
+  display:block!important;position:fixed!important;z-index:2147483601!important;
+  width:min(290px,calc(100vw - 16px))!important;max-height:min(72dvh,520px)!important;
+  overflow:auto!important;padding:9px!important;border:1px solid #c4d9cb!important;
+  border-radius:18px!important;background:#fff!important;color:#18382a!important;
+  box-shadow:0 18px 52px rgba(0,0,0,.28)!important;opacity:1!important;visibility:visible!important;
+  pointer-events:auto!important;overscroll-behavior:contain!important;
+}
+#rimMessageMenu .rim-message-menu-reactions{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  flex-wrap:nowrap!important;gap:4px!important;padding:7px 2px 9px!important;
+  border-bottom:1px solid #e5eee8!important;background:#fff!important;
+}
+#rimMessageMenu .rim-message-menu-reactions button{
+  display:grid!important;place-items:center!important;flex:0 0 38px!important;
+  width:38px!important;min-width:38px!important;height:38px!important;
+  border:1px solid #e1ece4!important;border-radius:50%!important;background:#f4faf6!important;
+  color:#173d2b!important;font-size:22px!important;opacity:1!important;
+}
+#rimMessageMenu .rim-message-menu-item{
+  display:flex!important;align-items:center!important;gap:10px!important;width:100%!important;
+  min-height:46px!important;margin:3px 0!important;padding:9px 12px!important;
+  border:0!important;border-radius:12px!important;background:transparent!important;
+  color:#18382a!important;text-align:right!important;font-size:13px!important;font-weight:700!important;
+  opacity:1!important;visibility:visible!important;
+}
+#rimMessageMenu .rim-message-menu-item:active{background:#eaf5ed!important}
+#rimMessageMenu .rim-message-menu-item.danger{color:#a1261e!important}
+#messages #chatBody .bubble.rim-v86-pressing{
+  outline:2px solid #66b68a!important;outline-offset:2px!important;
+  filter:brightness(1.04)!important;transition:none!important;
+}
+html[data-theme="dark"] #messages .rim-chat-tools #rimCallAudioV50,
+html[data-theme="dark"] #messages .rim-chat-tools #rimCallVideoV50,
+html[data-theme="dark"] #messages .rim-chat-tools #rimChatMoreV50,
+html[data-theme="dark"] #messages .rim-chat-tools #backChats,
+html[data-theme="dark"] #messages .rim-composer #attachMessage,
+html[data-theme="dark"] #messages .rim-composer #voiceRecord,
+html[data-theme="dark"] #messages .rim-composer #rimStickerBtnV50,
+html[data-theme="dark"] #messages .rim-composer #rimGifBtnV50{
+  background:#183d2e!important;color:#c4f1d5!important;border-color:#3f8060!important;
+}
+html[data-theme="dark"] #messages .rim-chat-tools .rim-v86-icon,
+html[data-theme="dark"] #messages .rim-composer .rim-v86-icon{
+  color:#c4f1d5!important;
+}
+html[data-theme="dark"] #messages .rim-chat-tools .rim-v86-icon svg,
+html[data-theme="dark"] #messages .rim-composer .rim-v86-icon svg{
+  stroke:#c4f1d5!important;
+}
+html[data-theme="dark"] #messages .rim-composer #sendMessage{
+  background:#087653!important;color:#fff!important;border-color:#087653!important;
+}
+html[data-theme="dark"] #rimStickerTrayV50{background:#17251e!important;color:#eaf7ee!important;border-color:#3f8060!important}
+html[data-theme="dark"] #rimStickerTrayV50 .rim-sticker-choice-v50{background:#203b2d!important;color:#eaf7ee!important;border-color:#355c44!important}
+html[data-theme="dark"] #rimChatActionsV50[open],
+html[data-theme="dark"] #rimMessageMenu{background:#17251e!important;color:#eaf7ee!important;border-color:#3f8060!important}
+html[data-theme="dark"] #rimMessageMenu .rim-message-menu-reactions{background:#17251e!important;border-color:#355c44!important}
+html[data-theme="dark"] #rimMessageMenu .rim-message-menu-item{color:#eaf7ee!important}
+@media(max-width:760px){
+  #messages .rim-chat-tools #rimCallAudioV50,
+  #messages .rim-chat-tools #rimCallVideoV50,
+  #messages .rim-chat-tools #rimChatMoreV50,
+  #messages .rim-chat-tools #backChats{
+    flex-basis:36px!important;width:36px!important;min-width:36px!important;
+    height:36px!important;min-height:36px!important;
+  }
+  #messages .rim-composer #attachMessage,
+  #messages .rim-composer #voiceRecord,
+  #messages .rim-composer #rimStickerBtnV50,
+  #messages .rim-composer #rimGifBtnV50,
+  #messages .rim-composer #sendMessage{
+    flex-basis:38px!important;width:38px!important;min-width:38px!important;
+    height:38px!important;min-height:38px!important;
+  }
+  #rimChatActionsV50[open]{width:calc(100vw - 22px)!important;max-width:none!important}
+}
