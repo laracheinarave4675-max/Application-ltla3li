@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { Script } from 'node:vm';
+import { spawnSync } from 'node:child_process';
 import { readApplicationSource } from './helpers/read-application-source.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -50,6 +51,18 @@ test('all extracted application scripts parse as classic JavaScript', () => {
     const code = read(path);
     assert.doesNotThrow(() => new Script(code, { filename: path }), path);
   }
+});
+
+test('recovery utility is guarded and never downgrades PWA versions', () => {
+  const source = read('tools/recover_public_site.py');
+  assert.ok(source.includes('https://otla3li-community.onrender.com'));
+  assert.ok(source.includes('--confirm-overwrite'));
+  assert.ok(source.includes('OTLAALY_RECOVERY_BASE'));
+  assert.doesNotMatch(source, /content=["']67["']|otlaaly-shell-v67|otlaaly-v67-mobile-header/);
+  const syntax = spawnSync('python3', ['-c', 'import ast,sys; ast.parse(sys.stdin.read())'], {
+    input: source, encoding: 'utf8'
+  });
+  assert.equal(syntax.status, 0, syntax.stderr || 'Python recovery script failed to parse');
 });
 
 test('large inline scripts are not reintroduced into the HTML shell', () => {
