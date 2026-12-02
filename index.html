@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="87"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="88"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -2615,14 +2615,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   document.body.append(actions);
   // Close the native modal when the backdrop is tapped and always clear any
   // legacy inline overrides after close(), so the dialog cannot remain stuck.
-  actions.addEventListener('click',event=>{if(event.target===actions&&actions.open)actions.close('backdrop');});
-  actions.addEventListener('close',()=>{
-    ['display','position','inset','margin','z-index'].forEach(property=>actions.style.removeProperty(property));
-    actions.removeAttribute('open');
-  });
   actions.addEventListener('cancel',event=>{
     event.preventDefault();
-    if(actions.open)actions.close('escape');
+    if(typeof window.rimCloseMoreActionsV88==='function')window.rimCloseMoreActionsV88();
+    else if(actions.open)actions.close('escape');
   });
 
   const callDialog=document.createElement('dialog');
@@ -2730,28 +2726,65 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     await removeCallChannel();
   }
   async function setupPeerConnection(type){
-    callPC=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+    if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;callPC.close();callPC=null;}
+    if(callLocal){callLocal.getTracks().forEach(track=>track.stop());callLocal=null;}
+    callPC=new RTCPeerConnection({
+      iceServers:[
+        {urls:'stun:stun.l.google.com:19302'},
+        {urls:'stun:stun1.l.google.com:19302'}
+      ]
+    });
     callLocal=await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});
-    callRemote=new MediaStream();callLocal.getTracks().forEach(track=>callPC.addTrack(track,callLocal));
-    callPC.ontrack=event=>{
-      (event.streams?.[0]?.getTracks()||[event.track]).forEach(track=>callRemote.addTrack(track));
+    if(!callLocal.getAudioTracks().length)throw new Error('لم يمنح المتصفح إذن الميكروفون');
+    if(type==='video'&&!callLocal.getVideoTracks().length)throw new Error('لم يتم تشغيل الكاميرا');
+    callRemote=new MediaStream();
+    callLocal.getTracks().forEach(track=>callPC.addTrack(track,callLocal));
+    callPC.ontrack=async event=>{
+      const stream=event.streams?.[0];
+      if(stream){
+        callRemote=stream;
+      }else if(!callRemote.getTracks().some(track=>track.id===event.track.id)){
+        callRemote.addTrack(event.track);
+      }
       if(type==='video'){
-        $('rimRemoteVideoV50').srcObject=callRemote;
+        const remoteVideo=$('rimRemoteVideoV50');
+        remoteVideo.srcObject=callRemote;
+        remoteVideo.hidden=false;
+        try{await remoteVideo.play();}catch(error){console.warn('[call] remote video autoplay was blocked',error);}
         const avatar=$('rimCallAvatarV70');if(avatar)avatar.hidden=true;
-      }else $('rimRemoteAudioV50').srcObject=callRemote;
-    };
-    callPC.onicecandidate=event=>{if(event.candidate)void callSend('candidate',{candidate:event.candidate.toJSON()}).catch(()=>{});};
-    callPC.onconnectionstatechange=()=>{
-      if(!callPC)return;
-      if(callPC.connectionState==='connected'){callState='connected';startCallDuration();callStatus('متصل');callButtons(false,false,true);}
-      if(callPC.connectionState==='disconnected')callStatus('الاتصال غير مستقر، نحاول استعادته…');
-      if(callPC.connectionState==='failed'){
-        void closeCall(false,'failed',{keepOpen:true,title:'تعذّر الاتصال',message:'تعذّر إنشاء اتصال ثابت بهذه الشبكة. تحقق من الإنترنت أو جرّب شبكة أخرى.'});
+      }else{
+        const remoteAudio=$('rimRemoteAudioV50');
+        remoteAudio.srcObject=callRemote;
+        try{await remoteAudio.play();}catch(error){console.warn('[call] remote audio autoplay was blocked',error);}
       }
     };
-    $('rimLocalVideoV50').srcObject=type==='video'?callLocal:null;
-    $('rimLocalVideoV50').hidden=type!=='video';$('rimRemoteVideoV50').hidden=type!=='video';$('rimRemoteAudioV50').hidden=type==='video';
-    callMicMuted=false;callCameraDisabled=false;callSpeakerMuted=false;updateCallMediaButtons();
+    callPC.onicecandidate=event=>{
+      if(event.candidate)void callSend('candidate',{candidate:event.candidate.toJSON()}).catch(error=>console.warn('[call] candidate send failed',error?.message||error));
+    };
+    callPC.onconnectionstatechange=()=>{
+      if(!callPC)return;
+      if(callPC.connectionState==='connected'){
+        callState='connected';startCallDuration();callStatus('متصل');callButtons(false,false,true);
+      }
+      if(callPC.connectionState==='disconnected')callStatus('الاتصال غير مستقر، نحاول استعادته…');
+      if(callPC.connectionState==='failed'){
+        void closeCall(false,'failed',{keepOpen:true,title:'تعذّر الاتصال',message:'تعذّر إنشاء اتصال ثابت بهذه الشبكة. قد تتطلب الشبكة خادم TURN، وهو غير مهيأ حالياً.'});
+      }
+    };
+    const localVideo=$('rimLocalVideoV50');
+    localVideo.srcObject=type==='video'?callLocal:null;
+    localVideo.hidden=type!=='video';
+    $('rimRemoteVideoV50').srcObject=null;
+    $('rimRemoteVideoV50').hidden=type!=='video';
+    $('rimRemoteAudioV50').srcObject=null;
+    $('rimRemoteAudioV50').hidden=type==='video';
+    if(type==='video'){
+      localVideo.muted=true;localVideo.playsInline=true;
+      localVideo.autoplay=true;localVideo.hidden=false;
+      try{await localVideo.play();}catch(error){console.warn('[call] local preview autoplay was blocked',error);}
+    }
+    callMicMuted=false;callCameraDisabled=false;callSpeakerMuted=false;
+    updateCallMediaButtons();
   }
   async function applyQueuedIce(){
     if(!callPC?.remoteDescription)return;
@@ -2823,36 +2856,61 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callState!=='idle'){say('هناك مكالمة نشطة بالفعل');return;}
     const attempt=++callAttemptSeq,requestedConversation=activeConversation;
     callConversation=requestedConversation;callType=type;callState='outgoing';callStartedAt=0;callSessionId=null;
+    callDialog.dataset.mode=type;
     $('rimCallTitleV50').textContent=type==='video'?'مكالمة فيديو صادرة':'مكالمة صوتية صادرة';
     $('rimCallHangupV50').textContent='إنهاء المكالمة';$('rimCallHangupV50').disabled=false;
     $('rimCallAvatarV70').textContent=(peerTitle().trim().slice(0,1)||'ر');$('rimCallAvatarV70').hidden=false;
-    callStatus('جارٍ تجهيز المكالمة…');callButtons(false,false,true);
+    $('rimLocalVideoV50').hidden=type!=='video';$('rimRemoteVideoV50').hidden=type!=='video';$('rimRemoteAudioV50').hidden=type==='video';
+    callStatus(type==='video'?'جارٍ طلب إذن الكاميرا والميكروفون…':'جارٍ طلب إذن الميكروفون…');
+    callButtons(false,false,true);
     if(!callDialog.open)callDialog.showModal();
+    try{callDialog.focus({preventScroll:true});}catch{}
     try{
+      // Prepare local media immediately while the original button gesture is active.
+      // This makes the caller's camera preview visible during ringing, not after answer.
+      await setupPeerConnection(type);
+      if(attempt!==callAttemptSeq||callState!=='outgoing')return;
+      callButtons(false,false,true);
+      callStatus(type==='video'?'الكاميرا جاهزة · جارٍ الاتصال بالطرف الآخر…':'الميكروفون جاهز · جارٍ الاتصال بالطرف الآخر…');
+
       const member=await activePeer();
       if(attempt!==callAttemptSeq||callState!=='outgoing')return;
       if(member.error||!member.data?.user_id)throw new Error('تعذر تحديد الطرف الآخر');
-      callPeer=member.data.user_id;callStatus('جارٍ الاتصال بالطرف الآخر…');
+      callPeer=member.data.user_id;
       const joined=await joinCallChannel(requestedConversation);
-      if(!joined||attempt!==callAttemptSeq||callState!=='outgoing')return;
-      const ready=waitForCallPeer(16000);
-      const created=await sb.from('call_sessions').insert({conversation_id:requestedConversation,caller_id:user.id,callee_id:callPeer,call_type:type,status:'ringing'}).select('id').single();
+      if(!joined||attempt!==callAttemptSeq||callState!=='outgoing')throw new Error('تعذر تفعيل قناة الاتصال');
+
+      // Subscribe to "ready" before creating the session, so a fast answer
+      // cannot race ahead of the waiting promise.
+      const ready=waitForCallPeer(35000);
+      const created=await sb.from('call_sessions').insert({
+        conversation_id:requestedConversation,caller_id:user.id,callee_id:callPeer,call_type:type,status:'ringing'
+      }).select('id').single();
       if(created.error||!created.data?.id)throw new Error(created.error?.message||'تعذر إنشاء جلسة المكالمة');
-      if(attempt!==callAttemptSeq||callState!=='outgoing'){await finalizeIncomingCall(created.data.id,'missed');return;}
+      if(attempt!==callAttemptSeq||callState!=='outgoing'){
+        await finalizeIncomingCall(created.data.id,'missed');return;
+      }
       callSessionId=created.data.id;
-      callTimer=setTimeout(()=>{if(callState==='outgoing')void closeCall(true,'missed',{keepOpen:true,title:'لم يتم الرد',message:'لم يرد الطرف الآخر على المكالمة.'});},35000);
+      callTimer=setTimeout(()=>{
+        if(callState==='outgoing')void closeCall(true,'missed',{
+          keepOpen:true,title:'لم يتم الرد',message:'لم يرد الطرف الآخر على المكالمة.'
+        });
+      },35000);
+      callStatus(type==='video'?'يرن · معاينة الكاميرا ظاهرة لك فقط حتى يرد الطرف الآخر':'يرن · الميكروفون جاهز حتى يرد الطرف الآخر');
       await ready;
       if(attempt!==callAttemptSeq||callState!=='outgoing')return;
-      callStatus('تم الرد — جارٍ تشغيل الميكروفون والكاميرا…');
-      await setupPeerConnection(type);callButtons(false,false,true);
-      if(attempt!==callAttemptSeq||callState!=='outgoing')return;
-      const offer=await callPC.createOffer();await callPC.setLocalDescription(offer);await callSend('offer',{media:type,offer:callPC.localDescription});
-      callStatus('يرن على الطرف الآخر…');
+      callStatus('تم الرد · جارٍ إنشاء اتصال الصوت والصورة…');
+      const offer=await callPC.createOffer();
+      await callPC.setLocalDescription(offer);
+      await callSend('offer',{media:type,offer:callPC.localDescription});
+      callStatus('تم إرسال العرض · جارٍ ربط الطرفين…');
     }catch(error){
       if(attempt!==callAttemptSeq)return;
       const detail=error?.message||'تحقق من الاتصال والأذونات';
       console.error('[call] start failed',error);
-      await closeCall(false,'failed',{keepOpen:true,title:'تعذّر بدء المكالمة',message:'لم نتمكن من بدء الاتصال: '+detail});
+      await closeCall(false,'failed',{
+        keepOpen:true,title:'تعذّر بدء المكالمة',message:'لم نتمكن من بدء الاتصال: '+detail
+      });
     }
   }
   async function acceptCall(){
@@ -2930,33 +2988,40 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   $('rimCallAudioV50')?.addEventListener('click',()=>void startCall('audio'));
   $('rimCallVideoV50')?.addEventListener('click',()=>void startCall('video'));
   $('rimChatMoreV50')?.setAttribute('aria-label','المزيد من خيارات المحادثة');
-  $('rimChatMoreV50')?.addEventListener('click',event=>{
-    event.preventDefault();
-    if(!actions.open){try{actions.showModal();}catch(error){console.error('[chat] could not open actions',error);}}
-  });
+  const actionsBackdrop=document.createElement('div');
+  actionsBackdrop.id='rimChatActionsBackdropV88';
+  actionsBackdrop.className='rim-chat-actions-backdrop-v88';
+  actionsBackdrop.hidden=true;
+  document.body.append(actionsBackdrop);
+  const closeMoreActions=()=>{
+    if(actions.open)actions.close('dismiss');
+    actions.removeAttribute('open');
+    actionsBackdrop.hidden=true;
+    document.body.style.removeProperty('overflow');
+  };
   const openMoreActions=()=>{
     if(actions.open)return;
-    try{actions.showModal();}
+    actionsBackdrop.hidden=false;
+    document.body.style.setProperty('overflow','hidden');
+    try{actions.show();}
     catch(error){
       console.error('[chat] could not open actions',error);
-      actions.setAttribute('open','');
-      actions.style.setProperty('position','fixed','important');
-      actions.style.setProperty('z-index','2147483600','important');
-      actions.style.setProperty('display','block','important');
+      actionsBackdrop.hidden=true;
+      document.body.style.removeProperty('overflow');
+      say('تعذر فتح خيارات المحادثة في هذا المتصفح');
     }
   };
-  window.rimOpenMoreActionsV86 = openMoreActions;
-  document.addEventListener('pointerup',event=>{
-    const more=event.target.closest('#rimChatMoreV50');
-    if(!more)return;
-    event.preventDefault();
-    openMoreActions();
-  },true);
-  document.addEventListener('click',event=>{
-    const more=event.target.closest('#rimChatMoreV50');
-    if(!more)return;
-    event.preventDefault();
-    openMoreActions();
+  window.rimOpenMoreActionsV86=openMoreActions;
+  window.rimCloseMoreActionsV88=closeMoreActions;
+  actionsBackdrop.addEventListener('click',closeMoreActions);
+  actions.addEventListener('close',()=>{
+    actionsBackdrop.hidden=true;
+    document.body.style.removeProperty('overflow');
+  });
+  $('rimCloseActionsV50')?.addEventListener('click',closeMoreActions);
+  $('rimCloseActionsSecondaryV50')?.addEventListener('click',closeMoreActions);
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&actions.open)closeMoreActions();
   },true);
   $('rimOpenSettingsFromActionsV66')?.addEventListener('click',()=>{actions.close();void rimV49OpenSettings();});
   $('rimOpenMembersFromActionsV66')?.addEventListener('click',()=>{actions.close();void showChatInfo();});
