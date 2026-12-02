@@ -29,7 +29,7 @@
  const toneOptions=[['','افتراضي'],['🏻','فاتح'],['🏼','فاتح متوسط'],['🏽','متوسط'],['🏾','داكن متوسط'],['🏿','داكن']];
  const toneEligible=new Set('👋 🤚 🖐️ ✋ 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🙏 💪'.split(' '));
  const stickerData=[['🥰','محبة'],['😂','ضحكة'],['🤣','ضحك كثير'],['😍','إعجاب'],['😘','قبلة'],['🤗','عناق'],['😎','رائع'],['🥳','مبروك'],['🤝','اتفاق'],['👏','أحسنت'],['👍','تمام'],['🙏','شكراً'],['❤️','أحببت'],['🔥','مذهل'],['💯','ممتاز'],['🌹','وردة'],['🎉','احتفال'],['✨','جميل'],['🙌','يا سلام'],['💪','قوة'],['😢','حزين'],['😭','دموع'],['😮','مندهش'],['🤔','أفكر'],['😴','نائم'],['👋','أهلاً'],['✅','تم'],['💐','زهور'],['🌟','نجمة'],['🫶','محبة']];
- const all=emojiRows.map(([emoji,label,category])=>({emoji,label,category}));
+ const all=emojiRows.map(([emoji,label,category,arabic])=>({emoji,label:arabic||label,searchLabel:label,category}));
  let recent=read('otla3li:emoji-recent-v89').concat(read('otla3li:emoji-recent-v88')).filter((x,i,a)=>a.indexOf(x)===i).slice(0,48);
  let favorites=new Set(read('otla3li:emoji-favorites-v89').concat(read('otla3li:emoji-favorites-v88')));
  let tone='',activeTab='emoji',activeCategory='recent';
@@ -84,7 +84,7 @@
   renderCategories();grid.replaceChildren();
   const query=normalize(search.value.trim());
   let source;
-  if(query)source=all.filter(item=>normalize(item.label).includes(query)||normalize(item.emoji).includes(query));
+  if(query)source=all.filter(item=>normalize(item.label).includes(query)||normalize(item.searchLabel).includes(query)||normalize(item.emoji).includes(query));
   else if(activeCategory==='recent')source=recent.map(emoji=>all.find(item=>item.emoji===emoji)).filter(Boolean);
   else if(activeCategory==='favorites')source=[...favorites].map(emoji=>all.find(item=>item.emoji===emoji)).filter(Boolean);
   else source=all.filter(item=>item.category===activeCategory);
