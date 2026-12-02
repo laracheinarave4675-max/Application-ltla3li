@@ -35,7 +35,7 @@ test('long press message action set includes reply, quick reactions, copy, forwa
     "window.rimOpenMessageMenuV86=(id)=>",
     "window.rimSetReplyV85?.(message)",
     "message_reactions').upsert",
-    "saved_messages').upsert",
+    "saved_messages').insert",
     "message_pins').insert",
     "message_hidden_for_users').upsert",
     "messages').update({",
