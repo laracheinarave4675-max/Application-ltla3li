@@ -703,7 +703,7 @@
     addAction(body,'الحظر','منع الرسائل المباشرة من هذا الحساب','⛔',()=>navigate('block'));
   }
   async function renderPolls(body,token){
-    const groupId=window.rimActiveConversationGroupId;
+    const groupId=window.rimActiveConversationGroupId,uid=currentUser()?.id;
     if(!isGroup()||!groupId){addNotice(body,'الاستفتاءات متاحة داخل محادثات المجموعات فقط.','warning');return;}
     const [pollResult,role]=await Promise.all([
       sb.from('group_polls').select('id,question,is_closed,closes_at,created_at,created_by')
@@ -712,32 +712,38 @@
     ]);
     if(token!==state.renderToken)return;
     if(pollResult.error)throw pollResult.error;
-    const polls=pollResult.data||[];
-    const ids=polls.map(p=>p.id);
-    const [optionResult,voteResult]=ids.length?await Promise.all([
+    const polls=pollResult.data||[],ids=polls.map(p=>p.id);
+    const [optionResult,myVoteResult,countResult]=ids.length?await Promise.all([
       sb.from('group_poll_options').select('id,poll_id,label,sort_order')
         .in('poll_id',ids).order('sort_order',{ascending:true}),
-      sb.from('group_poll_votes').select('poll_id,option_id,user_id').in('poll_id',ids)
-    ]):[{data:[],error:null},{data:[],error:null}];
+      sb.from('group_poll_votes').select('poll_id,option_id').eq('user_id',uid).in('poll_id',ids),
+      sb.rpc('rim_group_poll_results_v102',{target_group_id:groupId})
+    ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];
     if(token!==state.renderToken)return;
     if(optionResult.error)throw optionResult.error;
-    if(voteResult.error)throw voteResult.error;
+    if(myVoteResult.error)throw myVoteResult.error;
+    if(countResult.error)throw countResult.error;
 
-    const optionsByPoll=new Map(),votesByPoll=new Map();
+    const optionsByPoll=new Map(),votesByPoll=new Map(),myVotes=new Map();
     (optionResult.data||[]).forEach(option=>{
       if(!optionsByPoll.has(option.poll_id))optionsByPoll.set(option.poll_id,[]);
       optionsByPoll.get(option.poll_id).push(option);
     });
-    (voteResult.data||[]).forEach(vote=>{
-      if(!votesByPoll.has(vote.poll_id))votesByPoll.set(vote.poll_id,[]);
-      votesByPoll.get(vote.poll_id).push(vote);
+    (countResult.data||[]).forEach(item=>{
+      if(!votesByPoll.has(item.poll_id))votesByPoll.set(item.poll_id,[]);
+      votesByPoll.get(item.poll_id).push(item);
     });
+    (myVoteResult.data||[]).forEach(item=>myVotes.set(item.poll_id,item));
 
-    addNotice(body,'صوّت على خيار واحد. يمكنك تغيير اختيارك ما دام الاستفتاء مفتوحاً، وتظهر النتائج بعد التصويت.');
+    addNotice(body,'صوّت على خيار واحد. يمكنك تغيير اختيارك ما دام الاستفتاء مفتوحاً. تظهر النتائج كأعداد مجمّعة دون كشف هوية المصوّتين.');
     addSection(body,'إنشاء استفتاء');
     const createCard=el('section','rim-group-create-card-v102');
     const question=el('input','rim-suite-input');question.type='text';question.maxLength=180;question.placeholder='ما السؤال الذي تريد طرحه؟';
     addField(createCard,'السؤال',question);
+    const deadline=el('input','rim-suite-input');deadline.type='datetime-local';
+    const localNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+    deadline.min=localNow;
+    addField(createCard,'موعد إغلاق التصويت (اختياري)',deadline);
     const optionHost=el('div','rim-group-poll-create-options-v102');
     const optionInputs=[];
     const addPollOption=(value='')=>{
@@ -752,16 +758,21 @@
       });
       row.append(input,remove);optionHost.append(row);optionInputs.push(input);
     };
-    addPollOption();addPollOption();
-    createCard.append(optionHost);
-    addButton(createCard,'إضافة خيار',()=>addPollOption(),'');
+    addPollOption();addPollOption();createCard.append(optionHost);
+    addButton(createCard,'إضافة خيار',()=>addPollOption());
     addButton(createCard,'نشر الاستفتاء',async()=>{
       const values=optionInputs.map(input=>input.value.trim()).filter(Boolean);
       if(question.value.trim().length<3){notify('اكتب سؤالاً من 3 أحرف على الأقل.');return;}
       if(values.length<2||values.length>6){notify('أضف من خيارين إلى 6 خيارات.');return;}
       if(new Set(values.map(value=>value.toLocaleLowerCase())).size!==values.length){notify('لا تكرر الخيار نفسه.');return;}
+      let closesAt=null;
+      if(deadline.value){
+        const date=new Date(deadline.value);
+        if(Number.isNaN(date.getTime())||date.getTime()<=Date.now()){notify('اختر موعد إغلاق قادماً وصحيحاً.');return;}
+        closesAt=date.toISOString();
+      }
       const result=await sb.rpc('rim_create_group_poll_v102',{
-        target_group_id:groupId,poll_question:question.value.trim(),poll_options:values
+        target_group_id:groupId,poll_question:question.value.trim(),poll_options:values,poll_closes_at:closesAt
       });
       if(result.error)throw result.error;
       notify('نُشر الاستفتاء في المجموعة.');
@@ -774,20 +785,20 @@
     polls.forEach(poll=>{
       const card=el('article','rim-group-poll-card-v102');
       const heading=el('strong','rim-group-poll-question-v102',poll.question);
-      const votes=votesByPoll.get(poll.id)||[];
+      const counts=votesByPoll.get(poll.id)||[];
+      const myVote=myVotes.get(poll.id)||null;
       const options=optionsByPoll.get(poll.id)||[];
-      const myVote=votes.find(v=>v.user_id===currentUser()?.id);
       const expired=!!poll.closes_at&&new Date(poll.closes_at).getTime()<=Date.now();
       const closed=!!poll.is_closed||expired;
-      const showResults=!!myVote||closed;
-      const total=votes.length;
-      const meta=el('small','rim-group-poll-meta-v102',total+' صوت · '+(closed?'منتهٍ':'مفتوح'));
-      card.append(heading,meta);
+      const total=counts.reduce((sum,item)=>sum+Number(item.vote_count||0),0);
+      const status=closed?'منتهٍ':'مفتوح';
+      const deadlineText=poll.closes_at?' · يغلق '+groupDateLabel(poll.closes_at):'';
+      card.append(heading,el('small','rim-group-poll-meta-v102',total+' صوت · '+status+deadlineText));
       const optionHost=el('div','rim-group-poll-options-v102');
       options.forEach(option=>{
-        const count=votes.filter(v=>v.option_id===option.id).length;
+        const count=Number(counts.find(item=>item.option_id===option.id)?.vote_count||0);
         const percent=total?Math.round(count/total*100):0;
-        if(showResults){
+        if(myVote||closed){
           const row=el('div','rim-group-poll-result-v102');
           const line=el('div','rim-group-poll-result-line-v102');
           line.append(el('span','',option.label),el('b','',count+' · '+percent+'%'));
@@ -808,21 +819,32 @@
           const selected=optionHost.querySelector('input[type="radio"]:checked');
           const optionId=selected?.value||myVote?.option_id;
           if(!optionId){notify('اختر أحد الخيارات أولاً.');return;}
-          const saved=await sb.from('group_poll_votes').upsert({
-            poll_id:poll.id,option_id:optionId,user_id:currentUser().id
-          },{onConflict:'poll_id,user_id'});
+          const saved=await sb.from('group_poll_votes').upsert({poll_id:poll.id,option_id:optionId,user_id:uid},{onConflict:'poll_id,user_id'});
           if(saved.error)throw saved.error;
           notify('تم تسجيل تصويتك.');
           await renderPanel();
         });
         voteButton.classList.add('rim-suite-primary');
       }
-      if((role==='owner'||role==='moderator'||poll.created_by===currentUser()?.id)&&!closed){
+      if(poll.created_by===uid&&Date.now()-new Date(poll.created_at).getTime()<=15*60*1000&&!closed){
+        addButton(card,'تعديل السؤال',()=>{
+          const editor=el('div','rim-group-poll-create-option-v102');
+          const input=el('input','rim-suite-input');input.type='text';input.maxLength=180;input.value=poll.question;
+          const save=el('button','rim-suite-small-button','حفظ');save.type='button';
+          save.addEventListener('click',async()=>{
+            const value=input.value.trim();if(value.length<3){notify('السؤال قصير جداً.');return;}
+            const result=await sb.from('group_polls').update({question:value}).eq('id',poll.id);
+            if(result.error)throw result.error;
+            notify('عُدّل سؤال الاستفتاء.');await renderPanel();
+          });
+          editor.append(input,save);card.append(editor);
+        });
+      }
+      if((role==='owner'||role==='moderator'||poll.created_by===uid)&&!closed){
         addButton(card,'إنهاء الاستفتاء',async()=>{
           const result=await sb.from('group_polls').update({is_closed:true}).eq('id',poll.id);
           if(result.error)throw result.error;
-          notify('أُغلق الاستفتاء.');
-          await renderPanel();
+          notify('أُغلق الاستفتاء.');await renderPanel();
         },{className:'rim-suite-button'});
       }
       body.append(card);
@@ -830,7 +852,7 @@
   }
 
   async function renderGroupEvents(body,token){
-    const groupId=window.rimActiveConversationGroupId;
+    const groupId=window.rimActiveConversationGroupId,uid=currentUser()?.id;
     if(!isGroup()||!groupId){addNotice(body,'الفعاليات متاحة داخل محادثات المجموعات فقط.','warning');return;}
     const [eventResult,role]=await Promise.all([
       sb.from('group_events').select('id,title,description,location,starts_at,status,created_by,created_at')
@@ -839,8 +861,22 @@
     ]);
     if(token!==state.renderToken)return;
     if(eventResult.error)throw eventResult.error;
+    const events=eventResult.data||[],ids=events.map(event=>event.id);
+    const [mineResult,countsResult]=ids.length?await Promise.all([
+      sb.from('group_event_responses').select('event_id,response').eq('user_id',uid).in('event_id',ids),
+      sb.rpc('rim_group_event_response_counts_v102',{target_group_id:groupId})
+    ]):[{data:[],error:null},{data:[],error:null}];
+    if(token!==state.renderToken)return;
+    if(mineResult.error)throw mineResult.error;
+    if(countsResult.error)throw countsResult.error;
+    const myResponses=new Map((mineResult.data||[]).map(row=>[row.event_id,row.response]));
+    const countsByEvent=new Map();
+    (countsResult.data||[]).forEach(row=>{
+      if(!countsByEvent.has(row.event_id))countsByEvent.set(row.event_id,{});
+      countsByEvent.get(row.event_id)[row.response]=Number(row.response_count||0);
+    });
     const canManage=role==='owner'||role==='moderator';
-    addNotice(body,'شارك موعداً واضحاً مع أعضاء المجموعة؛ سيظهر الحدث هنا لدى كل من ينتمي إلى المجموعة.');
+    addNotice(body,'شارك موعداً واضحاً مع أعضاء المجموعة، ثم حدّد حضورك. تظهر أعداد التأكيدات دون كشف اختيارات بقية الأعضاء.');
     addSection(body,'إنشاء فعالية');
     const form=el('section','rim-group-create-card-v102');
     const eventTitle=el('input','rim-suite-input');eventTitle.type='text';eventTitle.maxLength=120;eventTitle.placeholder='مثلاً: لقاء نهاية الأسبوع';
@@ -858,7 +894,7 @@
       if(titleText.length<2){notify('اكتب عنواناً من حرفين على الأقل.');return;}
       if(!startsAt.value||Number.isNaN(date.getTime())||date.getTime()<=Date.now()){notify('اختر موعداً قادماً وصحيحاً.');return;}
       const saved=await sb.from('group_events').insert({
-        group_id:groupId,created_by:currentUser().id,title:titleText,
+        group_id:groupId,created_by:uid,title:titleText,
         description:eventDescription.value.trim(),location:eventLocation.value.trim(),
         starts_at:date.toISOString(),status:'scheduled'
       });
@@ -869,23 +905,43 @@
     body.append(form);
 
     addSection(body,'مواعيد المجموعة');
-    const events=eventResult.data||[];
     if(!events.length){addNotice(body,'لا توجد فعاليات مسجلة بعد.');return;}
     events.forEach(item=>{
       const card=el('article','rim-group-event-card-v102'+(item.status==='cancelled'?' cancelled':''));
-      const heading=el('strong','rim-group-event-title-v102',item.title);
-      const meta=el('small','rim-group-event-date-v102',groupDateLabel(item.starts_at));
-      card.append(heading,meta);
+      card.append(el('strong','rim-group-event-title-v102',item.title));
+      card.append(el('small','rim-group-event-date-v102',groupDateLabel(item.starts_at)));
       if(item.location)card.append(el('div','rim-group-event-location-v102','📍 '+item.location));
       if(item.description)card.append(el('p','rim-group-event-description-v102',item.description));
-      if(item.status==='cancelled')card.append(el('span','rim-group-event-status-v102','أُلغيت الفعالية'));
-      else if(canManage||item.created_by===currentUser()?.id){
-        addButton(card,'إلغاء الفعالية',async()=>{
-          const result=await sb.from('group_events').update({status:'cancelled'}).eq('id',item.id);
-          if(result.error)throw result.error;
-          notify('أُلغيت الفعالية.');
-          await renderPanel();
-        },{className:'rim-suite-button danger'});
+      const counts=countsByEvent.get(item.id)||{};
+      card.append(el('small','rim-group-event-date-v102',
+        'سأحضر: '+(counts.going||0)+' · ربما: '+(counts.maybe||0)+' · لن أحضر: '+(counts.not_going||0)
+      ));
+      if(item.status==='cancelled'){
+        card.append(el('span','rim-group-event-status-v102','أُلغيت الفعالية'));
+      }else{
+        const responseHost=el('div','rim-group-event-responses-v102');
+        const choices=[['going','سأحضر'],['maybe','ربما'],['not_going','لن أحضر']];
+        choices.forEach(([value,label])=>{
+          const button=el('button','rim-suite-small-button'+(myResponses.get(item.id)===value?' active':''),label);
+          button.type='button';
+          button.addEventListener('click',async()=>{
+            const result=await sb.from('group_event_responses').upsert(
+              {event_id:item.id,user_id:uid,response:value},{onConflict:'event_id,user_id'}
+            );
+            if(result.error)throw result.error;
+            notify('تم تحديث ردّك على الفعالية.');
+            await renderPanel();
+          });
+          responseHost.append(button);
+        });
+        card.append(responseHost);
+        if(canManage||item.created_by===uid){
+          addButton(card,'إلغاء الفعالية',async()=>{
+            const result=await sb.from('group_events').update({status:'cancelled'}).eq('id',item.id);
+            if(result.error)throw result.error;
+            notify('أُلغيت الفعالية.');await renderPanel();
+          },{className:'rim-suite-button danger'});
+        }
       }
       body.append(card);
     });
