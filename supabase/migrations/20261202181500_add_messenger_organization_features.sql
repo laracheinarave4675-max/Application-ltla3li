@@ -150,6 +150,11 @@ BEGIN
     pg_catalog.hashtextextended(NEW.conversation_id::text, 0)
   );
 
+  DELETE FROM public.pinned_messages AS p
+  WHERE p.conversation_id = NEW.conversation_id
+    AND p.expires_at IS NOT NULL
+    AND p.expires_at <= statement_timestamp();
+
   SELECT count(*)
     INTO existing_pins
   FROM public.pinned_messages AS p
