@@ -27,8 +27,8 @@ test('every local script referenced by HTML exists and is precached', () => {
   const localScripts = [...html.matchAll(/<script\b[^>]*src=["'](\/[^"']+)["'][^>]*>/gi)]
     .map(match => match[1].split('?')[0]);
   for (const asset of localScripts) {
-    assert.ok(existsSync(resolve(root, asset.slice(1))), \`missing script asset: \${asset}\`);
-    assert.ok(sw.includes(\`'\${asset}'\`), \`script not included in service-worker cache: \${asset}\`);
+    assert.ok(existsSync(resolve(root, asset.slice(1))), 'missing script asset: ' + asset);
+    assert.ok(sw.includes("'" + asset + "'"), 'script not included in service-worker cache: ' + asset);
   }
 });
 
