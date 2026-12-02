@@ -3016,34 +3016,25 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   $('rimCallAudioV50')?.addEventListener('click',()=>void startCall('audio'));
   $('rimCallVideoV50')?.addEventListener('click',()=>void startCall('video'));
   $('rimChatMoreV50')?.setAttribute('aria-label','المزيد من خيارات المحادثة');
-  const actionsBackdrop=document.createElement('div');
-  actionsBackdrop.id='rimChatActionsBackdropV88';
-  actionsBackdrop.className='rim-chat-actions-backdrop-v88';
-  actionsBackdrop.hidden=true;
-  document.body.append(actionsBackdrop);
+  // Use the browser's native modal top-layer. A handmade backdrop had
+  // competing click handlers and could intercept taps without dismissing it.
   const closeMoreActions=()=>{
-    if(actions.open)actions.close('dismiss');
-    actions.removeAttribute('open');
-    actionsBackdrop.hidden=true;
+    try{if(actions.open)actions.close('dismiss');}
+    catch(error){console.warn('[chat] dialog close fallback',error);actions.removeAttribute('open');}
     document.body.style.removeProperty('overflow');
   };
   const openMoreActions=()=>{
     if(actions.open)return;
-    actionsBackdrop.hidden=false;
-    document.body.style.setProperty('overflow','hidden');
-    try{actions.show();}
+    try{actions.showModal();}
     catch(error){
       console.error('[chat] could not open actions',error);
-      actionsBackdrop.hidden=true;
-      document.body.style.removeProperty('overflow');
-      say('تعذر فتح خيارات المحادثة في هذا المتصفح');
+      say('تعذر فتح خيارات المحادثة. أعد تحميل الصفحة ثم جرّب مجدداً.');
     }
   };
   window.rimOpenMoreActionsV86=openMoreActions;
   window.rimCloseMoreActionsV88=closeMoreActions;
-  actionsBackdrop.addEventListener('click',closeMoreActions);
   actions.addEventListener('close',()=>{
-    actionsBackdrop.hidden=true;
+    actions.removeAttribute('open');
     document.body.style.removeProperty('overflow');
   });
   $('rimCloseActionsV50')?.addEventListener('click',closeMoreActions);
@@ -3053,8 +3044,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   },true);
   $('rimOpenSettingsFromActionsV66')?.addEventListener('click',()=>{actions.close();void rimV49OpenSettings();});
   $('rimOpenMembersFromActionsV66')?.addEventListener('click',()=>{actions.close();void showChatInfo();});
-  $('rimCloseActionsV50')?.addEventListener('click',()=>actions.close());
-  $('rimCloseActionsSecondaryV50')?.addEventListener('click',()=>actions.close());
   $('rimReportUserV50')?.addEventListener('click',()=>void reportUser());
   $('rimBlockUserV50')?.addEventListener('click',()=>void blockUser());
   $('rimCallAcceptV50').addEventListener('click',()=>void acceptCall());
