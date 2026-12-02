@@ -2592,7 +2592,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   let callSessionId=null,callStartedAt=0,callDurationTimer=null,callInboxChannel=null,callInboxUserId=null;
   let peerReadyResolve=null,peerReadyReject=null,peerReadyTimer=null;
   let callMicMuted=false,callCameraDisabled=false,callSpeakerMuted=false;
-  let callChannelPromise=null,callChannelPromiseFor=null,callAttemptSeq=0;
+  let callChannelPromise=null,callChannelPromiseFor=null,callChannelPromiseCancel=null,callAttemptSeq=0;
 
   const actions=document.createElement('dialog');
   actions.id='rimChatActionsV50';actions.className='rim-chat-privacy-dialog rim-chat-actions-v50';
@@ -2660,7 +2660,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   function updateCallMediaButtons(){const muted=callLocal?.getAudioTracks().every(t=>!t.enabled)??false;const camOff=callLocal?.getVideoTracks().every(t=>!t.enabled)??false;$('rimCallMuteV66').textContent=muted?'تشغيل الميكروفون':'كتم الميكروفون';$('rimCallCameraV66').textContent=camOff?'تشغيل الكاميرا':'إيقاف الكاميرا';$('rimCallSpeakerV66').textContent=callSpeakerMuted?'تشغيل الصوت':'كتم الصوت';}
   async function removeCallChannel(){
     const old=callChannel;callChannel=null;callReady=false;
-    callChannelPromise=null;callChannelPromiseFor=null;
+    if(callChannelPromiseCancel)callChannelPromiseCancel();
+    callChannelPromise=null;callChannelPromiseFor=null;callChannelPromiseCancel=null;
     if(old){try{await sb.removeChannel(old);}catch{}}
   }
   async function closeCall(sendSignal=true,finalStatus=null){
@@ -2735,8 +2736,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callReady&&callChannel&&callConversation===id)return true;
     if(callChannelPromise&&callChannelPromiseFor===id)return callChannelPromise;
     if(callChannelPromise){
-      const previous=callChannel;callChannel=null;callReady=false;
-      callChannelPromise=null;callChannelPromiseFor=null;
+      const previous=callChannel;
+      if(callChannelPromiseCancel)callChannelPromiseCancel();
+      callChannel=null;callReady=false;callChannelPromise=null;callChannelPromiseFor=null;callChannelPromiseCancel=null;
       if(previous)void sb.removeChannel(previous);
     }
     if(callChannel){const old=callChannel;callChannel=null;callReady=false;void sb.removeChannel(old);}
@@ -2747,8 +2749,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     const pending=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});
     callChannelPromise=pending;callChannelPromiseFor=id;
     let settled=false;
-    const timer=setTimeout(()=>{if(!settled){settled=true;rejectReady(new Error('انتهت مهلة تفعيل قناة المكالمة'));}},9000);
+    const timer=setTimeout(()=>{if(!settled){settled=true;callChannelPromiseCancel=null;rejectReady(new Error('انتهت مهلة تفعيل قناة المكالمة'));}},9000);
+    const cancel=()=>{
+      if(settled)return;
+      settled=true;clearTimeout(timer);resolveReady(false);
+    };
+    callChannelPromiseCancel=cancel;
     channel.subscribe(status=>{
+      if(callChannel!==channel||callConversation!==id)return;
       if(status==='SUBSCRIBED'&&!settled){settled=true;clearTimeout(timer);callReady=true;resolveReady(true);}
       else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)&&!settled){settled=true;clearTimeout(timer);rejectReady(new Error('تعذر تفعيل قناة المكالمة'));}
     });
@@ -2756,7 +2764,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     catch(error){
       if(callChannel===channel){callChannel=null;callReady=false;void sb.removeChannel(channel);}
       throw error;
-    }finally{if(callChannelPromise===pending){callChannelPromise=null;callChannelPromiseFor=null;}}
+    }finally{
+      if(callChannelPromise===pending){callChannelPromise=null;callChannelPromiseFor=null;callChannelPromiseCancel=null;}
+    }
   }
   async function startCall(type){
     if(!user||!activeConversation){say('افتح محادثة أولاً');return;}
@@ -2774,8 +2784,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       if(attempt!==callAttemptSeq||callState!=='outgoing')return;
       if(member.error||!member.data?.user_id)throw new Error('تعذر تحديد الطرف الآخر');
       callPeer=member.data.user_id;callStatus('جارٍ الاتصال بالطرف الآخر…');
-      await joinCallChannel(requestedConversation);
-      if(attempt!==callAttemptSeq||callState!=='outgoing')return;
+      const joined=await joinCallChannel(requestedConversation);
+      if(!joined||attempt!==callAttemptSeq||callState!=='outgoing')return;
       const ready=waitForCallPeer(16000);
       const created=await sb.from('call_sessions').insert({conversation_id:requestedConversation,caller_id:user.id,callee_id:callPeer,call_type:type,status:'ringing'}).select('id').single();
       if(created.error||!created.data?.id)throw new Error(created.error?.message||'تعذر إنشاء جلسة المكالمة');
@@ -2925,7 +2935,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       $('rimCallTitleV50').textContent=(callType==='video'?'مكالمة فيديو واردة من ':'مكالمة صوتية واردة من ')+callerName;
       $('rimCallAvatarV70').textContent=(callerName.trim().slice(0,1)||'ر');
     }).catch(()=>{});
-    try{await joinCallChannel(callConversation);if(callSessionId===incomingSession)await callSend('ready');}
+    try{const joined=await joinCallChannel(callConversation);if(joined&&callSessionId===incomingSession)await callSend('ready');}
     catch(error){if(callSessionId===incomingSession){say('تعذر استقبال المكالمة: '+(error?.message||'قناة الاتصال غير متاحة'));await closeCall(false,'failed');}return;}
   }
   async function startCallInbox(userId){
