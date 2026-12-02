@@ -186,10 +186,10 @@
   async function getPreference(){
     const uid=currentUser()?.id,conv=conversationId();
     const result=await sb.from('conversation_preferences')
-      .select('show_read_receipts,show_composing,archived_at,pinned_at,is_favorite,muted_until,theme_key')
+      .select('show_read_receipts,show_composing,archived_at,pinned_at,is_favorite,muted_until,theme_key,mute_group_mentions')
       .eq('conversation_id',conv).eq('user_id',uid).maybeSingle();
     if(result.error)throw result.error;
-    return result.data||{show_read_receipts:true,show_composing:true,archived_at:null,pinned_at:null,is_favorite:false,muted_until:null,theme_key:'default'};
+    return result.data||{show_read_receipts:true,show_composing:true,archived_at:null,pinned_at:null,is_favorite:false,muted_until:null,theme_key:'default',mute_group_mentions:false};
   }
   async function savePreference(patch){
     const uid=currentUser()?.id,conv=conversationId();
@@ -217,10 +217,18 @@
     const groupId=window.rimActiveConversationGroupId;
     if(!isGroup()||!groupId)return null;
     const result=await sb.from('groups')
-      .select('id,name,description,city,category,created_by,visibility,avatar_path,cover_path')
+      .select('id,name,description,city,category,created_by,visibility,join_approval_required,announcement_only,avatar_path,cover_path')
       .eq('id',groupId).maybeSingle();
     if(result.error)throw result.error;
     return result.data||null;
+  }
+  function randomInviteTokenV103(){
+    const bytes=new Uint8Array(32);crypto.getRandomValues(bytes);
+    return Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+  }
+  async function sha256HexV103(value){
+    const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(value));
+    return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
   }
   async function getGroupRole(groupId=window.rimActiveConversationGroupId){
     const uid=currentUser()?.id;
@@ -1055,11 +1063,25 @@
     addField(body,'إظهار إيصالات القراءة',readReceipts);
     const composing=el('input','');composing.type='checkbox';composing.checked=prefs.show_composing!==false;
     addField(body,'إظهار أنك تكتب أو تسجل صوتاً',composing);
-    addButton(body,'حفظ إعدادات الخصوصية',async()=>{
-      await savePreference({show_read_receipts:readReceipts.checked,show_composing:composing.checked});
-      notify('حُفظت إعدادات الخصوصية.');
-    });
-    addNotice(body,'تؤثر هذه الإعدادات على المحادثة الحالية فقط. لا يعني الكتم حذف الرسائل أو إيقاف استقبالها.');
+    if(isGroup()){
+      const muteMentions=el('input','');muteMentions.type='checkbox';muteMentions.checked=!!prefs.mute_group_mentions;
+      addField(body,'كتم تنبيهات @all فقط',muteMentions);
+      addButton(body,'حفظ إعدادات الخصوصية',async()=>{
+        await savePreference({
+          show_read_receipts:readReceipts.checked,
+          show_composing:composing.checked,
+          mute_group_mentions:muteMentions.checked
+        });
+        notify('حُفظت إعدادات الخصوصية.');
+      });
+      addNotice(body,'يمكن لتنبيه @all الوصول حتى عند كتم المجموعة، ما لم تفعّل هذا الخيار. إعدادات القراءة والكتابة تخص هذه المحادثة.');
+    }else{
+      addButton(body,'حفظ إعدادات الخصوصية',async()=>{
+        await savePreference({show_read_receipts:readReceipts.checked,show_composing:composing.checked});
+        notify('حُفظت إعدادات الخصوصية.');
+      });
+      addNotice(body,'تؤثر هذه الإعدادات على المحادثة الحالية فقط. لا يعني الكتم حذف الرسائل أو إيقاف استقبالها.');
+    }
   }
   async function renderTheme(body,token){
     const prefs=await getPreference();
