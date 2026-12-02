@@ -516,3 +516,65 @@ $function$;
 REVOKE ALL ON FUNCTION private.notify_rim_activity() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION private.notify_rim_activity() TO service_role;
 
+
+-- Notify group owners/moderators when a join request arrives, and notify applicants after review.
+CREATE OR REPLACE FUNCTION private.notify_group_join_request_v103()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_admin record;
+BEGIN
+  IF TG_OP='INSERT' AND NEW.status='pending' THEN
+    FOR v_admin IN
+      SELECT gm.user_id
+      FROM public.group_members gm
+      WHERE gm.group_id=NEW.group_id AND gm.role IN ('owner','moderator')
+      UNION
+      SELECT g.created_by
+      FROM public.groups g
+      WHERE g.id=NEW.group_id
+    LOOP
+      IF v_admin.user_id IS DISTINCT FROM NEW.user_id THEN
+        INSERT INTO public.notifications(recipient_id,actor_id,kind,entity_id)
+        VALUES (v_admin.user_id,NEW.user_id,'group_invite',NEW.group_id);
+      END IF;
+    END LOOP;
+  ELSIF TG_OP='UPDATE'
+     AND OLD.status='pending'
+     AND NEW.status IN ('approved','rejected')
+     AND NEW.reviewed_by IS NOT NULL THEN
+    INSERT INTO public.notifications(recipient_id,actor_id,kind,entity_id)
+    VALUES (NEW.user_id,NEW.reviewed_by,'group_invite',NEW.group_id);
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.notify_group_join_request_v103() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.notify_group_join_request_v103() TO service_role;
+DROP TRIGGER IF EXISTS group_join_requests_notify_v103 ON public.group_join_requests;
+CREATE TRIGGER group_join_requests_notify_v103
+  AFTER INSERT OR UPDATE OF status ON public.group_join_requests
+  FOR EACH ROW EXECUTE FUNCTION private.notify_group_join_request_v103();
+
+-- Realtime updates keep a moderator's pending-request list fresh.
+DO $publication_v103$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_publication WHERE pubname='supabase_realtime') THEN
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_catalog.pg_publication_tables
+      WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='group_join_requests'
+    ) THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.group_join_requests;
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM pg_catalog.pg_publication_tables
+      WHERE pubname='supabase_realtime' AND schemaname='public' AND tablename='group_member_tags'
+    ) THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.group_member_tags;
+    END IF;
+  END IF;
+END;
+$publication_v103$;
