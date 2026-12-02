@@ -31,7 +31,7 @@ test('camera flip chooses the opposite camera and has a release-and-retry fallba
  const start=html.indexOf('async function rimSwitchCameraV90()');
  const end=html.indexOf("rimCallFlipV88')?.addEventListener('click'",start);
  const fn=html.slice(start,end);
- assert.ok(fn.includes('enumerateDevices()'));
+ assert.ok(fn.includes('enumerateDevices?.()'));
  assert.ok(fn.includes('facingMode:{exact:nextFacing}'));
  assert.ok(fn.includes('oldTrack.stop()'));
  assert.ok(fn.includes('sender.replaceTrack(nextTrack)'));
