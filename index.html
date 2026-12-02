@@ -2745,6 +2745,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   }
   async function setupPeerConnection(type){
     callDialog.dataset.mode=type;
+    callDialog.dataset.callRole='outgoing';
     callDialog.dataset.remoteVideo=type==='video'?'waiting':'none';
     $('rimCallRemotePlaceholderV88').hidden=false;
     if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;callPC.close();callPC=null;}
@@ -3116,7 +3117,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callSessionId===row.id)return;
     if(callState!=='idle'){await finalizeIncomingCall(row.id,'rejected');return;}
     callSessionId=row.id;callConversation=row.conversation_id;callPeer=row.caller_id;callType=row.call_type==='video'?'video':'audio';callState='incoming';callStartedAt=0;
-    callDialog.dataset.mode=callType;callDialog.dataset.remoteVideo=callType==='video'?'waiting':'none';
+    callDialog.dataset.mode=callType;callDialog.dataset.callRole='incoming';callDialog.dataset.remoteVideo=callType==='video'?'waiting':'none';
     const incomingSession=row.id,defaultCaller='أحد جهات اتصالك';
     $('rimCallTitleV50').textContent=(callType==='video'?'مكالمة فيديو واردة من ':'مكالمة صوتية واردة من ')+defaultCaller;
     callDialog.dataset.mode=callType;
@@ -4773,4 +4774,4 @@ document.addEventListener('click',event=>{
 },true);
 })();
 </script>
-<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-v88.js" defer></script></body></html>
+<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script></body></html>
