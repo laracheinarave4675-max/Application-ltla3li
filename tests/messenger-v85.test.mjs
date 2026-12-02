@@ -33,6 +33,7 @@ test('Messenger v85 preserves long-press and adds swipe-to-reply and double-tap 
   const base = read('index.html');
   const source = read('messenger-v85.js');
   assert.ok(base.includes('function rimInstallMessageGesturesV78()'));
+  assert.ok(base.includes("const rimReactionSet = ['👍','❤️','😂','😮','😢','🙏','🎉']"));
   assert.ok(source.includes('Swipe right to reply'));
   assert.ok(source.includes('Two quick taps on the same message'));
   assert.ok(source.includes("window.rimToggleReaction(current.id, '❤️')"));
@@ -45,6 +46,8 @@ test('Messenger v85 adds usable group creation, emoji picker and message navigat
   assert.ok(source.includes('rimStartGroupV85'));
   assert.ok(source.includes('window.createGroup()'));
   assert.ok(source.includes('rimEmojiTrayV85'));
+  assert.ok(source.includes('new MutationObserver(refresh)'));
+  assert.ok(source.includes("setProperty('height', height + 'px', 'important')"));
   assert.ok(source.includes('rimChatScrollBottomV85'));
   assert.ok(css.includes('#rimEmojiTrayV85'));
   assert.ok(css.includes('#rimMessageMenu'));
