@@ -13,9 +13,9 @@ test('HTML version, service worker registration and cache version stay aligned',
   const html = read('index.html');
   const source = readApplicationSource(root);
   const sw = read('sw.js');
-  const appVersion = html.match(/name="app-version" content="(\\d+)"/)?.[1];
-  const registration = source.match(/navigator\\.serviceWorker\\.register\\('\\/sw\\.js\\?v=(\\d+)'/)?.[1];
-  const cache = sw.match(/CACHE_NAME='otlaaly-shell-v(\\d+)'/)?.[1];
+  const appVersion = html.match(/name="app-version" content="(\d+)"/)?.[1];
+  const registration = source.match(/navigator\.serviceWorker\.register\('\/sw\.js\?v=(\d+)'/)?.[1];
+  const cache = sw.match(/CACHE_NAME='otlaaly-shell-v(\d+)'/)?.[1];
   assert.ok(appVersion, 'app-version meta must exist');
   assert.equal(registration, appVersion, 'service worker URL query must match app-version');
   assert.equal(cache, appVersion, 'service worker cache must match app-version');
@@ -24,11 +24,11 @@ test('HTML version, service worker registration and cache version stay aligned',
 test('every local script referenced by HTML exists and is precached', () => {
   const html = read('index.html');
   const sw = read('sw.js');
-  const localScripts = [...html.matchAll(/<script\\b[^>]*src=["'](\\/[^"']+)["'][^>]*>/gi)]
+  const localScripts = [...html.matchAll(/<script\b[^>]*src=["'](\/[^"']+)["'][^>]*>/gi)]
     .map(match => match[1].split('?')[0]);
   for (const asset of localScripts) {
-    assert.ok(existsSync(resolve(root, asset.slice(1))), `missing script asset: ${asset}`);
-    assert.ok(sw.includes(`'${asset}'`), `script not included in service-worker cache: ${asset}`);
+    assert.ok(existsSync(resolve(root, asset.slice(1))), \`missing script asset: \${asset}\`);
+    assert.ok(sw.includes(\`'\${asset}'\`), \`script not included in service-worker cache: \${asset}\`);
   }
 });
 
@@ -53,8 +53,8 @@ test('all extracted application scripts parse as classic JavaScript', () => {
 
 test('large inline scripts are not reintroduced into the HTML shell', () => {
   const html = read('index.html');
-  const inline = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-    .filter(match => !/\\bsrc\\s*=/.test(match[1]) && match[2].trim().length > 500);
+  const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim().length > 500);
   assert.deepEqual(inline.map(x => x[2].length), []);
 });
 
