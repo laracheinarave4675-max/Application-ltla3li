@@ -168,3 +168,57 @@ html[data-theme="dark"] #messages .rim-load-older-v71{
 }
 #newChatDialog{max-height:min(82dvh,720px);overflow:auto}
 #newChatDialog::backdrop{background:rgba(7,18,24,.52);backdrop-filter:blur(3px)}
+
+
+/* v74: make call space and contextual actions immediately visible on phones. */
+#rimCallDialogV50.rim-call-dialog-v50[open]{
+  display:flex;flex-direction:column;gap:12px;max-height:min(92dvh,900px);
+}
+#rimCallDialogV50 .rim-call-heading{flex:none;min-height:50px}
+#rimCallDialogV50 .rim-call-media-v50{flex:1;min-height:220px}
+#rimCallDialogV50 .rim-call-avatar-v70{
+  position:absolute;inset:0;margin:auto;display:grid;place-items:center;
+  width:112px;height:112px;border-radius:50%;
+}
+#rimCallDialogV50 .rim-call-actions-v66{flex:none;padding-bottom:env(safe-area-inset-bottom)}
+#rimChatActionsV50.rim-chat-privacy-dialog{
+  width:min(440px,calc(100vw - 24px));max-height:min(82dvh,720px);
+  overflow:auto;overscroll-behavior:contain;z-index:13001;
+}
+#rimChatActionsV50 .rim-privacy-actions-v66 button{
+  min-height:46px;border-radius:14px;cursor:pointer;
+}
+#rimMessageMenu{
+  touch-action:pan-y;overscroll-behavior:contain;max-height:calc(100dvh - 16px);
+}
+#rimMessageMenu .rim-message-menu-reactions{position:sticky;top:0;background:var(--panel,#fff);z-index:1}
+@media(max-width:760px){
+  #rimCallDialogV50.rim-call-dialog-v50[open]{
+    position:fixed!important;inset:0!important;margin:0!important;
+    width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;
+    padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))!important;
+    border:0!important;border-radius:0!important;box-sizing:border-box!important;
+    justify-content:space-between!important;
+  }
+  #rimCallDialogV50 .rim-call-heading{text-align:center;justify-items:center;gap:5px}
+  #rimCallDialogV50 .rim-call-media-v50{
+    flex:1;min-height:0!important;width:100%;margin:8px 0;border-radius:24px;
+  }
+  #rimCallDialogV50 .rim-call-media-v50 video{max-height:none;height:100%;object-fit:cover}
+  #rimCallDialogV50 #rimLocalVideoV50{
+    width:clamp(82px,25vw,116px);height:clamp(112px,30vh,164px);
+    inset-inline-end:12px;inset-inline-start:auto;bottom:12px;z-index:3;
+  }
+  #rimCallDialogV50 .rim-call-actions-v66{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;
+    width:100%;padding:12px 0 0;
+  }
+  #rimCallDialogV50 .rim-call-actions-v66 button{
+    width:100%;min-width:0!important;min-height:48px!important;border-radius:16px!important;
+  }
+  #rimChatActionsV50.rim-chat-privacy-dialog{
+    position:fixed;inset:auto 10px 10px;margin:auto;
+    width:calc(100vw - 20px);max-width:none;max-height:80dvh;border-radius:22px;
+  }
+}
+html[data-theme="dark"] #rimChatActionsV50.rim-chat-privacy-dialog{background:#172332;color:#e8eef6}
