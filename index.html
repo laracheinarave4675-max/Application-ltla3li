@@ -2968,7 +2968,13 @@ function rimRenderReactions(bubble,message,reactionRows){
 
 /* Native v50 WebRTC controls remain the single call implementation. */
 
-})();</script>
+})();
+/* v68: wire the top search shortcut to the existing new-conversation people search. */
+document.getElementById('userSearchOpen')?.addEventListener('click',()=>{
+  if(typeof newConversation==='function') void newConversation();
+  else document.getElementById('newChat')?.click();
+});
+</script>
 </script><script id="rim-community-features">
 (function(){
 'use strict';
