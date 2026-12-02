@@ -55,9 +55,9 @@ test('legal copy does not claim password recovery is unavailable', () => {
 test('service worker cache and HTML app version are aligned', () => {
   const sw = read('sw.js');
   const html = readApplicationSource(root);
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v91'"));
+  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v92'"));
   assert.ok(sw.includes("'/otlaaly-maskable-icon.svg'"));
-  assert.ok(html.includes('name="app-version" content="91"'));
+  assert.ok(html.includes('name="app-version" content="92"'));
 });
 
 test('recovery UI JavaScript parses without syntax errors', () => {
