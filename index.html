@@ -2652,7 +2652,14 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(!callChannel||!callReady||!callPeer)throw new Error('قناة المكالمة الخاصة غير جاهزة');
     await callChannel.send({type:'broadcast',event:'signal',payload:{kind,from:user.id,to:callPeer,conversation_id:callConversation,call_session_id:callSessionId,...extra}});
   }
-  function callStatus(text){const n=$('rimCallStateV50');if(n)n.textContent=text;}
+  function callStatus(text){
+    const n=$('rimCallStateV50');if(n)n.textContent=text;
+    const value=String(text||'');
+    if(/متصل/.test(value))callDialog.dataset.state='connected';
+    else if(/يرن|يتصل|يتصل بك|بانتظار|ننتظر/.test(value))callDialog.dataset.state='ringing';
+    else if(/تعذر|لم يتمكن|انتهت|رفض|فائت/.test(value))callDialog.dataset.state='ended';
+    else callDialog.dataset.state='connecting';
+  }
   function callButtons(accept=false,reject=false,hangup=false){
     $('rimCallAcceptV50').hidden=!accept;$('rimCallRejectV50').hidden=!reject;$('rimCallHangupV50').hidden=!hangup;
     const mediaReady=hangup&&!!callLocal;
