@@ -55,19 +55,22 @@ test('video tracks are distinguished from audio tracks before hiding the remote 
   assert.ok(source.includes("remoteAudio.srcObject=callRemote"));
 });
 
-test('chat options use one click path, a visible backdrop, and explicit close handling',()=>{
+test('chat options use one native modal path with no competing manual backdrop',()=>{
   const js=read('messenger-v86.js');
   assert.ok(js.includes("const more=closest(event.target,'#rimChatMoreV50')"));
-  assert.ok(!js.includes("if(closest(event.target,'#rimChatMoreV50'))openActions()"));
+  assert.ok(js.includes("window.rimOpenMoreActionsV86"));
   const html=read('index.html');
-  assert.ok(html.includes("actionsBackdrop.id='rimChatActionsBackdropV88'"));
-  assert.ok(html.includes('actions.show()'));
+  assert.ok(html.includes('const openMoreActions=()=>'));
+  assert.ok(html.includes('actions.showModal()'));
+  assert.ok(html.includes('window.rimOpenMoreActionsV86=openMoreActions'));
   assert.ok(html.includes('window.rimCloseMoreActionsV88=closeMoreActions'));
-  assert.ok(html.includes("actionsBackdrop.addEventListener('click',closeMoreActions)"));
   assert.ok(html.includes("$('rimCloseActionsV50')?.addEventListener('click',closeMoreActions)"));
   assert.ok(html.includes("actions.addEventListener('close'"));
-  assert.ok(!html.includes("document.addEventListener('pointerup',event=>{\n    const more=event.target.closest('#rimChatMoreV50')"));
+  assert.ok(!html.includes('rimChatActionsBackdropV88'));
+  assert.ok(!html.includes('actions.show()'));
+  assert.ok(!html.includes("actions.style.setProperty('display','block','important')"));
 });
+
 
 test('PWA shell and assets are versioned to v88',()=>{
   const html=read('index.html');
@@ -78,4 +81,20 @@ test('PWA shell and assets are versioned to v88',()=>{
   assert.ok(html.includes('src="/messenger-v86.js"'));
   assert.ok(sw.includes("'/messenger-v86.css'"));
   assert.ok(sw.includes("'/messenger-v86.js'"));
+});
+
+test('video call renders local camera full-size while waiting and swaps to remote video on track',()=>{
+  const html=read('index.html');
+  const css=read('messenger-v86.css');
+  assert.ok(html.includes("callDialog.dataset.remoteVideo=type==='video'?'waiting':'none'"));
+  assert.ok(html.includes("callDialog.dataset.remoteVideo='connected'"));
+  assert.ok(css.includes('[data-mode="video"][data-remote-video="waiting"] #rimLocalVideoV50'));
+  assert.ok(css.includes('[data-mode="video"][data-remote-video="connected"] #rimRemoteVideoV50'));
+});
+test('video camera is reset and tracks are cleaned after the call ends',()=>{
+  const html=read('index.html');
+  assert.ok(html.includes("callDialog.dataset.mode='notice'"));
+  assert.ok(html.includes("$('rimLocalVideoV50').hidden=true"));
+  assert.ok(html.includes("$('rimRemoteVideoV50').hidden=true"));
+  assert.ok(html.includes("callLocal.getTracks().forEach(t=>t.stop())"));
 });
