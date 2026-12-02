@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { Script } from 'node:vm';
+import { readApplicationSource } from './helpers/read-application-source.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
@@ -29,7 +31,7 @@ test('every local script referenced by HTML exists and is precached', () => {
   }
 });
 
-test('large inline scripts are not reintroduced into the HTML shell', () => {
+test('all extracted application scripts parse as classic JavaScript', () => {\n  const source = readApplicationSource(root);\n  for (const path of [\n    'scripts/legacy-local-shell-v90.js', 'scripts/supabase-bootstrap-v90.js',\n    'scripts/live-data-v90.js', 'scripts/community-features-v90.js',\n    'scripts/ui-enhancements-v90.js', 'scripts/account-settings-v90.js',\n    'scripts/interaction-runtime-v90.js', 'scripts/product-dictionary-runtime-v90.js',\n    'scripts/chat-profile-preview-v90.js', 'scripts/navigation-layer-fix-v90.js'\n  ]) {\n    const code = read(path);\n    assert.doesNotThrow(() => new Script(code, { filename: path }), path);\n  }\n});\n\ntest('large inline scripts are not reintroduced into the HTML shell', () => {
   const html = read('index.html');
   const inline = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
     .filter(match => !/\bsrc\s*=/.test(match[1]) && match[2].trim().length > 500);
