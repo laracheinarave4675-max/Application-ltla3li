@@ -76,4 +76,4 @@ They also add soft-withdrawal metadata to messages, per-conversation archive/pin
 All three tables are RLS-enabled; direct anonymous access is revoked. The SQL snapshot appends both v100 migrations after the original schema baseline.
 
 
-The migration `20261202215540_messenger_suite_v100_legacy_delete_compatibility.sql` restores a temporary, sender-only DELETE policy for the already-serving v93 client, limited to messages no older than 48 hours. The v100 frontend uses the soft-withdrawal UPDATE path. This compatibility policy should be removed only after the new frontend is deployed and its rollout is confirmed.
+The migration `20261202215542_messenger_suite_v100_legacy_delete_compatibility.sql` restores a temporary, sender-only DELETE policy for the already-serving v93 client, limited to messages no older than 48 hours. The v100 frontend uses the soft-withdrawal UPDATE path. This compatibility policy should be removed only after the new frontend is deployed and its rollout is confirmed.
