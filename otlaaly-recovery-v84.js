@@ -226,7 +226,7 @@
       const phone = phoneInput.value.trim();
       const code = codeInput.value.trim();
       const newPassword = newPasswordInput.value;
-      if (!/^\\+222\\d{8}$/.test(phone) || !code || newPassword.length < 10 || newPassword.length > 72) {
+      if (!/^\+222\d{8}$/.test(phone) || !code || newPassword.length < 10 || newPassword.length > 72) {
         resetStatus.textContent = 'أدخل رقم موريتاني صحيحاً يبدأ بـ +222، ورمز الاسترداد، وكلمة مرور من 10 إلى 72 حرفاً.';
         return;
       }
