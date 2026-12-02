@@ -1,0 +1,63 @@
+# Supabase schema recovery reference
+
+This directory is the recovery baseline for the live application database as observed on 2026-12-02.
+
+## Why this exists
+
+The live project reported **54 applied migration records**, while the repository tracked five migration SQL files. The original historical SQL bodies are not present in this repository. Reconstructing those old migration bodies from version labels would be unsafe.
+
+To close the operational gap, this directory now contains:
+
+- `production_snapshot.sql`: a schema-only baseline generated from PostgreSQL catalogs. It captures application-owned `public` and `private` objects, current function definitions, indexes, triggers, policies, row-level security settings, and grants. Storage policies are included because Storage is part of the application access model.
+- `applied_migrations.md`: the exact version/name inventory returned by Supabase for the live project at snapshot time.
+
+The snapshot is **not** an incremental migration and must never be applied to the existing live database.
+
+## Restore procedure
+
+1. Create a new Supabase project in the same region/data residency required by the application.
+2. Confirm the standard Supabase `auth` and `storage` schemas exist, and that required extensions are available.
+3. Review `production_snapshot.sql` before running it. Apply it only to the new, empty project's SQL editor or a controlled restore process.
+4. Recreate the Storage buckets below with the exact privacy and MIME settings. The SQL snapshot captures Storage RLS policies but does not create provider-managed buckets.
+5. Deploy the five Edge Functions from `supabase/functions/` and set their secrets in the new project. Never copy secret values into GitHub.
+6. Configure Authentication settings, redirect URLs, SMTP, rate limits, leaked-password protection, and any enabled providers explicitly in the new project.
+7. Run the acceptance checklist in `OPERATIONS_REQUIRED.md` before changing any application endpoint to the new project.
+
+The baseline has not yet been validated against a disposable Supabase project. Treat it as a highly useful recovery reference, not as a certified one-click restore.
+
+## Storage buckets (live configuration observed 2026-12-02)
+
+| Bucket | Public | Max size | Allowed types |
+|---|---:|---:|---|
+| `rim-avatars` | Yes | 2 MiB | JPEG, PNG, WebP |
+| `rim-chat` | No | 25 MiB | DOC/DOCX, XLS/XLSX, PPT/PPTX, PDF, MP3/MP4 audio, OGG, WebM, GIF, JPEG, PNG, WebP, TXT, MP4/WebM video |
+| `rim-documents` | No | 10 MiB | PDF |
+| `rim-group-media` | No | 5 MiB | JPEG, PNG, WebP |
+| `rim-posts` | No | 25 MiB | JPEG, PNG, WebP, MP4, WebM |
+| `rim-products` | Yes | 5 MiB | JPEG, PNG, WebP |
+
+Public reads are intentional only for the avatar and product buckets. Chat, documents, group media, and post media remain private and depend on Storage RLS plus signed URLs.
+
+## Edge Function inventory
+
+The live project had these functions active at snapshot time:
+
+| Function | Live version | JWT gateway check |
+|---|---:|---|
+| `rim-register` | 12 | Disabled; validates request/origin and rate-limits internally |
+| `rim-username-auth` | 11 | Disabled; validates credentials/session internally |
+| `rim-recovery` | 3 | Disabled; validates recovery flow internally |
+| `rim-delete-account` | 4 | Disabled; validates bearer session and current password internally |
+| `rim-turn-credentials` | 1 | Enabled; requires a valid signed-in user JWT |
+
+Their source files are stored under `supabase/functions/`. For a new project, review each function's verification mode and origin allow-list before deployment. TURN remains optional; the endpoint returns `configured:false` until both TURN secrets are configured.
+
+Required function secrets include `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and a publishable/anon key where used. Add provider-specific TURN secrets only after a TURN server is provisioned. Never commit secret values.
+
+## Important exclusions
+
+This snapshot does not include user rows, Auth users/password hashes, Storage objects, Supabase-managed internals, organization settings, Auth leaked-password configuration, SMTP credentials, redirect URL settings, Edge Function secrets, DNS, or external TURN infrastructure. Those must be reconfigured and verified separately.
+
+## TURN credential endpoint added after this snapshot
+
+On 2026-12-02, `rim-turn-credentials` was added and deployed separately from the original four-function inventory. It requires a signed-in user JWT (`verify_jwt=true`) and rate-limits each user. It does not require any TURN secret to exist: without both `TURN_SERVER_URLS` and `TURN_SHARED_SECRET`, it returns `configured:false`. Configure both secrets only after provisioning a TURN server that uses the same shared-secret HMAC authentication. See `OPERATIONS_REQUIRED.md`.

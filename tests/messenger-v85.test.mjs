@@ -3,18 +3,19 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { readApplicationSource } from './helpers/read-application-source.mjs';
 import { Script } from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
 test('Messenger v85 assets are loaded by the PWA shell', () => {
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   const worker = read('sw.js');
   assert.ok(html.includes('href="/messenger-v85.css"'));
   assert.ok(html.includes('src="/messenger-v85.js"'));
-  assert.ok(html.includes('name="app-version" content="90"'));
-  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v90'"));
+  assert.ok(html.includes('name="app-version" content="93"'));
+  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v93'"));
   assert.ok(worker.includes("'/messenger-v85.css'"));
   assert.ok(worker.includes("'/messenger-v85.js'"));
 });
@@ -29,7 +30,7 @@ test('Messenger v85 script parses and wires safe message interactions', () => {
 });
 
 test('message reply and reaction bridges are explicitly exposed for the v85 layer', () => {
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   assert.ok(html.includes('window.rimSetReplyV85 = rimSetReply'));
   assert.ok(html.includes('window.rimToggleReactionV85 = rimToggleReaction'));
 });
