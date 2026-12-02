@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="77"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="78"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -2290,6 +2290,7 @@ loadMessages = async function(){
 
   const rows=(result.data||[]).reverse();
   const rowById=new Map(rows.map(row=>[row.id,row]));
+  window.rimV78MessageById=new Map(rows.map(row=>[row.id,row]));
   const others=(members.data||[]).filter(row=>row.user_id!==user.id);
   const profileMap=new Map((members.data||[]).map(row=>{
     const value=Array.isArray(row.profiles)?row.profiles[0]:row.profiles;
@@ -3321,56 +3322,91 @@ function rimOpenMessageMenu(message,x,y){
   menu.addEventListener('keydown',event=>{if(event.key==='Escape')rimRemoveMessageMenu();});
 }
 function rimBindMessageInteractions(bubble,message){
+  // Only stamp the bubble here. Gesture listeners are delegated once from
+  // document capture so DOM refreshes cannot silently drop long-press actions.
   bubble.dataset.messageId=message.id;
   bubble.style.touchAction='pan-y';
   bubble.style.webkitTouchCallout='none';
-  let timer=null,startX=0,startY=0,lastMenuAt=0;
-  const ignored=target=>target?.closest?.('a,button,input,select,textarea,.rim-reaction-chip');
+  bubble.style.webkitUserSelect='none';
+  bubble.style.userSelect='none';
+  rimInstallMessageGesturesV78();
+}
+function rimInstallMessageGesturesV78(){
+  if(window.__rimMessageGesturesV78)return;
+  window.__rimMessageGesturesV78=true;
+  const active={timer:null,x:0,y:0,id:null,bubble:null,kind:null,lastOpen:0,lastMessage:null};
+  const elementOf=target=>target?.nodeType===1?target:target?.parentElement||null;
+  const findBubble=target=>elementOf(target)?.closest?.('#chatBody .bubble[data-message-id]')||null;
+  const ignored=target=>elementOf(target)?.closest?.('a,button,input,select,textarea,.rim-reaction-chip,audio,video,[contenteditable="true"]');
   const clear=()=>{
-    if(timer){clearTimeout(timer);timer=null;}
+    if(active.timer){clearTimeout(active.timer);active.timer=null;}
+    active.id=null;active.bubble=null;active.kind=null;
   };
-  const openMenu=(x,y)=>{
-    if(Date.now()-lastMenuAt<350)return;
-    lastMenuAt=Date.now();
+  const show=(bubble,x,y)=>{
+    if(!bubble?.isConnected)return;
+    const id=bubble.dataset.messageId;
+    const message=window.rimV78MessageById?.get(id);
+    if(!message)return;
+    const now=Date.now();
+    if(active.lastMessage===id&&now-active.lastOpen<420)return;
+    active.lastMessage=id;active.lastOpen=now;
     rimOpenMessageMenu(message,x,y);
   };
-  const begin=(x,y)=>{
-    if(timer)return;
-    startX=x;startY=y;
-    timer=setTimeout(()=>{
-      timer=null;
-      openMenu(startX,startY);
-    },520);
+  const begin=(bubble,x,y,kind,id=null)=>{
+    clear();
+    active.bubble=bubble;active.x=x;active.y=y;active.kind=kind;active.id=id;
+    active.timer=setTimeout(()=>{
+      const target=active.bubble,px=active.x,py=active.y;
+      active.timer=null;active.bubble=null;active.id=null;active.kind=null;
+      show(target,px,py);
+    },480);
   };
-  // Use Pointer Events for mouse/pen only. On Android, Touch Events are more
-  // reliable during a stationary long press and are not cancelled by pointer capture.
-  bubble.addEventListener('pointerdown',event=>{
-    if(event.pointerType==='touch')return;
-    if(event.button!==0||ignored(event.target))return;
-    begin(event.clientX,event.clientY);
-  },{passive:true});
-  bubble.addEventListener('pointermove',event=>{
-    if(timer&&Math.hypot(event.clientX-startX,event.clientY-startY)>26)clear();
-  },{passive:true});
-  bubble.addEventListener('pointerup',clear,{passive:true});
-  bubble.addEventListener('pointercancel',clear,{passive:true});
-  bubble.addEventListener('touchstart',event=>{
-    if(timer||ignored(event.target)||event.touches?.length!==1)return;
+  // Capture-phase touch delegation catches touches on text, images and nested
+  // media wrappers without requiring each message to retain its own listeners.
+  document.addEventListener('touchstart',event=>{
+    const bubble=findBubble(event.target);
+    if(!bubble||ignored(event.target)||event.touches?.length!==1)return;
     const touch=event.touches[0];
-    begin(touch.clientX,touch.clientY);
-  },{passive:true});
-  bubble.addEventListener('touchmove',event=>{
-    if(event.touches?.length!==1){clear();return;}
-    const touch=event.touches[0];
-    if(timer&&Math.hypot(touch.clientX-startX,touch.clientY-startY)>26)clear();
-  },{passive:true});
-  bubble.addEventListener('touchend',clear,{passive:true});
-  bubble.addEventListener('touchcancel',clear,{passive:true});
-  bubble.addEventListener('dragstart',clear,{passive:true});
-  bubble.addEventListener('contextmenu',event=>{
+    begin(bubble,touch.clientX,touch.clientY,'touch',touch.identifier);
+  },{capture:true,passive:true});
+  document.addEventListener('touchmove',event=>{
+    if(!active.timer||active.kind!=='touch')return;
+    const touch=[...(event.touches||[])].find(item=>item.identifier===active.id);
+    if(!touch){clear();return;}
+    if(Math.hypot(touch.clientX-active.x,touch.clientY-active.y)>20)clear();
+  },{capture:true,passive:true});
+  document.addEventListener('touchend',event=>{
+    if(active.kind!=='touch')return;
+    const ended=[...(event.changedTouches||[])].some(item=>item.identifier===active.id);
+    if(ended)clear();
+  },{capture:true,passive:true});
+  document.addEventListener('touchcancel',()=>{if(active.kind==='touch')clear();},{capture:true,passive:true});
+
+  // Mouse and stylus keep desktop/context-menu support; touch is handled above.
+  document.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='touch'||event.button!==0)return;
+    const bubble=findBubble(event.target);
+    if(!bubble||ignored(event.target))return;
+    begin(bubble,event.clientX,event.clientY,'pointer',event.pointerId);
+  },{capture:true,passive:true});
+  document.addEventListener('pointermove',event=>{
+    if(!active.timer||active.kind!=='pointer'||event.pointerId!==active.id)return;
+    if(Math.hypot(event.clientX-active.x,event.clientY-active.y)>20)clear();
+  },{capture:true,passive:true});
+  document.addEventListener('pointerup',event=>{
+    if(active.kind==='pointer'&&event.pointerId===active.id)clear();
+  },{capture:true,passive:true});
+  document.addEventListener('pointercancel',()=>{if(active.kind==='pointer')clear();},{capture:true,passive:true});
+
+  // Android Chrome may raise contextmenu for a force/long press. Treat it as
+  // the same native message action, and suppress the browser text-selection menu.
+  document.addEventListener('contextmenu',event=>{
+    const bubble=findBubble(event.target);
+    if(!bubble)return;
     event.preventDefault();
-    openMenu(event.clientX,event.clientY);
-  });
+    event.stopPropagation();
+    show(bubble,event.clientX,event.clientY);
+  },true);
 }
 function rimRenderReactions(bubble,message,reactionRows){
   if(!reactionRows?.length)return;const host=document.createElement('div');host.className='rim-message-reactions';
