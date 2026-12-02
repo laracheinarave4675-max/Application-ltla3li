@@ -103,6 +103,13 @@
 - تمت إزالة صلاحية استدعاء `public.is_report_moderator()` من `anon`، والإبقاء عليها على `authenticated` و`service_role` لتقليل السطح المكشوف مع إبقاء سياسات RLS عاملة.
 
 
+## تفسير تنبيهات Supabase المتبقية
+
+- `public.get_or_create_direct_conversation(uuid)` و`public.rim_record_call_log(uuid)` تستخدمان `SECURITY DEFINER` عمداً لتنفيذ الإنشاء الذري/تسجيل المكالمة. دوالهما تتحقق من `auth.uid()` ومن صلة المستخدم بالمحادثة أو المكالمة، و`search_path` مضبوط إلى فارغ. لا تحوّلهما إلى `SECURITY INVOKER` ولا تلغِ صلاحية authenticated دون إعادة تصميم واختبارات للعمليات الذرية.
+- `private.auth_rate_limits` و`public.account_recovery_codes` و`public.payment_transactions` عليها RLS بلا سياسات عمداً، مع حظر الوصول المباشر عن `anon` و`authenticated` وإبقاء الوصول الخلفي المقصود فقط. لا تضف سياسات قراءة عامة لها.
+- تحذيرات الفهارس غير المستخدمة (22 في آخر فحص) معلوماتية؛ لا تحذفها قبل توفر حركة إنتاج كافية وتحليل `pg_stat_user_indexes` وخطط الاستعلامات.
+- التحذير الأمني القابل للإغلاق إدارياً حالياً هو Leaked Password Protection؛ فعّله من إعدادات Supabase Auth / Security بعد مراجعة سياسة كلمات المرور.
+
 ## التحقق النهائي بعد الدمج والنشر — 2 ديسمبر 2026
 
 - دمج PR #3 في فرع Render، ثم تشغيل نشر يدوي ناجح: Deploy ID `dep-dc88i7uq1p3s73cvjfc0`، الحالة `live`، commit `7e97680fe9bef3d8d9228a76c7b9137792acdf0f`.
