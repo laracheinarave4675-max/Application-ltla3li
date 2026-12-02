@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="82"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="83"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -3033,11 +3033,12 @@ window.rimStartConversation=startConversation;
    Keep the current screen and selected conversation untouched so closing X returns there. */
 let rimNewChatHistoryArmed=false;
 function rimReleaseNewChatHistory(reason='close'){
-  if(!rimNewChatHistoryArmed)return;
+  if(!rimNewChatHistoryArmed)return false;
   rimNewChatHistoryArmed=false;
   if(reason!=='history-back'){
     try{history.back();}catch{}
   }
+  return true;
 }
 window.rimOpenNewConversation=()=>{
   const pending=newConversation();
@@ -3057,7 +3058,8 @@ let rimNewChatCloseAt=0;
 function rimCloseNewChatSearch(reason='close'){
   if(!rimNewChatDialog)return;
   rimNewChatCloseAt=Date.now();
-  rimReleaseNewChatHistory(reason==='history-back'?'history-back':'close');
+  const shouldPopHistory=rimNewChatHistoryArmed&&reason!=='history-back';
+  rimNewChatHistoryArmed=false;
   try{
     if(rimNewChatDialog.open)rimNewChatDialog.close(reason);
     else rimNewChatDialog.removeAttribute('open');
@@ -3071,6 +3073,8 @@ function rimCloseNewChatSearch(reason='close'){
     window.__rimModalFallbackActive=null;
     document.body.style.removeProperty('overflow');
   }
+  // Close the dialog first; only then remove its temporary browser-history entry.
+  if(shouldPopHistory){try{history.back();}catch{}}
   try{document.getElementById('userSearchOpen')?.focus({preventScroll:true});}catch{}
 }
 window.rimCloseNewChatSearch=(reason='close')=>rimCloseNewChatSearch(reason);
@@ -3112,6 +3116,70 @@ rimNewChatDialog?.addEventListener('close',()=>{
   try{document.getElementById('userSearchOpen')?.focus({preventScroll:true});}
   catch{document.getElementById('userSearchOpen')?.focus();}
 });
+
+/* v83: one outside-tap manager for every native popup/dialog. */
+(function rimInstallOutsideDismissV83(){
+  if(window.__rimOutsideDismissV83)return;
+  window.__rimOutsideDismissV83=true;
+  const getTopDialog=()=>{
+    const opened=[...document.querySelectorAll('dialog[open]')];
+    return opened[opened.length-1]||null;
+  };
+  const closeDialog=(dialog,reason)=>{
+    if(!dialog?.open)return;
+    if(dialog.id==='newChatDialog'){
+      rimCloseNewChatSearch(reason);
+      return;
+    }
+    // An active call must not disappear because the user touches outside its full-screen UI.
+    if(dialog.id==='rimCallDialogV50'&&window.rimCallIsActive?.())return;
+    try{dialog.close(reason);}
+    catch{dialog.removeAttribute('open');}
+    if(dialog.open)dialog.removeAttribute('open');
+  };
+  const closeSearchButton=event=>{
+    const target=event.target?.nodeType===1?event.target:event.target?.parentElement;
+    const button=target?.closest?.('#newChatDialog [data-close="newChatDialog"]');
+    if(!button||!rimNewChatDialog?.open)return false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    rimCloseNewChatSearch('close-button');
+    return true;
+  };
+  document.addEventListener('pointerup',event=>{
+    if(closeSearchButton(event))return;
+    const dialog=getTopDialog();
+    if(dialog&&(event.target===dialog||!dialog.contains(event.target))){
+      event.preventDefault();
+      event.stopPropagation();
+      closeDialog(dialog,'outside-pointer');
+    }
+  },true);
+  document.addEventListener('touchend',event=>{
+    if(closeSearchButton(event))return;
+    const dialog=getTopDialog();
+    if(dialog&&(event.target===dialog||!dialog.contains(event.target))){
+      event.preventDefault();
+      event.stopPropagation();
+      closeDialog(dialog,'outside-touch');
+    }
+  },{capture:true,passive:false});
+  document.addEventListener('click',event=>{
+    if(closeSearchButton(event))return;
+    const dialog=getTopDialog();
+    if(dialog&&(event.target===dialog||!dialog.contains(event.target))){
+      event.preventDefault();
+      event.stopPropagation();
+      closeDialog(dialog,'outside-click');
+    }
+  },true);
+  // The fallback backdrop used in older browsers is a sibling of the dialog.
+  document.addEventListener('click',event=>{
+    if(event.target?.id!=='rimModalFallbackBackdropV77')return;
+    const dialog=window.__rimModalFallbackActive;
+    if(dialog?.open)closeDialog(dialog,'outside-fallback');
+  },true);
+})();
 document.getElementById('chatAvatar')?.addEventListener('click',()=>{
   document.getElementById('rimChatProfile')?.click();
 });
