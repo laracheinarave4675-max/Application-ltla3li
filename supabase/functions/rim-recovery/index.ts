@@ -1,90 +1,186 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
-
-const URL = Deno.env.get("SUPABASE_URL") ?? "";
-const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
-const ORIGINS = new Set([
+const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY") ?? "";
+const ALLOWED_ORIGINS = new Set([
   "https://rim-social-mauritania-studio-37a2.vercel.app",
   "https://rim-social-mauritania.vercel.app",
 ]);
-const cors = (origin: string) => ({
-  "Access-Control-Allow-Origin": origin,
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Vary": "Origin",
-});
-const reply = (body: unknown, status: number, origin: string) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors(origin), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
-const hash = async (value: string) => {
-  const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return [...new Uint8Array(bytes)].map((x) => x.toString(16).padStart(2, "0")).join("");
-};
-const normalizePhone = (value: string) => {
-  const compact = value.replace(/[\s()-]/g, "");
-  if (!/^\+222\d{8}$/.test(compact)) throw new Error("أدخل رقم موريتاني صحيحاً يبدأ بـ +222.");
-  return compact;
-};
-const randomCode = () => {
-  const bytes = crypto.getRandomValues(new Uint8Array(8));
-  const hex = [...bytes].map((x) => x.toString(16).padStart(2, "0")).join("").toUpperCase();
-  return hex.slice(0, 8) + "-" + hex.slice(8);
-};
+function originAllowed(origin: string): boolean {
+  return ALLOWED_ORIGINS.has(origin) ||
+    /^https:\/\/rim-social-mauritania-[a-z0-9-]+-studio-37a2\.vercel\.app$/.test(origin);
+}
+function cors(origin: string) {
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Vary": "Origin",
+  };
+}
+function json(body: unknown, status: number, origin: string) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { ...cors(origin), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+function normalizePhone(value: unknown): string {
+  let raw = String(value ?? "").trim().replace(/[\s().-]/g, "");
+  if (/^\d{8}$/.test(raw)) raw = "+222" + raw;
+  else if (raw.startsWith("00222")) raw = "+" + raw.slice(2);
+  else if (raw.startsWith("222")) raw = "+" + raw;
+  return /^\+[1-9]\d{7,14}$/.test(raw) ? raw : "";
+}
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+const memory = new Map<string, { started: number; count: number }>();
+async function limited(admin: ReturnType<typeof createClient>, key: string, max: number, windowSeconds: number): Promise<boolean> {
+  try {
+    const { data, error } = await admin.rpc("consume_auth_rate_limit", {
+      p_key_hash: await sha256Hex(key), p_max_attempts: max, p_window_seconds: windowSeconds,
+    });
+    if (!error && typeof data === "boolean") return data === false;
+  } catch { /* fall through to memory */ }
+  const now = Date.now(), old = memory.get(key);
+  if (!old || now - old.started > windowSeconds * 1000) { memory.set(key, { started: now, count: 1 }); return false; }
+  old.count += 1;
+  return old.count > max;
+}
+const COMMON_PASSWORDS = new Set([
+  "1234567890", "12345678910", "0123456789", "0987654321", "1111111111", "0000000000",
+  "password", "password1", "password12", "password123", "passw0rd123", "qwertyuiop", "qwerty1234", "qwerty12345",
+  "azertyuiop", "azerty1234", "iloveyou12", "iloveyou123", "abc1234567", "abcdefghij", "admin12345", "admin123456",
+  "welcome123", "letmein123", "monkey1234", "dragon1234", "football12", "football123", "mauritanie", "mauritania",
+  "mauritania1", "mauritanie1", "nouakchott", "nouakchott1", "otlaaly123", "otlaaly1234", "atlaaly123",
+]);
+function weakPassword(password: string, phone: string): boolean {
+  const p = password.toLowerCase();
+  if (COMMON_PASSWORDS.has(p)) return true;
+  if (/^(.)\1+$/.test(p)) return true;
+  if (/^\d+$/.test(p)) {
+    const asc = "01234567890123456789", desc = "98765432109876543210";
+    if (asc.includes(p) || desc.includes(p)) return true;
+  }
+  const digits = phone.replace(/\D/g, "");
+  if (digits && (p.includes(digits) || p.includes(digits.slice(-8)))) return true;
+  return false;
+}
+// Recovery codes: 10 characters from an unambiguous 31-letter alphabet (about 49 bits), shown as XXXXX-XXXXX.
+const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+const CODE_COUNT = 8;
+function randomCode(): string {
+  let out = "";
+  const limit = 256 - (256 % ALPHABET.length);
+  while (out.length < 10) {
+    const buf = new Uint8Array(16);
+    crypto.getRandomValues(buf);
+    for (const b of buf) {
+      if (b < limit && out.length < 10) out += ALPHABET[b % ALPHABET.length];
+    }
+  }
+  return out.slice(0, 5) + "-" + out.slice(5);
+}
+function normalizeCode(value: unknown): string {
+  return String(value ?? "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+const codeHash = (userId: string, code: string) => sha256Hex(userId + ":" + code);
 
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
-  if (!ORIGINS.has(origin)) return new Response("Forbidden", { status: 403 });
+  if (!originAllowed(origin)) return new Response("Forbidden", { status: 403 });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
-  if (req.method !== "POST") return reply({ error: "طريقة الطلب غير مدعومة." }, 405, origin);
-  if (!URL || !SERVICE || !ANON) return reply({ error: "الخدمة غير مكتملة الإعداد." }, 503, origin);
-  let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return reply({ error: "بيانات الطلب غير صالحة." }, 400, origin); }
+  if (req.method !== "POST") return json({ error: "طريقة الطلب غير مدعومة." }, 405, origin);
+  if (!SUPABASE_URL || !SERVICE_KEY || !PUBLIC_KEY) return json({ error: "الخدمة غير مكتملة الإعداد." }, 503, origin);
 
-  const admin = createClient(URL, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
-  const action = String(body.action ?? "");
-
-  if (action === "status" || action === "generate") {
-    const token = req.headers.get("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
-    if (!token) return reply({ error: "سجّل الدخول أولاً." }, 401, origin);
-    const { data: auth, error: authError } = await admin.auth.getUser(token);
-    if (authError || !auth.user) return reply({ error: "جلسة الدخول غير صالحة." }, 401, origin);
-    const userId = auth.user.id;
-    if (action === "status") {
-      const { count, error } = await admin.from("account_recovery_codes").select("id", { count: "exact", head: true }).eq("user_id", userId).is("used_at", null).gt("expires_at", new Date().toISOString());
-      if (error) return reply({ error: "تعذر تحميل حالة رموز الاسترداد." }, 500, origin);
-      return reply({ ok: true, remaining: count ?? 0 }, 200, origin);
-    }
-    const phoneResult = await admin.from("account_private").select("phone_e164").eq("user_id", userId).maybeSingle();
-    if (phoneResult.error || !phoneResult.data?.phone_e164) return reply({ error: "لا يوجد رقم هاتف محفوظ لهذا الحساب." }, 400, origin);
-    const limited = await admin.rpc("consume_auth_rate_limit", { p_key_hash: await hash("recovery-generate:" + userId), p_max_attempts: 3, p_window_seconds: 3600 });
-    if (limited.error || limited.data !== true) return reply({ error: "تم تجاوز عدد مرات إصدار الرموز. حاول لاحقاً." }, 429, origin);
-
-    const codes = Array.from({ length: 8 }, randomCode);
-    const rows = await Promise.all(codes.map(async (code) => ({ user_id: userId, code_hash: await hash(userId + ":" + code), expires_at: new Date(Date.now() + 180 * 86400000).toISOString() })));
-    const { error: deleteError } = await admin.from("account_recovery_codes").delete().eq("user_id", userId);
-    if (deleteError) return reply({ error: "تعذر تحديث رموز الاسترداد." }, 500, origin);
-    const { error: insertError } = await admin.from("account_recovery_codes").insert(rows);
-    if (insertError) return reply({ error: "تعذر حفظ رموز الاسترداد." }, 500, origin);
-    return reply({ ok: true, codes }, 200, origin);
+  let payload: Record<string, unknown>;
+  try { payload = await req.json(); } catch { return json({ error: "بيانات الطلب غير صالحة." }, 400, origin); }
+  const action = String(payload.action ?? "");
+  if (action !== "generate" && action !== "status" && action !== "reset") {
+    return json({ error: "نوع العملية غير معروف." }, 400, origin);
   }
+  const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const publicClient = createClient(SUPABASE_URL, PUBLIC_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
 
+  // ---------- reset: public, no session. Phone + recovery code + new password ----------
   if (action === "reset") {
-    let phone: string;
-    try { phone = normalizePhone(String(body.phone ?? "")); } catch (error) { return reply({ error: error instanceof Error ? error.message : "رقم الهاتف غير صالح." }, 400, origin); }
-    const code = String(body.code ?? "").trim().toUpperCase();
-    const password = String(body.new_password ?? "");
-    if (!/^[A-F0-9]{8}-[A-F0-9]{8}$/.test(code)) return reply({ error: "رمز الاسترداد غير صالح." }, 400, origin);
-    if (password.length < 10 || password.length > 72) return reply({ error: "كلمة المرور يجب أن تكون بين 10 و72 حرفاً." }, 400, origin);
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-    const limited = await admin.rpc("consume_auth_rate_limit", { p_key_hash: await hash("recovery-reset:" + ip + ":" + phone), p_max_attempts: 5, p_window_seconds: 3600 });
-    if (limited.error || limited.data !== true) return reply({ error: "محاولات كثيرة. حاول لاحقاً." }, 429, origin);
-    const { data: account, error: accountError } = await admin.from("account_private").select("user_id").eq("phone_e164", phone).maybeSingle();
-    if (accountError || !account?.user_id) return reply({ error: "رقم الهاتف أو رمز الاسترداد غير صحيح." }, 400, origin);
-    const codeHash = await hash(String(account.user_id) + ":" + code);
-    const { data: consumed, error: consumeError } = await admin.rpc("consume_account_recovery_code", { p_user_id: account.user_id, p_code_hash: codeHash });
-    if (consumeError || consumed !== true) return reply({ error: "رقم الهاتف أو رمز الاسترداد غير صحيح، أو سبق استخدام الرمز." }, 400, origin);
-    const { error: updateError } = await admin.auth.admin.updateUserById(account.user_id, { password });
-    if (updateError) return reply({ error: "تم استهلاك الرمز لكن تعذر تحديث كلمة المرور. تواصل مع الدعم." }, 500, origin);
-    return reply({ ok: true }, 200, origin);
+    const GENERIC = "رقم الهاتف أو رمز الاسترداد غير صحيح.";
+    if (await limited(admin, "recovery:ip:" + ip, 15, 3600)) {
+      return json({ error: "محاولات كثيرة. حاول بعد ساعة." }, 429, origin);
+    }
+    const phone = normalizePhone(payload.phone);
+    const code = normalizeCode(payload.code);
+    const newPassword = String(payload.new_password ?? "");
+    if (!phone || code.length !== 10) return json({ error: GENERIC }, 400, origin);
+    if (await limited(admin, "recovery:phone:" + phone, 5, 3600)) {
+      return json({ error: "محاولات كثيرة لهذا الحساب. حاول بعد ساعة." }, 429, origin);
+    }
+    if (newPassword.length < 10 || newPassword.length > 72) {
+      return json({ error: "يجب أن تتكون كلمة المرور الجديدة من 10 أحرف على الأقل." }, 400, origin);
+    }
+    if (weakPassword(newPassword, phone)) {
+      return json({ error: "كلمة المرور ضعيفة أو شائعة. اختر كلمة مرور أصعب في التخمين." }, 400, origin);
+    }
+    const { data: account } = await admin.from("account_private").select("user_id").eq("phone_e164", phone).maybeSingle();
+    if (!account) {
+      await codeHash("none", code); // keep timing similar
+      return json({ error: GENERIC }, 400, origin);
+    }
+    const userId = String(account.user_id);
+    const hash = await codeHash(userId, code);
+    const { data: match } = await admin.from("account_recovery_codes").select("id")
+      .eq("user_id", userId).eq("code_hash", hash).is("used_at", null).maybeSingle();
+    if (!match) return json({ error: GENERIC }, 400, origin);
+    // Burn the code atomically before changing the password (prevents double use).
+    const { data: burned } = await admin.from("account_recovery_codes")
+      .update({ used_at: new Date().toISOString() }).eq("id", match.id).is("used_at", null).select("id");
+    if (!burned || burned.length !== 1) return json({ error: GENERIC }, 400, origin);
+    const { error: updateError } = await admin.auth.admin.updateUserById(userId, { password: newPassword });
+    if (updateError) {
+      await admin.from("account_recovery_codes").update({ used_at: null }).eq("id", match.id);
+      return json({ error: "تعذر تغيير كلمة المرور. حاول مجدداً." }, 500, origin);
+    }
+    const { count } = await admin.from("account_recovery_codes").select("id", { count: "exact", head: true })
+      .eq("user_id", userId).is("used_at", null);
+    return json({ ok: true, remaining: count ?? 0 }, 200, origin);
   }
-  return reply({ error: "العملية غير مدعومة." }, 400, origin);
+
+  // ---------- generate / status: need a signed-in session ----------
+  const accessToken = (req.headers.get("authorization") ?? "").match(/^Bearer\s+(.+)$/i)?.[1] ?? "";
+  if (!accessToken) return json({ error: "انتهت جلسة الدخول. سجّل الدخول من جديد." }, 401, origin);
+  const { data: sessionData, error: sessionError } = await admin.auth.getUser(accessToken);
+  const user = sessionData?.user;
+  if (sessionError || !user) return json({ error: "جلسة الدخول غير صالحة. سجّل الدخول من جديد." }, 401, origin);
+
+  if (action === "status") {
+    const { count } = await admin.from("account_recovery_codes").select("id", { count: "exact", head: true })
+      .eq("user_id", user.id).is("used_at", null);
+    return json({ ok: true, remaining: count ?? 0 }, 200, origin);
+  }
+
+  // generate
+  if (await limited(admin, "recovery_generate:user:" + user.id, 4, 900)) {
+    return json({ error: "محاولات كثيرة. حاول لاحقاً." }, 429, origin);
+  }
+  const password = String(payload.password ?? "");
+  if (!password) return json({ error: "أدخل كلمة المرور لإنشاء الرموز." }, 400, origin);
+  if (!user.email) return json({ error: "تعذر التحقق من الحساب." }, 401, origin);
+  const { error: passwordError } = await publicClient.auth.signInWithPassword({ email: user.email, password });
+  if (passwordError) return json({ error: "كلمة المرور غير صحيحة." }, 401, origin);
+
+  const codes: string[] = [];
+  while (codes.length < CODE_COUNT) {
+    const c = randomCode();
+    if (!codes.includes(c)) codes.push(c);
+  }
+  const rows = [];
+  for (const c of codes) rows.push({ user_id: user.id, code_hash: await codeHash(user.id, normalizeCode(c)) });
+  // Replace any previous codes: old ones stop working once new ones exist.
+  const { error: deleteError } = await admin.from("account_recovery_codes").delete().eq("user_id", user.id);
+  if (deleteError) return json({ error: "تعذر إنشاء الرموز. حاول مجدداً." }, 500, origin);
+  const { error: insertError } = await admin.from("account_recovery_codes").insert(rows);
+  if (insertError) return json({ error: "تعذر حفظ الرموز. حاول مجدداً." }, 500, origin);
+  return json({ ok: true, codes }, 200, origin);
 });
