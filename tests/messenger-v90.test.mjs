@@ -42,10 +42,11 @@ test('chat options hide group-only and individual-only actions correctly',()=>{
  const start=html.indexOf('const syncChatActionsForConversation=()=>');
  const end=html.indexOf('const openMoreActions=()=>',start);
  const fn=html.slice(start,end);
- assert.ok(fn.includes('members.hidden=!group'));
- assert.ok(fn.includes('profile.hidden=group'));
- assert.ok(fn.includes('report.hidden=group'));
- assert.ok(fn.includes('block.hidden=group'));
+ assert.ok(fn.includes('setVisible(members,group)'));
+ assert.ok(fn.includes('setVisible(profile,!group)'));
+ assert.ok(fn.includes('setVisible(report,!group)'));
+ assert.ok(fn.includes('setVisible(block,!group)'));
+ assert.ok(fn.includes("button.style.setProperty('display','none','important')"));
  assert.ok(fn.includes('actions.dataset.conversationType'));
 });
 test('app assets and service worker are versioned at v90',()=>{
