@@ -2,6 +2,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 const ALLOWED_ORIGINS = new Set([
   "https://rim-social-mauritania-studio-37a2.vercel.app",
   "https://rim-social-mauritania.vercel.app",
+  "https://otla3li-community.onrender.com",
 ]);
 function originAllowed(origin: string): boolean {
   return ALLOWED_ORIGINS.has(origin) ||
