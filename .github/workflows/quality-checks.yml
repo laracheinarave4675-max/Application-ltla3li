@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - codex/otlaaly-stability-hardening
+      - codex/otlaaly-production-hardening
 
 permissions:
   contents: read
