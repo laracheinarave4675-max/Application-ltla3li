@@ -3156,76 +3156,91 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callType!=='video'||!callLocal||!callPC||callCameraSwitching)return;
     const oldTrack=callLocal.getVideoTracks()[0];
     if(!oldTrack)return;
+    const sender=callPC.getSenders().find(item=>item.track?.kind==='video');
+    if(!sender){say('مسار الفيديو غير جاهز بعد');return;}
     callCameraSwitching=true;
     const button=$('rimCallFlipV88');if(button)button.disabled=true;
     const settings=oldTrack.getSettings?.()||{};
-    const oldFacing=settings.facingMode||'user';
-    const nextFacing=oldFacing==='environment'?'user':'environment';
-    const sender=callPC.getSenders().find(item=>item.track?.kind==='video');
-    if(!sender){callCameraSwitching=false;if(button)button.disabled=false;say('مسار الفيديو غير جاهز بعد');return;}
-    let nextStream=null,nextTrack=null,oldReleased=false;
-    const cameraDevices=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
-    const cameras=cameraDevices.filter(device=>device.kind==='videoinput'&&device.deviceId!==settings.deviceId);
+    const allDevices=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
+    const cameras=allDevices.filter(device=>device.kind==='videoinput');
+    const currentDevice=cameras.find(device=>device.deviceId===settings.deviceId);
+    const currentLabel=currentDevice?.label||'';
+    const currentFacing=settings.facingMode||
+      (/front|user|selfie|أمامي/i.test(currentLabel)?'user':
+       /back|rear|environment|خلف/i.test(currentLabel)?'environment':'user');
+    const nextFacing=currentFacing==='environment'?'user':'environment';
     const targetPattern=nextFacing==='environment'?/(back|rear|environment|خلف)/i:/(front|user|selfie|أمام)/i;
-    const preferred=cameras.find(device=>targetPattern.test(device.label||''))||cameras[cameras.length-1]||null;
+    const otherCameras=cameras.filter(device=>device.deviceId&&device.deviceId!==settings.deviceId);
+    const preferred=otherCameras.find(device=>targetPattern.test(device.label||''))||
+      (currentFacing==='user'?otherCameras[otherCameras.length-1]:otherCameras[0])||null;
     const constraints=[];
     if(preferred?.deviceId)constraints.push({deviceId:{exact:preferred.deviceId}});
     constraints.push({facingMode:{exact:nextFacing}},{facingMode:{ideal:nextFacing}});
-    try{
-      // First try acquiring the alternate camera while preserving the current preview.
+    let nextStream=null,nextTrack=null,oldReleased=false,lastError=null;
+    const acquire=async()=>{
       for(const video of constraints){
         try{
-          nextStream=await navigator.mediaDevices.getUserMedia({audio:false,video});
-          nextTrack=nextStream.getVideoTracks()[0];
-          if(nextTrack)break;
-          nextStream=null;
-        }catch(error){
-          if(!['NotReadableError','TrackStartError','AbortError'].includes(error?.name))throw error;
-        }
+          const stream=await navigator.mediaDevices.getUserMedia({audio:false,video});
+          const track=stream.getVideoTracks()[0];
+          if(track){nextStream=stream;nextTrack=track;return true;}
+          stream.getTracks().forEach(track=>track.stop());
+        }catch(error){lastError=error;}
       }
-      // Android often locks the camera device until the old track is stopped.
-      if(!nextTrack){
-        oldTrack.stop();callLocal.removeTrack(oldTrack);oldReleased=true;
+      return false;
+    };
+    try{
+      // First attempt without interrupting the current preview.
+      let acquired=await acquire();
+      // Many Android camera providers lock a physical camera to one stream.
+      // Release the old video track and retry only after those first attempts fail.
+      if(!acquired){
+        oldTrack.stop();
+        callLocal.removeTrack(oldTrack);
+        oldReleased=true;
         await new Promise(resolve=>setTimeout(resolve,180));
-        let lastError=null;
-        for(const video of constraints){
-          try{
-            nextStream=await navigator.mediaDevices.getUserMedia({audio:false,video});
-            nextTrack=nextStream.getVideoTracks()[0];
-            if(nextTrack)break;
-            nextStream=null;
-          }catch(error){lastError=error;}
-        }
-        if(!nextTrack)throw lastError||new Error('لم يعثر الجهاز على كاميرا أخرى');
+        acquired=await acquire();
       }
+      if(!acquired||!nextTrack)throw lastError||new Error('لم يعثر الجهاز على كاميرا بديلة');
       nextTrack.enabled=!callCameraDisabled;
       await sender.replaceTrack(nextTrack);
-      if(!oldReleased){callLocal.removeTrack(oldTrack);oldTrack.stop();}
+      if(!oldReleased){
+        callLocal.removeTrack(oldTrack);
+        oldTrack.stop();
+      }
       callLocal.addTrack(nextTrack);
       const preview=$('rimLocalVideoV50');
-      if(preview){preview.srcObject=callLocal;preview.muted=true;preview.playsInline=true;try{await preview.play();}catch(error){console.warn('[call] preview restart blocked',error);}}
+      if(preview){
+        preview.srcObject=callLocal;
+        preview.muted=true;preview.playsInline=true;
+        try{await preview.play();}catch(error){console.warn('[call] preview restart blocked',error);}
+      }
       const actualFacing=nextTrack.getSettings?.().facingMode;
-      const actualDevice=cameraDevices.find(device=>device.deviceId===nextTrack.getSettings?.().deviceId);
-      const label=actualFacing==='environment'||(!actualFacing&&/back|rear|خلف/i.test(actualDevice?.label||''))?'الخلفية':'الأمامية';
+      const label=actualFacing==='environment'?'الخلفية':
+        actualFacing==='user'?'الأمامية':
+        (targetPattern.test(preferred?.label||'')?'الخلفية':'الأمامية');
       say('تم التبديل إلى الكاميرا '+label);
     }catch(error){
-      // If the old track was released, reacquire it so the call is not left without video.
+      if(nextStream)nextStream.getTracks().forEach(track=>{if(track!==oldTrack)track.stop();});
+      // A failed rear/front switch must not silently leave the call without a camera.
       if(oldReleased){
         try{
-          const restoreConstraints=settings.deviceId?{deviceId:{exact:settings.deviceId}}:{facingMode:{ideal:oldFacing}};
+          const restoreConstraints=settings.deviceId
+            ?{deviceId:{exact:settings.deviceId}}
+            :{facingMode:{ideal:currentFacing}};
           const restore=await navigator.mediaDevices.getUserMedia({audio:false,video:restoreConstraints});
           const restoredTrack=restore.getVideoTracks()[0];
-          if(restoredTrack){
-            restoredTrack.enabled=!callCameraDisabled;
-            await sender.replaceTrack(restoredTrack);
-            callLocal.addTrack(restoredTrack);
-            const preview=$('rimLocalVideoV50');if(preview){preview.srcObject=callLocal;try{await preview.play();}catch{}}
-          }
+          if(!restoredTrack)throw new Error('تعذرت استعادة الكاميرا السابقة');
+          restoredTrack.enabled=!callCameraDisabled;
+          await sender.replaceTrack(restoredTrack);
+          callLocal.addTrack(restoredTrack);
+          const preview=$('rimLocalVideoV50');
+          if(preview){preview.srcObject=callLocal;try{await preview.play();}catch{}}
         }catch(restoreError){console.error('[call] previous camera could not be restored',restoreError);}
       }
       say('تعذر تبديل الكاميرا: '+(error?.message||'لا توجد كاميرا بديلة متاحة'));
     }finally{
-      callCameraSwitching=false;if(button)button.disabled=false;
+      callCameraSwitching=false;
+      if(button)button.disabled=false;
     }
   }
   window.rimSwitchCameraV90=rimSwitchCameraV90;
