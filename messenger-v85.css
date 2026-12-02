@@ -1,0 +1,475 @@
+/* Otla3li Messenger v85 — visual system refresh.
+   Familiar messaging patterns, original Otla3li emerald identity. */
+#messages{
+  --rim-chat-green:#087b61;
+  --rim-chat-green-deep:#075843;
+  --rim-chat-soft:#e8f5ee;
+  --rim-chat-line:#e4ece7;
+  --rim-chat-muted:#738078;
+  --rim-chat-panel:#fff;
+  --rim-chat-wall:#f4f8f5;
+}
+#messages .rim-chat-layout{
+  grid-template-columns:minmax(300px,370px) minmax(0,1fr)!important;
+  border:1px solid var(--rim-chat-line)!important;
+  border-radius:22px!important;
+  overflow:hidden!important;
+  background:var(--rim-chat-panel)!important;
+  box-shadow:0 12px 38px rgba(12,50,34,.075)!important;
+}
+#messages .rim-inbox{
+  border-inline-end:1px solid var(--rim-chat-line)!important;
+  background:#fff!important;
+}
+#messages .rim-inbox-heading{
+  min-height:76px;
+  padding:17px 17px 12px!important;
+  gap:12px;
+  font-size:20px!important;
+  color:#18372c;
+}
+#messages .rim-inbox-heading b{font-size:20px;letter-spacing:-.25px}
+#messages .rim-inbox-heading .rim-counter{
+  margin-inline-start:auto;
+  min-width:28px;height:28px;
+  display:inline-grid;place-items:center;
+  padding:0 8px;border-radius:14px;
+  background:#edf5ef;color:var(--rim-chat-green-deep);
+  font-size:11px;font-weight:800;
+}
+#messages .rim-inbox-heading .rim-start-chat-v85{
+  display:grid;place-items:center;
+  width:42px;height:42px;flex:none;
+  border:0;border-radius:50%;
+  background:var(--rim-chat-soft);color:var(--rim-chat-green-deep);
+  font-size:22px;font-weight:800;line-height:1;
+  transition:background .16s ease,transform .16s ease;
+}
+#messages .rim-inbox-heading .rim-start-chat-v85:hover{
+  background:#d9eee2;transform:translateY(-1px);
+}
+#messages .rim-inbox-heading .rim-start-chat-v85:focus-visible,
+#messages .rim-chat-tools button:focus-visible,
+#messages .rim-composer button:focus-visible{
+  outline:3px solid rgba(8,123,97,.28);outline-offset:2px;
+}
+#messages #chatSearch{
+  width:calc(100% - 28px)!important;
+  min-height:44px!important;
+  margin:0 14px 12px!important;
+  padding-inline:17px!important;
+  border:1px solid #edf1ee!important;
+  border-radius:24px!important;
+  background:#f5f8f6!important;
+  color:#18372c!important;
+}
+#messages #chatSearch:focus{
+  border-color:#a8d8bf!important;
+  background:#fff!important;
+  box-shadow:0 0 0 3px rgba(8,123,97,.08)!important;
+  outline:none!important;
+}
+#messages .rim-chat-filters{
+  gap:7px!important;padding:0 14px 12px!important;
+}
+#messages .rim-chat-filters button{
+  min-height:35px;padding:7px 14px!important;
+  border:1px solid #e9efeb!important;
+  border-radius:20px!important;
+  background:#f7f9f7!important;color:#58675f!important;
+  font-size:12px;font-weight:700!important;
+  transition:background .15s ease,color .15s ease,border-color .15s ease;
+}
+#messages .rim-chat-filters button.active{
+  border-color:var(--rim-chat-green)!important;
+  background:var(--rim-chat-green)!important;color:#fff!important;
+}
+#messages #chatList{padding:4px 8px 14px!important}
+#messages .rim-chat-row{
+  min-height:78px!important;
+  gap:12px!important;
+  padding:10px 11px!important;
+  margin:2px 0!important;
+  border:0!important;border-radius:15px!important;
+  background:#fff!important;color:#20352b!important;
+  transition:background .14s ease,transform .14s ease;
+}
+#messages .rim-chat-row:hover{background:#f4f8f5!important}
+#messages .rim-chat-row:focus-visible{
+  outline:2px solid rgba(8,123,97,.34)!important;outline-offset:-2px;
+}
+#messages .rim-chat-row .avatar{
+  width:52px!important;height:52px!important;flex:none;
+  border-radius:50%!important;
+  background:linear-gradient(145deg,#e4f5e9,#c4e6d0)!important;
+  color:#087653!important;
+}
+#messages .rim-chat-row-info{gap:5px!important}
+#messages .rim-chat-row-info b{
+  color:#1a3429!important;font-size:14px!important;font-weight:800!important;
+}
+#messages .rim-chat-row-info small{
+  color:#77847c!important;font-size:12px!important;
+}
+#messages .rim-chat-row[data-unread="1"] .rim-chat-row-info b{color:#075843!important}
+#messages .rim-chat-row-meta{font-variant-numeric:tabular-nums}
+#messages .rim-chat-view{
+  position:relative!important;
+  background:var(--rim-chat-wall)!important;
+}
+#messages .rim-chat-header{
+  min-height:72px!important;padding:10px 16px!important;
+  border-bottom:1px solid var(--rim-chat-line)!important;
+  background:rgba(255,255,255,.97)!important;
+  box-shadow:0 2px 8px rgba(10,38,24,.025);
+}
+#messages .rim-chat-peer{gap:11px!important}
+#messages .rim-chat-peer .avatar{
+  width:46px!important;height:46px!important;
+  border-radius:50%!important;
+  border:2px solid #e7f2ea;
+  background:#e6f4e9!important;color:#087653!important;
+}
+#messages .rim-chat-peer b{font-size:15px!important;font-weight:800!important;color:#18372c!important}
+#messages .rim-chat-peer small{font-size:11px!important;color:#7b8980!important}
+#messages .rim-chat-tools{gap:7px!important}
+#messages .rim-chat-tools #backChats,
+#messages .rim-chat-tools .rim-chat-action-btn-v50{
+  display:grid!important;place-items:center;
+  width:40px!important;min-width:40px!important;
+  height:40px!important;min-height:40px!important;
+  padding:0!important;border-radius:50%!important;
+  border:1px solid #e7eee9!important;
+  background:#f7faf8!important;color:#17634f!important;
+  font-size:18px!important;line-height:1!important;
+}
+#messages .rim-chat-tools #backChats{font-size:0!important}
+#messages .rim-chat-tools #backChats::before{content:"‹";font:29px/1 Arial,sans-serif}
+#messages .rim-chat-tools .rim-chat-action-btn-v50:hover,
+#messages .rim-chat-tools #backChats:hover{background:#eaf5ee!important}
+#messages .rim-chat-body{
+  position:relative;
+  gap:5px!important;
+  padding:20px clamp(12px,3vw,38px) 26px!important;
+  background-color:var(--rim-chat-wall)!important;
+  background-image:radial-gradient(rgba(8,123,97,.045) .7px,transparent .7px)!important;
+  background-size:18px 18px!important;
+  scroll-padding-block:20px;
+}
+#messages .rim-chat-view .bubble{
+  position:relative;
+  max-width:min(78%,620px)!important;
+  padding:9px 12px 7px!important;
+  margin:3px 0!important;
+  border:1px solid #e8eee9!important;
+  border-radius:18px 18px 18px 5px!important;
+  background:#fff!important;color:#1d2e25!important;
+  box-shadow:0 1px 2px rgba(18,42,27,.07)!important;
+  overflow-wrap:anywhere;
+}
+#messages .rim-chat-view .bubble.mine{
+  border-color:#cce8d7!important;
+  border-radius:18px 18px 5px 18px!important;
+  background:#dff3e6!important;color:#14392a!important;
+}
+#messages .rim-chat-view .bubble.rim-v85-grouped{
+  margin-top:1px!important;
+}
+#messages .rim-chat-view .bubble.rim-v85-grouped.mine{
+  border-top-right-radius:7px!important;
+}
+#messages .rim-chat-view .bubble.rim-v85-grouped:not(.mine){
+  border-top-left-radius:7px!important;
+}
+#messages .rim-chat-view .bubble .rim-message-copy{
+  font-size:14px;line-height:1.68;white-space:pre-wrap;
+}
+#messages .rim-chat-view .bubble .rim-message-stamp{
+  margin-top:4px!important;font-size:10px!important;
+  color:#829087!important;line-height:1.35;
+}
+#messages .rim-chat-view .bubble.mine .rim-message-stamp{color:#668775!important}
+#messages .rim-chat-day-divider-v85{
+  position:relative;z-index:1;
+  align-self:center;
+  padding:5px 12px;margin:15px auto 10px;
+  border:1px solid rgba(218,231,221,.9);
+  border-radius:18px;background:rgba(255,255,255,.88);
+  color:#728178;font-size:11px;font-weight:700;
+  box-shadow:0 1px 3px rgba(20,40,25,.035);
+}
+#messages .rim-message-reply-quote{
+  padding:7px 10px!important;margin-bottom:7px!important;
+  border-inline-start:3px solid #0b8b64!important;
+  border-radius:9px!important;background:#edf7f0!important;
+  color:#416453!important;font-size:12px!important;
+}
+#messages .rim-chat-view .bubble.mine .rim-message-reply-quote{
+  background:rgba(255,255,255,.56)!important;
+}
+#messages .rim-message-reactions{gap:5px!important;margin-top:7px!important}
+#messages .rim-reaction-chip{
+  min-height:27px;padding:3px 8px!important;
+  border-color:#d9e6dd!important;border-radius:16px!important;
+  background:#fff!important;color:#335b47!important;
+}
+#messages .rim-reaction-chip.mine{
+  border-color:#80c59e!important;background:#edf9f1!important;
+}
+#messages .rim-composer{
+  position:relative;
+  min-height:72px!important;
+  gap:7px!important;
+  padding:10px 12px calc(10px + env(safe-area-inset-bottom))!important;
+  border-top:1px solid var(--rim-chat-line)!important;
+  background:#fff!important;
+}
+#messages .rim-composer #attachMessage,
+#messages .rim-composer #voiceRecord,
+#messages .rim-composer .rim-composer-action-v50{
+  width:42px!important;min-width:42px!important;
+  height:42px!important;min-height:42px!important;
+  display:grid!important;place-items:center;
+  flex:none!important;padding:0!important;
+  border:0!important;border-radius:50%!important;
+  background:#eff6f1!important;color:#087653!important;
+  font-size:19px!important;font-weight:800!important;
+}
+#messages .rim-composer #attachMessage{font-size:25px!important;background:#e8f5ec!important}
+#messages .rim-composer #voiceRecord.is-recording{
+  min-width:94px!important;width:auto!important;
+  padding:0 12px!important;border-radius:22px!important;
+  background:#ffe9e8!important;color:#b3261e!important;
+}
+#messages .rim-composer #messageDraft{
+  flex:1 1 auto!important;min-width:0!important;width:auto!important;
+  min-height:44px!important;max-height:116px!important;height:44px!important;
+  padding:11px 16px!important;margin:0!important;
+  border:1px solid #e5ece7!important;border-radius:23px!important;
+  background:#f4f8f5!important;color:#17372a!important;
+  font:inherit!important;font-size:14px!important;line-height:1.5!important;
+  resize:none!important;outline:none!important;overflow-y:auto!important;
+}
+#messages .rim-composer #messageDraft:focus{
+  border-color:#a8d8bb!important;background:#fff!important;
+  box-shadow:0 0 0 3px rgba(8,123,97,.08)!important;
+}
+#messages .rim-composer #sendMessage{
+  width:44px!important;min-width:44px!important;
+  height:44px!important;min-height:44px!important;
+  display:grid!important;place-items:center;
+  padding:0!important;border:0!important;border-radius:50%!important;
+  background:var(--rim-chat-green)!important;color:#fff!important;
+  font-size:0!important;box-shadow:0 4px 10px rgba(8,123,97,.2);
+}
+#messages .rim-composer #sendMessage::before{
+  content:"➤";display:block;font-family:Arial,sans-serif;
+  font-size:20px;line-height:1;transform:translateX(-1px);
+}
+#messages .rim-composer #sendMessage:hover{background:var(--rim-chat-green-deep)!important}
+#messages .rim-composer #sendMessage:disabled{opacity:.55;box-shadow:none}
+#messages #chatAttachmentPreview{
+  display:flex;align-items:center;gap:8px;
+  margin:0 12px 8px!important;padding:8px 10px!important;
+  border:1px solid #dbece0!important;border-radius:13px!important;
+  background:#f1f8f3!important;color:#345c46!important;
+}
+#messages #rimReplyBannerV66{
+  margin:0!important;padding:8px 14px!important;
+  border-inline-start:3px solid #0b8b64!important;
+  background:#edf7f0!important;color:#315a43!important;
+}
+#messages #rimReplyBannerV66 button{width:32px;height:32px;border-radius:50%;background:rgba(255,255,255,.8)}
+#messages #msgStatus{
+  padding:0 14px 8px!important;background:#fff!important;color:#87938b!important;
+  font-size:10px!important;
+}
+#messages .rim-chat-scroll-bottom-v85{
+  position:absolute;z-index:12;
+  inset-inline-end:18px;bottom:88px;
+  width:44px;height:44px;display:grid;place-items:center;
+  border:1px solid #dbe8df;border-radius:50%;
+  background:#fff;color:#17634f;
+  box-shadow:0 5px 18px rgba(15,45,28,.16);
+  font-size:23px;font-weight:800;
+}
+#messages .rim-chat-scroll-bottom-v85[hidden]{display:none!important}
+#messages .rim-chat-scroll-bottom-v85:focus-visible{
+  outline:3px solid rgba(8,123,97,.26);outline-offset:3px;
+}
+#rimMessageMenu{
+  width:min(300px,calc(100vw - 16px))!important;
+  padding:9px!important;border:1px solid #dce9e0!important;
+  border-radius:18px!important;background:#fff!important;color:#1d392b!important;
+  box-shadow:0 18px 55px rgba(10,35,21,.22)!important;
+}
+#rimMessageMenu .rim-message-menu-reactions{
+  gap:4px!important;padding:7px 1px 9px!important;
+  border-bottom:1px solid #edf1ed!important;margin-bottom:3px!important;
+}
+#rimMessageMenu .rim-message-menu-reactions button{
+  display:grid;place-items:center;flex:1;min-width:30px;height:36px;
+  border:0;border-radius:12px;background:#f2f7f3;color:inherit;
+  font-size:20px;
+}
+#rimMessageMenu .rim-message-menu-item{
+  min-height:44px!important;padding:10px 12px!important;
+  border-radius:11px!important;color:#294536!important;font-size:13px!important;
+}
+#rimMessageMenu .rim-message-menu-item:hover{background:#eef7f0!important}
+#rimMessageMenu .rim-message-menu-item.danger{color:#b3261e!important}
+@media(max-width:760px){
+  #messages.screen.rim-chat-fullscreen{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important}
+  #messages .rim-chat-layout{
+    height:calc(100dvh - 205px)!important;min-height:0!important;
+    border-radius:18px!important;
+  }
+  #messages .rim-chat-layout[data-chat-open="1"]{
+    height:100dvh!important;min-height:0!important;
+    border:0!important;border-radius:0!important;
+  }
+  #messages .rim-chat-layout[data-chat-open="1"] .rim-chat-header{
+    min-height:64px!important;padding:7px 9px!important;
+  }
+  #messages .rim-chat-tools{gap:4px!important}
+  #messages .rim-chat-tools #backChats,
+  #messages .rim-chat-tools .rim-chat-action-btn-v50{
+    width:36px!important;min-width:36px!important;
+    height:36px!important;min-height:36px!important;
+  }
+  #messages .rim-chat-peer .avatar{width:41px!important;height:41px!important}
+  #messages .rim-chat-body{padding:13px 10px 20px!important}
+  #messages .rim-chat-view .bubble{max-width:88%!important}
+  #messages .rim-composer{
+    min-height:64px!important;gap:4px!important;
+    padding:7px 7px calc(7px + env(safe-area-inset-bottom))!important;
+  }
+  #messages .rim-composer #attachMessage,
+  #messages .rim-composer #voiceRecord,
+  #messages .rim-composer .rim-composer-action-v50{
+    width:36px!important;min-width:36px!important;
+    height:36px!important;min-height:36px!important;
+  }
+  #messages .rim-composer #messageDraft{
+    min-height:40px!important;height:40px!important;
+    padding:8px 12px!important;font-size:13px!important;
+  }
+  #messages .rim-composer #sendMessage{
+    width:39px!important;min-width:39px!important;
+    height:39px!important;min-height:39px!important;
+  }
+  #messages .rim-chat-scroll-bottom-v85{bottom:78px;inset-inline-end:12px}
+  #messages #rimMessageMenu{max-height:min(62dvh,430px)!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #messages .rim-chat-row,
+  #messages .rim-chat-tools button,
+  #messages .rim-inbox-heading .rim-start-chat-v85{transition:none!important}
+}
+html[data-theme="dark"] #messages .rim-inbox,
+html[data-theme="dark"] #messages .rim-chat-header,
+html[data-theme="dark"] #messages .rim-composer,
+html[data-theme="dark"] #messages #msgStatus{background:#14231c!important;color:#e3eee7!important}
+html[data-theme="dark"] #messages .rim-chat-layout{background:#14231c!important;border-color:#294537!important}
+html[data-theme="dark"] #messages .rim-chat-view,
+html[data-theme="dark"] #messages .rim-chat-body{background-color:#0e1b15!important}
+html[data-theme="dark"] #messages .rim-chat-view .bubble:not(.mine){background:#1b2d23!important;color:#e5efe8!important;border-color:#2a4335!important}
+html[data-theme="dark"] #messages .rim-chat-view .bubble.mine{background:#1b4b37!important;color:#e8f5eb!important;border-color:#286348!important}
+html[data-theme="dark"] #messages .rim-chat-peer b,
+html[data-theme="dark"] #messages .rim-chat-row-info b{color:#e5f0e8!important}
+html[data-theme="dark"] #messages .rim-chat-row{background:#14231c!important;color:#e5f0e8!important}
+html[data-theme="dark"] #messages .rim-chat-row:hover{background:#1d3327!important}
+html[data-theme="dark"] #messages #chatSearch,
+html[data-theme="dark"] #messages .rim-composer #messageDraft{background:#1b2c22!important;color:#e5f0e8!important;border-color:#2a4335!important}
+html[data-theme="dark"] #messages .rim-chat-day-divider-v85,
+html[data-theme="dark"] #messages .rim-chat-scroll-bottom-v85{background:#1b3024!important;color:#d9ecdf!important;border-color:#365542!important}
+
+
+/* v85.1 interaction controls */
+#messages .rim-inbox-heading .rim-start-group-v85{
+  background:#f3f7f4!important;color:#315c45!important;
+  font-size:17px!important;border:1px solid #e7eee9!important;
+}
+#messages .rim-chat-tools button svg{
+  width:20px!important;height:20px!important;display:block!important;
+  fill:none!important;stroke:currentColor!important;stroke-width:1.9!important;
+  stroke-linecap:round!important;stroke-linejoin:round!important;
+}
+#messages .rim-chat-tools #backChats::before{content:none!important}
+#messages .rim-chat-tools button{font-size:0!important}
+#messages .rim-composer #rimEmojiBtnV85{
+  width:40px!important;min-width:40px!important;height:40px!important;
+  display:grid!important;place-items:center!important;padding:0!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;
+  color:#0b785a!important;font-size:23px!important;line-height:1!important;
+}
+#messages .rim-composer #rimEmojiBtnV85:hover{background:#edf6f0!important}
+#messages .rim-composer.is-empty-v85 #sendMessage{display:none!important}
+#messages .rim-composer.is-empty-v85 #voiceRecord{display:grid!important}
+#messages .rim-composer.is-composing-v85 #voiceRecord{display:none!important}
+#messages .rim-composer.is-composing-v85 #sendMessage{display:grid!important}
+#rimEmojiTrayV85{
+  position:absolute;z-index:12020;bottom:82px;inset-inline-start:10px;
+  width:min(340px,calc(100vw - 20px));max-height:min(310px,48dvh);overflow:auto;
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;
+  padding:10px;border:1px solid #dfe9e2;border-radius:18px;
+  background:#fff;color:#243d2d;box-shadow:0 16px 44px rgba(11,37,21,.19);
+}
+#rimEmojiTrayV85[hidden]{display:none!important}
+#rimEmojiTrayV85 button{
+  width:100%;aspect-ratio:1;border:0;border-radius:10px;
+  background:transparent;font-size:23px;cursor:pointer;
+}
+#rimEmojiTrayV85 button:hover{background:#edf6f0}
+#rimEmojiTrayV85 button:focus-visible{outline:2px solid #62a47d;outline-offset:1px}
+#messages .rim-chat-scroll-bottom-v85{
+  position:absolute;z-index:18;inset-inline-end:16px;bottom:82px;
+  width:43px;height:43px;display:grid;place-items:center;
+  border:1px solid #dce8df;border-radius:50%;background:#fff;color:#17634f;
+  box-shadow:0 5px 17px rgba(10,33,18,.16);font-size:23px;font-weight:800;
+}
+#messages .rim-chat-scroll-bottom-v85[hidden]{display:none!important}
+@media(max-width:760px){
+  #messages .rim-chat-layout[data-chat-open="1"] .rim-chat-header{min-height:63px!important;padding:7px 9px!important}
+  #messages .rim-chat-tools{gap:3px!important}
+  #messages .rim-chat-tools #backChats,
+  #messages .rim-chat-tools .rim-chat-action-btn-v50{
+    width:36px!important;min-width:36px!important;height:36px!important;min-height:36px!important;
+  }
+  #messages .rim-chat-peer .avatar{width:41px!important;height:41px!important}
+  #messages .rim-composer #rimEmojiBtnV85{width:35px!important;min-width:35px!important;height:35px!important}
+  #messages .rim-composer.is-empty-v85 #voiceRecord{display:grid!important}
+  #messages .rim-composer.is-composing-v85 #voiceRecord{display:none!important}
+  #rimEmojiTrayV85{bottom:calc(70px + env(safe-area-inset-bottom));inset-inline-start:8px;grid-template-columns:repeat(7,minmax(0,1fr))}
+  #rimMessageMenu{
+    position:fixed!important;left:50%!important;right:auto!important;top:auto!important;
+    bottom:calc(8px + env(safe-area-inset-bottom))!important;
+    transform:translateX(-50%)!important;width:min(440px,calc(100vw - 16px))!important;
+    min-width:0!important;max-height:min(64dvh,560px)!important;
+    padding:12px!important;border-radius:22px!important;
+    box-shadow:0 0 0 100vmax rgba(12,24,16,.27),0 18px 48px rgba(5,20,10,.25)!important;
+  }
+  #rimMessageMenu .rim-message-menu-reactions{gap:5px!important;padding:7px 1px 11px!important}
+  #rimMessageMenu .rim-message-menu-reactions button{width:39px!important;height:39px!important;font-size:22px!important}
+  #rimMessageMenu .rim-message-menu-item{min-height:47px!important;font-size:14px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #messages .rim-inbox-heading .rim-start-chat-v85,
+  #messages .rim-chat-tools button,
+  #messages .rim-composer button,
+  #rimEmojiTrayV85 button{transition:none!important}
+}
+html[data-theme="dark"] #rimEmojiTrayV85,
+html[data-theme="dark"] #rimMessageMenu{background:#16251c!important;color:#e5f0e8!important;border-color:#2d4536!important}
+html[data-theme="dark"] #rimEmojiTrayV85 button:hover{background:#223a2b!important}
+
+#messages .rim-chat-view{position:relative!important}
+#messages .rim-composer #messageDraft{
+  display:block!important;width:100%!important;min-height:42px!important;
+  max-height:116px!important;height:42px!important;overflow-y:hidden!important;
+  white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+  line-height:1.5!important;resize:none!important;
+}
+@media(max-width:760px){
+  #messages .rim-composer #messageDraft{min-height:40px!important;height:40px!important;max-height:100px!important}
+}

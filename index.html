@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="84"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="85"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -1082,7 +1082,7 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <link rel="stylesheet" href="/leaflet.css"><link rel="stylesheet" href="/offline-map-v52.css">
 <link rel="stylesheet" href="/users-v55.css">
 <link rel="stylesheet" href="/chat-v62.css">
-<link rel="stylesheet" href="/otlaaly-v67-mobile-header.css"><link rel="stylesheet" href="/otlaaly-v70-chat-polish.css">
+<link rel="stylesheet" href="/otlaaly-v67-mobile-header.css"><link rel="stylesheet" href="/otlaaly-v70-chat-polish.css"><link rel="stylesheet" href="/messenger-v85.css">
 </head><body><div class="app">
 <header class="top"><div class="brand"><div class="logo">ر</div><div>اطلعلي<span class="tagline">مجتمعنا في مكان واحد</span></div><button class="iconbtn user-search-top-button" id="userSearchOpen" type="button" aria-label="البحث عن المستخدمين" title="البحث عن المستخدمين"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></div><div class="top-actions"><button class="ghost language-toggle" id="languageToggle" type="button" aria-label="Passer au français">FR</button><button class="ghost" id="authOpen" style="padding:8px 12px;border-radius:18px;font-size:12px">دخول / حساب جديد</button><span class="net" id="net">● متصل</span><button class="iconbtn" id="notifications" aria-label="التنبيهات" title="التنبيهات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button><button class="iconbtn" id="profileBtn" aria-label="الملف الشخصي" title="الملف الشخصي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5"/></svg></button></div></header>
 <div class="layout">
@@ -1101,7 +1101,7 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <div class="rim-chat-layout"><aside class="rim-inbox"><div class="rim-inbox-heading"><b>المحادثات</b><span id="chatTotal" class="rim-counter">0</span></div><input class="search" id="chatSearch" placeholder="ابحث عن محادثة..."><div class="rim-chat-filters" id="rimChatFilters"><button type="button" class="active" data-filter="all">الكل</button><button type="button" data-filter="unread">غير المقروءة</button><button type="button" data-filter="groups">المجموعات</button></div><div id="chatList"><div class="empty">سجّل الدخول لعرض محادثاتك.</div></div></aside>
 <div id="chatView" class="msgbox rim-chat-view" hidden><div class="rim-chat-header"><div class="rim-chat-peer"><div class="avatar" id="chatAvatar">ر</div><div><b id="chatName">محادثة</b><small id="chatMeta">محادثة خاصة</small></div></div><div class="rim-chat-tools"><button class="ghost rim-chat-profile-link" id="rimChatProfile" type="button" hidden title="عرض الملف الشخصي" aria-label="عرض الملف الشخصي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"></circle><path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5"></path></svg><span>الملف الشخصي</span></button><button class="ghost" id="chatDetails" type="button">الأعضاء</button><button class="ghost" id="chatPrivacy" type="button">الخصوصية</button><button class="ghost" id="backChats" type="button">كل المحادثات</button></div></div>
 <div id="chatActivityStatus" class="rim-chat-activity" hidden></div><div id="chatBody" class="rim-chat-body"></div><div id="chatAttachmentPreview" class="rim-attachment-preview" hidden></div>
-<div class="msginput rim-composer"><button class="ghost rim-attach" id="attachMessage" type="button" title="إرفاق صورة أو فيديو أو ملف" aria-label="إرفاق صورة أو فيديو أو ملف">＋</button><button class="ghost" id="voiceRecord" type="button" title="تسجيل رسالة صوتية" aria-label="تسجيل رسالة صوتية">🎙️</button><input id="messageDraft" autocomplete="off" placeholder="اكتب رسالة..."><button class="primary" id="sendMessage" type="button">إرسال</button><input id="messageFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/webm,audio/ogg,audio/mp4,audio/mpeg,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/gif" hidden></div>
+<div class="msginput rim-composer"><button class="ghost rim-attach" id="attachMessage" type="button" title="إرفاق صورة أو فيديو أو ملف" aria-label="إرفاق صورة أو فيديو أو ملف">＋</button><button class="ghost" id="voiceRecord" type="button" title="تسجيل رسالة صوتية" aria-label="تسجيل رسالة صوتية">🎙️</button><textarea id="messageDraft" autocomplete="off" rows="1" maxlength="5000" placeholder="اكتب رسالة..." aria-label="نص الرسالة"></textarea><button class="primary" id="sendMessage" type="button">إرسال</button><input id="messageFile" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,audio/webm,audio/ogg,audio/mp4,audio/mpeg,application/pdf,text/plain,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/gif" hidden></div>
 <small class="muted" id="msgStatus">تحديث مباشر عند الاتصال بالإنترنت.</small></div></div>
 <div class="rim-outbox-card"><div class="head"><h2>صندوق الصادر</h2><span class="muted" id="pendingCount">0 رسالة</span></div><div id="outbox" class="panel"></div></div>
 <div class="notice">يمكنك إرسال النصوص عند الاتصال. تحفظ الرسائل النصية الجديدة مؤقتاً عند انقطاع الإنترنت؛ أما الصور فتحتاج اتصالاً لرفعها بأمان.</div></section>
@@ -3432,6 +3432,7 @@ async function rimForwardMessage(message,targetConversation){
     rimV49Toast('تمت إعادة توجيه الرسالة');void loadChats();
   }catch(error){rimV49Toast('تعذرت إعادة التوجيه: '+(error?.message||''));}
 }
+const rimReactionSet = ['👍','❤️','😂','😮','😢','🙏','🎉'];
 function rimOpenMessageMenu(message,x,y){
   rimRemoveMessageMenu();const menu=document.createElement('div');menu.id='rimMessageMenu';menu.className='rim-message-menu';menu.setAttribute('role','menu');
   const place=()=>{
@@ -4620,4 +4621,4 @@ document.addEventListener('click',event=>{
 },true);
 })();
 </script>
-<script src="/otlaaly-recovery-v84.js" defer></script></body></html>
+<script src="/messenger-v85.js" defer></script><script src="/otlaaly-recovery-v84.js" defer></script></body></html>
