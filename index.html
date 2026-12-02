@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="76"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="77"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -3321,46 +3321,55 @@ function rimOpenMessageMenu(message,x,y){
   menu.addEventListener('keydown',event=>{if(event.key==='Escape')rimRemoveMessageMenu();});
 }
 function rimBindMessageInteractions(bubble,message){
-  bubble.dataset.messageId=message.id;bubble.style.touchAction='pan-y';
-  let timer=null,startX=0,startY=0,pointerId=null;
-  const ignored=target=>target?.closest?.('a,input,select,textarea,.rim-reaction-chip,video,audio');
+  bubble.dataset.messageId=message.id;
+  bubble.style.touchAction='pan-y';
+  bubble.style.webkitTouchCallout='none';
+  let timer=null,startX=0,startY=0,lastMenuAt=0;
+  const ignored=target=>target?.closest?.('a,button,input,select,textarea,.rim-reaction-chip');
   const clear=()=>{
     if(timer){clearTimeout(timer);timer=null;}
-    if(pointerId!==null){
-      try{if(bubble.hasPointerCapture?.(pointerId))bubble.releasePointerCapture(pointerId);}catch{}
-      pointerId=null;
-    }
   };
-  const begin=(x,y,id=null)=>{
+  const openMenu=(x,y)=>{
+    if(Date.now()-lastMenuAt<350)return;
+    lastMenuAt=Date.now();
+    rimOpenMessageMenu(message,x,y);
+  };
+  const begin=(x,y)=>{
     if(timer)return;
-    startX=x;startY=y;pointerId=id;
+    startX=x;startY=y;
     timer=setTimeout(()=>{
       timer=null;
-      rimOpenMessageMenu(message,startX,startY);
-    },420);
+      openMenu(startX,startY);
+    },520);
   };
+  // Use Pointer Events for mouse/pen only. On Android, Touch Events are more
+  // reliable during a stationary long press and are not cancelled by pointer capture.
   bubble.addEventListener('pointerdown',event=>{
-    if(event.pointerType==='mouse'&&event.button!==0)return;
-    if(ignored(event.target))return;
-    try{bubble.setPointerCapture(event.pointerId);}catch{}
-    begin(event.clientX,event.clientY,event.pointerId);
-  },{passive:true});
-  bubble.addEventListener('touchstart',event=>{
-    if(timer||ignored(event.target))return;
-    const touch=event.changedTouches?.[0];
-    if(touch)begin(touch.clientX,touch.clientY,null);
+    if(event.pointerType==='touch')return;
+    if(event.button!==0||ignored(event.target))return;
+    begin(event.clientX,event.clientY);
   },{passive:true});
   bubble.addEventListener('pointermove',event=>{
-    if(timer&&Math.hypot(event.clientX-startX,event.clientY-startY)>16)clear();
+    if(timer&&Math.hypot(event.clientX-startX,event.clientY-startY)>26)clear();
+  },{passive:true});
+  bubble.addEventListener('pointerup',clear,{passive:true});
+  bubble.addEventListener('pointercancel',clear,{passive:true});
+  bubble.addEventListener('touchstart',event=>{
+    if(timer||ignored(event.target)||event.touches?.length!==1)return;
+    const touch=event.touches[0];
+    begin(touch.clientX,touch.clientY);
   },{passive:true});
   bubble.addEventListener('touchmove',event=>{
-    const touch=event.changedTouches?.[0];
-    if(timer&&touch&&Math.hypot(touch.clientX-startX,touch.clientY-startY)>16)clear();
+    if(event.touches?.length!==1){clear();return;}
+    const touch=event.touches[0];
+    if(timer&&Math.hypot(touch.clientX-startX,touch.clientY-startY)>26)clear();
   },{passive:true});
-  ['pointerup','pointercancel','touchend','touchcancel','dragstart'].forEach(type=>bubble.addEventListener(type,clear,{passive:true}));
+  bubble.addEventListener('touchend',clear,{passive:true});
+  bubble.addEventListener('touchcancel',clear,{passive:true});
+  bubble.addEventListener('dragstart',clear,{passive:true});
   bubble.addEventListener('contextmenu',event=>{
     event.preventDefault();
-    rimOpenMessageMenu(message,event.clientX,event.clientY);
+    openMenu(event.clientX,event.clientY);
   });
 }
 function rimRenderReactions(bubble,message,reactionRows){
@@ -3377,11 +3386,32 @@ document.getElementById('userSearchOpen')?.addEventListener('click',()=>{
   if(typeof window.rimOpenNewConversation==='function') void window.rimOpenNewConversation();
 });
 
-/* v76: one native dialog at a time prevents stale modal screens covering calls. */
-(function rimInstallModalStackV76(){
+/* v77: one modal layer, correct block layout for non-call dialogs, and a real fallback backdrop. */
+(function rimInstallModalStackV77(){
   const proto=window.HTMLDialogElement?.prototype;
-  if(!proto||proto.__rimModalStackV76)return;
+  if(!proto||proto.__rimModalStackV77)return;
   const nativeShow=proto.showModal,nativeClose=proto.close;
+  const fallbackBackdropId='rimModalFallbackBackdropV77';
+  const removeFallbackBackdrop=dialog=>{
+    const layer=document.getElementById(fallbackBackdropId);
+    if(layer&&(!dialog||layer.dataset.forDialog===dialog.id)){
+      layer.remove();
+      document.body.style.removeProperty('overflow');
+    }
+    if(window.__rimModalFallbackActive===dialog)window.__rimModalFallbackActive=null;
+  };
+  const ensureFallbackBackdrop=dialog=>{
+    removeFallbackBackdrop();
+    const layer=document.createElement('div');
+    layer.id=fallbackBackdropId;
+    layer.dataset.forDialog=dialog.id||'dialog';
+    layer.setAttribute('aria-hidden','true');
+    layer.style.cssText='position:fixed;inset:0;z-index:2147483500;background:rgba(5,14,20,.58);backdrop-filter:blur(5px);';
+    layer.addEventListener('click',()=>{if(dialog.open)dialog.close('backdrop');});
+    document.body.append(layer);
+    document.body.style.setProperty('overflow','hidden');
+    window.__rimModalFallbackActive=dialog;
+  };
   Object.defineProperty(proto,'showModal',{configurable:true,writable:true,value:function(...args){
     document.getElementById('rimMessageMenu')?.remove();
     document.getElementById('rimStickerTrayV50')?.setAttribute('hidden','');
@@ -3389,35 +3419,48 @@ document.getElementById('userSearchOpen')?.addEventListener('click',()=>{
       if(other===this)return;
       try{other.close('superseded');}catch{other.removeAttribute('open');}
     });
-    if(!this.isConnected)document.body.append(this);
+    if(this.parentElement!==document.body)document.body.append(this);
     if(this.open){try{this.close('reopened');}catch{this.removeAttribute('open');}}
     try{
       if(typeof nativeShow==='function')return nativeShow.apply(this,args);
       throw new Error('showModal is unavailable');
     }catch(error){
-      console.warn('[modal] native dialog fallback',error);
+      console.warn('[modal] using visible fallback dialog',this.id,error);
+      ensureFallbackBackdrop(this);
       this.setAttribute('open','');
+      this.setAttribute('aria-modal','true');
       this.dataset.rimModalFallback='1';
       this.style.setProperty('position','fixed','important');
+      this.style.setProperty('inset','50% auto auto 50%','important');
+      this.style.setProperty('transform','translate(-50%,-50%)','important');
+      this.style.setProperty('margin','0','important');
       this.style.setProperty('z-index','2147483600','important');
-      this.style.setProperty('display','flex','important');
+      this.style.setProperty('display',this.id==='rimCallDialogV50'?'flex':'block','important');
+      if(this.id==='rimCallDialogV50')this.style.setProperty('flex-direction','column','important');
+      this.style.setProperty('width',this.id==='rimCallDialogV50'?'min(560px,calc(100vw - 24px))':'min(440px,calc(100vw - 28px))','important');
+      this.style.setProperty('max-width','calc(100vw - 28px)','important');
+      this.style.setProperty('max-height','min(86dvh,760px)','important');
+      this.style.setProperty('overflow','auto','important');
+      this.style.setProperty('box-sizing','border-box','important');
+      return undefined;
     }
   }});
   Object.defineProperty(proto,'close',{configurable:true,writable:true,value:function(...args){
+    const wasFallback=this.dataset.rimModalFallback==='1';
     try{
       if(typeof nativeClose==='function')return nativeClose.apply(this,args);
       this.removeAttribute('open');
     }catch(error){this.removeAttribute('open');}
     finally{
-      if(this.dataset.rimModalFallback==='1'){
+      if(wasFallback){
+        removeFallbackBackdrop(this);
         delete this.dataset.rimModalFallback;
-        this.style.removeProperty('position');
-        this.style.removeProperty('z-index');
-        this.style.removeProperty('display');
+        ['position','inset','transform','margin','z-index','display','flex-direction','width','max-width','max-height','overflow','box-sizing'].forEach(key=>this.style.removeProperty(key));
+        this.removeAttribute('aria-modal');
       }
     }
   }});
-  proto.__rimModalStackV76=true;
+  proto.__rimModalStackV77=true;
 })();
 </script>
 </script><script id="rim-community-features">
