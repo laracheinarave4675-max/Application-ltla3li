@@ -2748,8 +2748,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         .catch(error=>console.warn('[call] cleanup update failed',error));
     }
     if(channelToRemove){
+      const channelSignalPromise=options.signalPromise||hangupSignalPromise;
       const sendWindow=new Promise(resolve=>setTimeout(resolve,900));
-      void Promise.race([hangupSignalPromise,sendWindow])
+      void Promise.race([channelSignalPromise,sendWindow])
         .finally(()=>sb.removeChannel(channelToRemove))
         .catch(error=>console.warn('[call] channel cleanup failed',error));
     }
@@ -3119,11 +3120,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   const rejectIncomingCallImmediately=()=>{
     if(callState!=='incoming')return;
     const channel=callChannel,peer=callPeer,conversation=callConversation,session=callSessionId;
+    let rejectSignalPromise=Promise.resolve();
     if(channel&&peer&&callReady){
-      try{void channel.send({type:'broadcast',event:'signal',payload:{kind:'reject',from:user.id,to:peer,conversation_id:conversation,call_session_id:session}}).catch(error=>console.warn('[call] reject signal failed',error));}catch(error){console.warn('[call] reject signal failed',error);}
+      try{
+        rejectSignalPromise=Promise.resolve(channel.send({type:'broadcast',event:'signal',payload:{kind:'reject',from:user.id,to:peer,conversation_id:conversation,call_session_id:session}}))
+          .catch(error=>console.warn('[call] reject signal failed',error));
+      }catch(error){console.warn('[call] reject signal failed',error);}
     }
     rimRejectPointerHandledAt=Date.now();
-    void closeCall(false,'rejected');
+    void closeCall(false,'rejected',{signalPromise:rejectSignalPromise});
   };
   $('rimCallRejectV50').addEventListener('pointerdown',event=>{
     if(event.pointerType==='mouse'&&event.button!==0)return;
