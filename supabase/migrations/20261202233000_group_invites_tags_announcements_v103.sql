@@ -99,13 +99,16 @@ BEGIN
      OR NEW.token_hash IS DISTINCT FROM OLD.token_hash
      OR NEW.expires_at IS DISTINCT FROM OLD.expires_at
      OR NEW.max_uses IS DISTINCT FROM OLD.max_uses
-     OR NEW.uses_count IS DISTINCT FROM OLD.uses_count
      OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
     RAISE EXCEPTION 'Invite identity and usage counters are immutable'
       USING ERRCODE = '42501';
   END IF;
   IF OLD.revoked_at IS NOT NULL AND NEW.revoked_at IS NULL THEN
     RAISE EXCEPTION 'A revoked invite cannot be restored'
+      USING ERRCODE = '42501';
+  END IF;
+  IF NEW.uses_count < OLD.uses_count OR NEW.uses_count > NEW.max_uses THEN
+    RAISE EXCEPTION 'Invite usage count cannot be reduced or exceed its limit'
       USING ERRCODE = '42501';
   END IF;
   IF NEW.revoked_at IS DISTINCT FROM OLD.revoked_at
@@ -257,10 +260,16 @@ BEGIN
     RETURN;
   END IF;
 
-  IF v_group.visibility='private' OR v_group.join_approval_required THEN
+  IF v_group.join_approval_required THEN
     INSERT INTO public.group_join_requests(group_id,user_id,invite_id,status)
     VALUES (v_group.id,v_uid,v_invite.id,'pending')
-    ON CONFLICT (group_id,user_id) DO NOTHING;
+    ON CONFLICT (group_id,user_id) DO UPDATE
+      SET invite_id=EXCLUDED.invite_id,
+          status='pending',
+          requested_at=pg_catalog.now(),
+          reviewed_at=NULL,
+          reviewed_by=NULL
+      WHERE public.group_join_requests.status IN ('rejected','cancelled','approved');
     GET DIAGNOSTICS v_rows = ROW_COUNT;
     IF v_rows=0 THEN
       RETURN QUERY SELECT 'pending'::text,v_group.id;
@@ -469,6 +478,7 @@ BEGIN
       FROM public.account_preferences ap WHERE ap.user_id=v_member.user_id;
 
       IF NEW.mention_all THEN
+        v_muted_mentions := false;
         SELECT COALESCE(cp.mute_group_mentions,false) INTO v_muted_mentions
         FROM public.conversation_preferences cp
         WHERE cp.conversation_id=NEW.conversation_id
