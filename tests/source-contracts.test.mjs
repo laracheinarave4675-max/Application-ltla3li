@@ -89,4 +89,5 @@ test('recovery UI reauthenticates before generating codes', () => {
   assert.ok(ui.includes('currentPassword'));
   assert.ok(ui.includes('password: currentPassword.value'));
   assert.ok(ui.includes("action: 'generate'"));
+  assert.ok(ui.includes(String.raw`/^\\+222\\d{8}$/`));
 });
