@@ -57,3 +57,15 @@ html[data-theme="dark"] .rim-emoji-sticker-v88{background:#1d3527!important;colo
 html[data-theme="dark"] .rim-emoji-sticker-v88 small{color:#abc9b5!important}
 html[data-theme="dark"] .rim-emoji-gif-v88{background:#1d3527!important;border-color:#355b43!important}
 html[data-theme="dark"] .rim-emoji-gif-copy-v88 small{color:#b9d2c1!important}
+
+/* v89: enforce native hidden semantics for call controls. */
+.rim-call-dialog-v50 .rim-call-actions-v66 button[hidden]{display:none!important;visibility:hidden!important;}
+.rim-call-dialog-v50[data-call-role="outgoing"] #rimCallAcceptV50,
+.rim-call-dialog-v50[data-call-role="outgoing"] #rimCallRejectV50,
+.rim-call-dialog-v50[data-call-role="notice"] #rimCallAcceptV50,
+.rim-call-dialog-v50[data-call-role="notice"] #rimCallRejectV50{display:none!important;}
+.rim-call-dialog-v50[data-call-role="incoming"] #rimCallMuteV66,
+.rim-call-dialog-v50[data-call-role="incoming"] #rimCallCameraV66,
+.rim-call-dialog-v50[data-call-role="incoming"] #rimCallFlipV88,
+.rim-call-dialog-v50[data-call-role="incoming"] #rimCallSpeakerV66,
+.rim-call-dialog-v50[data-call-role="incoming"] #rimCallHangupV50{display:none!important;}
