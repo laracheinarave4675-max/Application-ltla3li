@@ -276,11 +276,7 @@
       addAction(body,'قائمة الأعضاء','عرض أعضاء المحادثة والأدوار','♙',()=>navigate('members'));
     }else{
       addSection(body,'الحساب');
-      addAction(body,'الملف الشخصي','عرض ملف الطرف الآخر','👤',async()=>{
-        const profileButton=$('rimChatProfile');
-        if(profileButton&&!profileButton.hidden){closePanel();profileButton.click();}
-        else navigate('info');
-      });
+      addAction(body,'الملف الشخصي','عرض الملف الشخصي داخل اللوحة الجانبية','👤',()=>navigate('info'));
     }
     addSection(body,'الإعدادات والسلامة');
     addAction(body,'الخصوصية والإشعارات','إيصالات القراءة والكتابة وكتم التنبيهات','🔔',()=>navigate('privacy'));
@@ -924,6 +920,7 @@
 
   install();
   window.rimOpenMessengerPanelV100=()=>openPanel('home');
+  window.rimOpenMessengerProfileV100=()=>openPanel('info');
   window.rimCloseMessengerPanelV100=closePanel;
   window.rimOpenMessageActionsV100=message=>{
     if(message?.id)openPanel('message',{message});
