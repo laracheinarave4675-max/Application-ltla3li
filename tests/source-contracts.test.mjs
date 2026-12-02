@@ -69,3 +69,23 @@ test('account deletion fails closed when Storage cleanup is incomplete', () => {
   assert.ok(source.includes('if (removeError) throw new Error("storage removal failed")'));
   assert.ok(source.includes('groupsResult.error || conversationsResult.error || membershipsResult.error'));
 });
+
+test('recovery backend stores only hashes and consumes codes once', () => {
+  const handler = read('supabase/functions/rim-recovery/index.ts');
+  const migration = read('supabase/migrations/20261202172000_add_account_recovery_codes.sql');
+  assert.ok(handler.includes('account_recovery_codes'));
+  assert.ok(handler.includes('consume_account_recovery_code'));
+  assert.ok(handler.includes('updateUserById'));
+  assert.ok(handler.includes('code_hash: await hash'));
+  assert.ok(migration.includes('ENABLE ROW LEVEL SECURITY'));
+  assert.ok(migration.includes('FOR UPDATE'));
+  assert.ok(migration.includes('used_at = now()'));
+  assert.ok(migration.includes('TO service_role'));
+});
+
+test('recovery UI never asks for or sends the current password', () => {
+  const ui = read('otlaaly-recovery-v84.js');
+  assert.ok(!ui.includes('currentPassword'));
+  assert.ok(!ui.includes('password: currentPassword'));
+  assert.ok(ui.includes("action: 'generate'"));
+});
