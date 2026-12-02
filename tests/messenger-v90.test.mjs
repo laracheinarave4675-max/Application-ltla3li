@@ -6,15 +6,15 @@ import { dirname, resolve } from 'node:path';
 import { Script } from 'node:vm';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const read=path=>readFileSync(resolve(root,path),'utf8');
-test('hangup responds on pointerup and suppresses the delayed click duplicate',()=>{
+test('hangup responds on pointerdown and suppresses the delayed click duplicate',()=>{
  const html=read('index.html');
- const start=html.indexOf("addEventListener('pointerup',event=>",html.indexOf('rimHangupPointerHandledAt'));
+ const start=html.indexOf("addEventListener('pointerdown',event=>",html.indexOf('rimHangupPointerHandledAt'));
  const end=html.indexOf("addEventListener('click',event=>",start);
  assert.ok(start>=0&&end>start);
  const pointer=html.slice(start,end);
  assert.ok(pointer.includes("void closeCall(true,'ended')"));
  assert.ok(pointer.includes('event.preventDefault()'));
- assert.ok(html.includes('Date.now()-rimHangupPointerHandledAt<900'));
+ assert.ok(html.includes('Date.now()-rimHangupPointerHandledAt<1000'));
 });
 test('closeCall tears down local media before network cleanup and does not await signaling',()=>{
  const html=read('index.html');
@@ -52,4 +52,19 @@ test('app assets and service worker are versioned at v90',()=>{
  const html=read('index.html'),sw=read('sw.js');
  assert.ok(html.includes('name="app-version" content="90"'));
  assert.ok(sw.includes("otlaaly-shell-v90"));
+});
+
+test('rejection sends its signal without waiting for the server, then cleans up the channel',()=>{
+ const html=read('index.html');
+ assert.ok(html.includes('rejectIncomingCallImmediately'));
+ assert.ok(html.includes('signalPromise:rejectSignalPromise'));
+ assert.ok(html.includes('const channelSignalPromise=options.signalPromise||hangupSignalPromise'));
+ assert.ok(html.includes('Promise.race([channelSignalPromise,sendWindow])'));
+});
+test('chat actions use inline hidden display so important menu styles cannot expose wrong items',()=>{
+ const html=read('index.html');
+ assert.ok(html.includes("button.style.setProperty('display','none','important')"));
+ assert.ok(html.includes("button.style.removeProperty('display')"));
+ assert.ok(html.includes("members.hidden=!group"));
+ assert.ok(html.includes("report.hidden=group"));
 });
