@@ -9,26 +9,29 @@
  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
  const normalize=value=>String(value||'').toLocaleLowerCase('ar').normalize('NFKC');
 
- const categories=[
-  {id:'faces',icon:'😀',name:'الوجوه',items:'😀 😃 😄 😁 😆 😅 😂 🤣 🥲 😊 😇 🙂 🙃 😉 😍 🥰 😘 😗 😋 😛 😜 🤪 🤗 🤭 🫢 🤫 🤔 🫡 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😮 😯 😲 🥱 😴 🤤 😪 😵 🤯 🥳 😎 🤓 🧐 😕 🫤 😟 🙁 ☹️ 😮‍💨 😢 😭 😤 😠 😡 🤬 🤒 🤕 🤧 🥶 🥵 🤢 🤮 🤠 🤡 👻 💀 👽 🤖'.split(' ')},
-  {id:'hands',icon:'👋',name:'الأيدي',items:'👋 🤚 🖐️ ✋ 🖖 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🙏 💪 🦾 🧠 👀 👁️ 👅 👄 💋 🫂'.split(' ')},
-  {id:'people',icon:'🧑',name:'الأشخاص',items:'👶 🧒 👦 👧 🧑 👨 👩 🧔 👴 👵 🧑‍💻 🧑‍🎓 👮 🕵️ 💂 🥷 👷 🤴 👸 👳 🧕 🤵 👰 🤰 🫃 🫄 👼 🎅 🤶 🦸 🦹 🧙 🧚 🧛 🧜 🧝 🧞 🧟'.split(' ')},
-  {id:'animals',icon:'🐻',name:'الحيوانات',items:'🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🦅 🦆 🦉 🦇 🐺 🐗 🐴 🦄 🐝 🦋 🐌 🐞 🐢 🐍 🦎 🦂 🐙 🦑 🦀 🐠 🐬 🐳 🦈 🐊 🐘 🦒 🦓 🦍 🐪 🐫 🦘'.split(' ')},
-  {id:'food',icon:'🍉',name:'الطعام',items:'🍏 🍎 🍐 🍊 🍋 🍌 🍉 🍇 🍓 🫐 🍒 🍑 🥭 🍍 🥥 🥝 🍅 🥑 🥕 🌽 🌶️ 🥒 🥬 🥦 🧄 🧅 🥔 🍞 🥐 🧀 🥚 🍳 🥞 🧇 🍗 🍖 🍔 🍟 🍕 🌭 🥪 🌮 🍝 🍜 🍣 🍤 🍦 🍰 🎂 🍫 🍿 ☕ 🧃 🥤 🧉 🫖'.split(' ')},
-  {id:'activity',icon:'⚽',name:'الأنشطة',items:'⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🥏 🎱 🏓 🏸 🥊 🥋 ⛳ ⛸️ 🎣 🤿 🎽 🎿 🛹 🧘 🎮 🕹️ 🎲 🧩 🎯 🎨 🎭 🎤 🎧 🎼 🎹 🥁 🎷 🎸 🎺 🎻 🎬 🎟️ 🎪 🎉 🎊 🎈 🏆 🥇 🥈 🥉'.split(' ')},
-  {id:'travel',icon:'🚗',name:'السفر',items:'🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚲 🛵 🏍️ ✈️ 🛫 🛬 🚀 🛸 🚁 🚂 🚆 🚢 ⛵ ⚓ ⛽ 🗺️ 🧭 🏖️ 🏝️ 🏜️ 🏕️ ⛰️ 🌋 🏙️ 🌃 🌅 🌄 🌇 🌉 🌌 🌍 🌙 ⭐ 🌟 ☀️ 🌈 ☁️ 🌧️ ⛈️ ❄️ 🔥 🌊'.split(' ')},
-  {id:'objects',icon:'💡',name:'الأشياء',items:'⌚ 📱 💻 ⌨️ 🖥️ 🖨️ 📷 📸 📹 🎥 📺 📻 🎙️ 🔋 💡 🔦 🕯️ 🧯 🛒 🎁 🎀 📦 ✉️ 📩 📚 📖 📝 ✏️ 🖊️ 📌 📎 🔒 🔑 🧸 🪄 🧿 💎 🪙 💰 🧳 🛏️ 🪑 🚪 🪞 🧴 🧼 🪥 🧹 🧺 🪴 🎃 🪅'.split(' ')},
-  {id:'symbols',icon:'❤️',name:'الرموز',items:'❤️ 🩷 🧡 💛 💚 💙 🩵 💜 🤎 🖤 🩶 🤍 💔 ❤️‍🔥 ❤️‍🩹 💕 💞 💓 💗 💖 💘 💝 💟 ☮️ ♻️ ✅ ❌ ⭕ 🚫 ⚠️ ❗ ❓ ‼️ 💯 🔝 🆗 🆕 🆙 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ 🟤'.split(' ')}
+ const categoryMeta=[
+ {id:'faces',icon:'😀',name:'الوجوه والمشاعر'},
+ {id:'people',icon:'🧑',name:'الأشخاص والجسم'},
+ {id:'animals',icon:'🐻',name:'الحيوانات والطبيعة'},
+ {id:'food',icon:'🍉',name:'الطعام والشراب'},
+ {id:'travel',icon:'🚗',name:'السفر والأماكن'},
+ {id:'activity',icon:'⚽',name:'الأنشطة'},
+ {id:'objects',icon:'💡',name:'الأشياء'},
+ {id:'symbols',icon:'❤️',name:'الرموز'},
+ {id:'flags',icon:'🏳️',name:'الأعلام'}
  ];
+ const emojiRows=Array.isArray(window.RIM_EMOJI_DATA_V89)?window.RIM_EMOJI_DATA_V89:[];
+ const categories=categoryMeta.map(meta=>({...meta,items:emojiRows.filter(row=>row[2]===meta.id).map(row=>row[0])}));
+
  const names={
   '😀':'ابتسامة','😃':'فرح','😄':'ضحك','😁':'سعادة','😆':'ضحك قوي','😅':'إحراج','😂':'ضحك ودموع','🤣':'قهقهة','🥲':'دمعة فرح','😊':'خجل','😍':'إعجاب وحب','🥰':'قلوب','😘':'قبلة','😎':'رائع','🤔':'تفكير','😢':'حزن','😭':'بكاء','👍':'إعجاب','👎':'عدم إعجاب','👏':'تصفيق','🙏':'شكراً ودعاء','❤️':'قلب أحمر','🔥':'نار','🎉':'احتفال','✅':'صحيح'
  };
  const toneOptions=[['','افتراضي'],['🏻','فاتح'],['🏼','فاتح متوسط'],['🏽','متوسط'],['🏾','داكن متوسط'],['🏿','داكن']];
  const toneEligible=new Set('👋 🤚 🖐️ ✋ 👌 🤌 🤏 ✌️ 🤞 🫰 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 🫶 👐 🤲 🙏 💪'.split(' '));
  const stickerData=[['🥰','محبة'],['😂','ضحكة'],['🤣','ضحك كثير'],['😍','إعجاب'],['😘','قبلة'],['🤗','عناق'],['😎','رائع'],['🥳','مبروك'],['🤝','اتفاق'],['👏','أحسنت'],['👍','تمام'],['🙏','شكراً'],['❤️','أحببت'],['🔥','مذهل'],['💯','ممتاز'],['🌹','وردة'],['🎉','احتفال'],['✨','جميل'],['🙌','يا سلام'],['💪','قوة'],['😢','حزين'],['😭','دموع'],['😮','مندهش'],['🤔','أفكر'],['😴','نائم'],['👋','أهلاً'],['✅','تم'],['💐','زهور'],['🌟','نجمة'],['🫶','محبة']];
- const all=categories.flatMap(cat=>cat.items.map(emoji=>({emoji,label:names[emoji]||'رمز تعبيري',category:cat.id})));
- let recent=read('otla3li:emoji-recent-v88').slice(0,36);
- let favorites=new Set(read('otla3li:emoji-favorites-v88'));
+ const all=emojiRows.map(([emoji,label,category])=>({emoji,label,category}));
+ let recent=read('otla3li:emoji-recent-v89').concat(read('otla3li:emoji-recent-v88')).filter((x,i,a)=>a.indexOf(x)===i).slice(0,48);
+ let favorites=new Set(read('otla3li:emoji-favorites-v89').concat(read('otla3li:emoji-favorites-v88')));
  let tone='',activeTab='emoji',activeCategory='recent';
 
  const picker=make('section','rim-emoji-picker-v88');picker.id='rimEmojiPickerV88';picker.hidden=true;picker.setAttribute('role','dialog');picker.setAttribute('aria-label','لوحة التعبير');
@@ -59,7 +62,7 @@
  function applyTone(emoji){return tone&&toneEligible.has(emoji)?emoji+tone:emoji;}
  function setOpen(value){picker.hidden=!value;if(!value){search.value='';}if(value)render();}
  function setTab(id){activeTab=id;Object.entries(tabButtons).forEach(([k,b])=>b.classList.toggle('active',k===id));searchWrap.hidden=id==='gif';categoryBar.hidden=id!=='emoji';grid.hidden=id==='gif';toneBar.hidden=id!=='emoji';stickerNote.hidden=id!=='stickers';gifPanel.hidden=id!=='gif';search.placeholder=id==='stickers'?'ابحث عن ملصق…':'ابحث عن إيموجي…';render();}
- function storeRecent(emoji){recent=[emoji,...recent.filter(x=>x!==emoji)].slice(0,36);save('otla3li:emoji-recent-v88',recent);}
+ function storeRecent(emoji){recent=[emoji,...recent.filter(x=>x!==emoji)].slice(0,36);save('otla3li:emoji-recent-v89',recent);}
  function insertEmoji(emoji){
   const input=$('messageDraft');if(!input)return;
   const start=Number.isInteger(input.selectionStart)?input.selectionStart:input.value.length;
@@ -89,7 +92,7 @@
   source.forEach(item=>{
    const cell=make('div','rim-emoji-cell-v88');
    const b=make('button','rim-emoji-choice-v88',applyTone(item.emoji));b.type='button';b.title=item.label;b.setAttribute('aria-label',item.label);b.addEventListener('click',()=>insertEmoji(applyTone(item.emoji)));
-   const star=make('button','rim-emoji-star-v88',favorites.has(item.emoji)?'★':'☆');star.type='button';star.title=favorites.has(item.emoji)?'إزالة من المفضلة':'إضافة إلى المفضلة';star.classList.toggle('active',favorites.has(item.emoji));star.addEventListener('click',()=>{if(favorites.has(item.emoji))favorites.delete(item.emoji);else favorites.add(item.emoji);save('otla3li:emoji-favorites-v88',[...favorites]);renderEmoji();});
+   const star=make('button','rim-emoji-star-v88',favorites.has(item.emoji)?'★':'☆');star.type='button';star.title=favorites.has(item.emoji)?'إزالة من المفضلة':'إضافة إلى المفضلة';star.classList.toggle('active',favorites.has(item.emoji));star.addEventListener('click',()=>{if(favorites.has(item.emoji))favorites.delete(item.emoji);else favorites.add(item.emoji);save('otla3li:emoji-favorites-v89',[...favorites]);renderEmoji();});
    cell.append(b,star);grid.append(cell);
   });
   if(!source.length)grid.append(make('p','rim-emoji-empty-v88','لا توجد نتائج. جرّب كلمة أخرى.'));
