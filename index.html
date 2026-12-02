@@ -2640,6 +2640,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     $('rimCallAcceptV50').hidden=!accept;$('rimCallRejectV50').hidden=!reject;$('rimCallHangupV50').hidden=!hangup;
     const mediaReady=hangup&&!!callLocal;$('rimCallMuteV66').hidden=!mediaReady;$('rimCallSpeakerV66').hidden=!mediaReady;$('rimCallCameraV66').hidden=!(mediaReady&&callType==='video');
   }
+  function showCallNotice(title,message){
+    $('rimCallTitleV50').textContent=title;
+    callStatus(message);
+    $('rimCallHangupV50').textContent='إغلاق';
+    $('rimCallHangupV50').disabled=false;
+    callButtons(false,false,true);
+    if(!callDialog.open)callDialog.showModal();
+    try{callDialog.focus({preventScroll:true});}catch{}
+  }
   function setCallStateText(text){callStatus(text);}
   function waitForCallPeer(timeout=15000){return new Promise((resolve,reject)=>{peerReadyResolve=resolve;peerReadyReject=reject;peerReadyTimer=setTimeout(()=>{peerReadyResolve=null;peerReadyReject=null;reject(new Error('لم يتصل الطرف الآخر بعد'))},timeout);});}
   function clearPeerWait(){if(peerReadyTimer){clearTimeout(peerReadyTimer);peerReadyTimer=null;}peerReadyResolve=null;peerReadyReject=null;}
@@ -2786,8 +2795,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   }
   async function startCall(type){
     if(!user||!activeConversation){say('افتح محادثة أولاً');return;}
-    if(activeIsGroup){say('المكالمات الفردية متاحة في المحادثات الخاصة فقط');return;}
-    if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){say('المكالمات غير مدعومة في هذا المتصفح');return;}
+    if(activeIsGroup){showCallNotice('المكالمات الفردية فقط','المكالمات الجماعية غير متاحة في هذا الإصدار. افتح محادثة فردية للاتصال.');return;}
+    if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
+      showCallNotice('المكالمات غير مدعومة','هذا المتصفح لا يتيح الوصول إلى الميكروفون أو WebRTC. افتح التطبيق في متصفح حديث وعلى اتصال آمن.');
+      return;
+    }
     if(callState!=='idle'){say('هناك مكالمة نشطة بالفعل');return;}
     const attempt=++callAttemptSeq,requestedConversation=activeConversation;
     callConversation=requestedConversation;callType=type;callState='outgoing';callStartedAt=0;callSessionId=null;
