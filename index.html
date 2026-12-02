@@ -2624,9 +2624,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   const callDialog=document.createElement('dialog');
   callDialog.id='rimCallDialogV50';callDialog.className='rim-call-dialog-v50';
   callDialog.innerHTML=[
-    '<div class="rim-call-heading"><b id="rimCallTitleV50">مكالمة</b><span id="rimCallStateV50">جارٍ الاتصال…</span></div>',
-    '<div class="rim-call-media-v50"><div id="rimCallAvatarV70" class="rim-call-avatar-v70" aria-hidden="true">ر</div><video id="rimRemoteVideoV50" autoplay playsinline></video><video id="rimLocalVideoV50" autoplay muted playsinline></video><audio id="rimRemoteAudioV50" autoplay></audio></div>',
-    '<div class="rim-call-actions-v50 rim-call-actions-v66"><button id="rimCallAcceptV50" type="button">قبول</button><button id="rimCallRejectV50" type="button" class="rim-danger-v50">رفض</button><button id="rimCallMuteV66" type="button" hidden>كتم الميكروفون</button><button id="rimCallCameraV66" type="button" hidden>إيقاف الكاميرا</button><button id="rimCallSpeakerV66" type="button" hidden>كتم الصوت</button><button id="rimCallHangupV50" type="button" class="rim-danger-v50">إنهاء المكالمة</button></div>'
+    '<div class="rim-call-heading"><div class="rim-call-heading-copy"><b id="rimCallTitleV50">مكالمة</b><span id="rimCallModeV88">مكالمة صوتية</span></div><span id="rimCallStateV50">جارٍ الاتصال…</span></div>',
+    '<div class="rim-call-media-v50"><div id="rimCallRemotePlaceholderV88" class="rim-call-remote-placeholder-v88"><span class="rim-call-placeholder-icon-v88">◌</span><b>بانتظار الطرف الآخر</b><small>ستظهر صورته هنا عند اتصال الجهاز الآخر</small></div><div id="rimCallAvatarV70" class="rim-call-avatar-v70" aria-hidden="true">ر</div><video id="rimRemoteVideoV50" autoplay playsinline></video><video id="rimLocalVideoV50" autoplay muted playsinline></video><audio id="rimRemoteAudioV50" autoplay></audio></div>',
+    '<p id="rimCallHintV88" class="rim-call-hint-v88">سيظهر هنا وضع المكالمة وحالتها.</p>',
+    '<div class="rim-call-actions-v50 rim-call-actions-v66"><button id="rimCallAcceptV50" type="button">قبول</button><button id="rimCallRejectV50" type="button" class="rim-danger-v50">رفض</button><button id="rimCallMuteV66" type="button" hidden>كتم الميكروفون</button><button id="rimCallCameraV66" type="button" hidden>إيقاف الكاميرا</button><button id="rimCallFlipV88" type="button" hidden>قلب الكاميرا</button><button id="rimCallSpeakerV66" type="button" hidden>كتم الصوت</button><button id="rimCallHangupV50" type="button" class="rim-danger-v50">إنهاء المكالمة</button></div>'
   ].join('');
   document.body.append(callDialog);
   callDialog.addEventListener('cancel',event=>{
@@ -2654,7 +2655,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   function callStatus(text){const n=$('rimCallStateV50');if(n)n.textContent=text;}
   function callButtons(accept=false,reject=false,hangup=false){
     $('rimCallAcceptV50').hidden=!accept;$('rimCallRejectV50').hidden=!reject;$('rimCallHangupV50').hidden=!hangup;
-    const mediaReady=hangup&&!!callLocal;$('rimCallMuteV66').hidden=!mediaReady;$('rimCallSpeakerV66').hidden=!mediaReady;$('rimCallCameraV66').hidden=!(mediaReady&&callType==='video');
+    const mediaReady=hangup&&!!callLocal;
+    $('rimCallMuteV66').hidden=!mediaReady;
+    $('rimCallSpeakerV66').hidden=!mediaReady;
+    $('rimCallCameraV66').hidden=!(mediaReady&&callType==='video');
+    $('rimCallFlipV88').hidden=!(mediaReady&&callType==='video');
   }
   function showCallNotice(title,message){
     $('rimCallTitleV50').textContent=title;
@@ -2747,12 +2752,16 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         callRemote.addTrack(event.track);
       }
       if(type==='video'){
+        $('rimCallRemotePlaceholderV88').hidden=true;
+        $('rimCallHintV88').textContent='تم استقبال الفيديو من الطرف الآخر.';
         const remoteVideo=$('rimRemoteVideoV50');
         remoteVideo.srcObject=callRemote;
         remoteVideo.hidden=false;
         try{await remoteVideo.play();}catch(error){console.warn('[call] remote video autoplay was blocked',error);}
         const avatar=$('rimCallAvatarV70');if(avatar)avatar.hidden=true;
+        $('rimCallRemotePlaceholderV88').hidden=true;
       }else{
+        $('rimCallHintV88').textContent='تم ربط مسار الصوت من الطرف الآخر.';
         const remoteAudio=$('rimRemoteAudioV50');
         remoteAudio.srcObject=callRemote;
         try{await remoteAudio.play();}catch(error){console.warn('[call] remote audio autoplay was blocked',error);}
@@ -2774,6 +2783,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     const localVideo=$('rimLocalVideoV50');
     localVideo.srcObject=type==='video'?callLocal:null;
     localVideo.hidden=type!=='video';
+    $('rimCallRemotePlaceholderV88').hidden=false;
+    $('rimCallHintV88').textContent=type==='video'
+      ?'هذه معاينتك المحلية. الطرف الآخر لا يراك حتى يرد وتكتمل وصلة الاتصال.'
+      :'وضع الصوت لا يحتاج إلى كاميرا. سيبدأ الصوت عند اكتمال اتصال الطرفين.';
     $('rimRemoteVideoV50').srcObject=null;
     $('rimRemoteVideoV50').hidden=type!=='video';
     $('rimRemoteAudioV50').srcObject=null;
@@ -2858,6 +2871,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callConversation=requestedConversation;callType=type;callState='outgoing';callStartedAt=0;callSessionId=null;
     callDialog.dataset.mode=type;
     $('rimCallTitleV50').textContent=type==='video'?'مكالمة فيديو صادرة':'مكالمة صوتية صادرة';
+    $('rimCallModeV88').textContent=type==='video'?'فيديو · الكاميرا والميكروفون':'صوت · الميكروفون';
+    $('rimCallHintV88').textContent=type==='video'?'جهّزنا عرض الكاميرا لك. لن تظهر صورة الطرف الآخر إلا بعد أن يرد.':'المكالمة صوتية. لن تعمل الكاميرا في هذا الوضع.';
+    $('rimCallRemotePlaceholderV88').hidden=false;
     $('rimCallHangupV50').textContent='إنهاء المكالمة';$('rimCallHangupV50').disabled=false;
     $('rimCallAvatarV70').textContent=(peerTitle().trim().slice(0,1)||'ر');$('rimCallAvatarV70').hidden=false;
     $('rimLocalVideoV50').hidden=type!=='video';$('rimRemoteVideoV50').hidden=type!=='video';$('rimRemoteAudioV50').hidden=type==='video';
@@ -3035,6 +3051,25 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   $('rimCallMuteV66').addEventListener('click',()=>{callMicMuted=!callMicMuted;(callLocal?.getAudioTracks()||[]).forEach(t=>t.enabled=!callMicMuted);updateCallMediaButtons();});
   $('rimCallCameraV66').addEventListener('click',()=>{callCameraDisabled=!callCameraDisabled;(callLocal?.getVideoTracks()||[]).forEach(t=>t.enabled=!callCameraDisabled);updateCallMediaButtons();});
   $('rimCallSpeakerV66').addEventListener('click',()=>{callSpeakerMuted=!callSpeakerMuted;const remote=callType==='video'?$('rimRemoteVideoV50'):$('rimRemoteAudioV50');if(remote)remote.muted=callSpeakerMuted;updateCallMediaButtons();});
+  $('rimCallFlipV88')?.addEventListener('click',async()=>{
+    if(callType!=='video'||!callLocal)return;
+    const oldTrack=callLocal.getVideoTracks()[0];
+    if(!oldTrack)return;
+    const currentFacing=oldTrack.getSettings?.().facingMode||'user';
+    const nextFacing=currentFacing==='environment'?'user':'environment';
+    try{
+      const nextStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:nextFacing}}});
+      const nextTrack=nextStream.getVideoTracks()[0];
+      if(!nextTrack)throw new Error('لم يتم العثور على كاميرا بديلة');
+      nextTrack.enabled=!callCameraDisabled;
+      const sender=callPC?.getSenders().find(item=>item.track?.kind==='video');
+      if(sender)await sender.replaceTrack(nextTrack);
+      callLocal.removeTrack(oldTrack);oldTrack.stop();callLocal.addTrack(nextTrack);
+      const preview=$('rimLocalVideoV50');preview.srcObject=callLocal;
+      try{await preview.play();}catch{}
+      say(nextFacing==='environment'?'تم التبديل إلى الكاميرا الخلفية':'تم التبديل إلى الكاميرا الأمامية');
+    }catch(error){say('تعذر تبديل الكاميرا: '+(error?.message||'غير مدعوم'));}
+  });
   $('rimStickerBtnV50')?.addEventListener('click',()=>{stickerTray.hidden=!stickerTray.hidden;});
   $('rimGifBtnV50')?.addEventListener('click',()=>gifInput.click());
   stickerTray.addEventListener('click',event=>{const b=event.target.closest('[data-sticker]');if(b)void sendSticker(b.dataset.sticker);});
@@ -3064,6 +3099,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callSessionId=row.id;callConversation=row.conversation_id;callPeer=row.caller_id;callType=row.call_type==='video'?'video':'audio';callState='incoming';callStartedAt=0;
     const incomingSession=row.id,defaultCaller='أحد جهات اتصالك';
     $('rimCallTitleV50').textContent=(callType==='video'?'مكالمة فيديو واردة من ':'مكالمة صوتية واردة من ')+defaultCaller;
+    $('rimCallModeV88').textContent=callType==='video'?'فيديو · مكالمة واردة':'صوت · مكالمة واردة';
+    $('rimCallHintV88').textContent=callType==='video'?'اضغط قبول بعد التأكد من أذونات الكاميرا والميكروفون.':'اضغط قبول للرد باستخدام الميكروفون.';
+    $('rimCallRemotePlaceholderV88').hidden=false;
     $('rimCallAvatarV70').textContent='ر';$('rimCallAvatarV70').hidden=false;
     callStatus('يتصل بك الآن');callButtons(true,true,false);$('rimCallAcceptV50').disabled=true;
     $('rimCallHangupV50').textContent='إنهاء المكالمة';
@@ -3073,6 +3111,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       if(callSessionId!==incomingSession||callState!=='incoming')return;
       const callerName=profileResult.data?.display_name||defaultCaller;
       $('rimCallTitleV50').textContent=(callType==='video'?'مكالمة فيديو واردة من ':'مكالمة صوتية واردة من ')+callerName;
+      $('rimCallModeV88').textContent=callType==='video'?'فيديو · مكالمة واردة':'صوت · مكالمة واردة';
       $('rimCallAvatarV70').textContent=(callerName.trim().slice(0,1)||'ر');
     }).catch(()=>{});
     try{const joined=await joinCallChannel(callConversation);if(joined&&callSessionId===incomingSession)await callSend('ready');}
