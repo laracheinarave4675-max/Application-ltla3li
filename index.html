@@ -2715,6 +2715,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callLocal=null;callRemote=null;callIceQueue=[];callPendingOffer=null;callPeer=null;callConversation=null;callType=null;callState='idle';callSessionId=null;callStartedAt=0;callMicMuted=false;callCameraDisabled=false;callSpeakerMuted=false;
     ['rimLocalVideoV50','rimRemoteVideoV50','rimRemoteAudioV50'].forEach(id=>{const n=$(id);if(n){n.pause?.();n.srcObject=null;}});
     if($('rimCallAvatarV70'))$('rimCallAvatarV70').hidden=false;
+    callDialog.dataset.remoteVideo=callType==='video'?'waiting':'none';
     if(options.keepOpen){
       $('rimCallTitleV50').textContent=options.title||'حالة المكالمة';
       callStatus(options.message||'انتهت المكالمة');
@@ -2731,6 +2732,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     await removeCallChannel();
   }
   async function setupPeerConnection(type){
+    callDialog.dataset.mode=type;
+    callDialog.dataset.remoteVideo=type==='video'?'waiting':'none';
+    $('rimCallRemotePlaceholderV88').hidden=false;
     if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;callPC.close();callPC=null;}
     if(callLocal){callLocal.getTracks().forEach(track=>track.stop());callLocal=null;}
     callPC=new RTCPeerConnection({
@@ -2760,6 +2764,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         remoteAudio.srcObject=callRemote;
         try{await remoteAudio.play();}catch(error){console.warn('[call] remote audio autoplay was blocked',error);}
         if(callRemote.getVideoTracks().length||event.track.kind==='video'){
+          callDialog.dataset.remoteVideo='connected';
           $('rimCallRemotePlaceholderV88').hidden=true;
           $('rimCallHintV88').textContent='تم استقبال الفيديو من الطرف الآخر.';
           const avatar=$('rimCallAvatarV70');if(avatar)avatar.hidden=true;
@@ -2882,6 +2887,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     const attempt=++callAttemptSeq,requestedConversation=activeConversation;
     callConversation=requestedConversation;callType=type;callState='outgoing';callStartedAt=0;callSessionId=null;
     callDialog.dataset.mode=type;
+    callDialog.dataset.remoteVideo=type==='video'?'waiting':'none';
     $('rimCallTitleV50').textContent=type==='video'?'مكالمة فيديو صادرة':'مكالمة صوتية صادرة';
     $('rimCallModeV88').textContent=type==='video'?'فيديو · الكاميرا والميكروفون':'صوت · الميكروفون';
     $('rimCallHintV88').textContent=type==='video'?'جهّزنا عرض الكاميرا لك. لن تظهر صورة الطرف الآخر إلا بعد أن يرد.':'المكالمة صوتية. لن تعمل الكاميرا في هذا الوضع.';
@@ -3098,6 +3104,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callSessionId===row.id)return;
     if(callState!=='idle'){await finalizeIncomingCall(row.id,'rejected');return;}
     callSessionId=row.id;callConversation=row.conversation_id;callPeer=row.caller_id;callType=row.call_type==='video'?'video':'audio';callState='incoming';callStartedAt=0;
+    callDialog.dataset.mode=callType;callDialog.dataset.remoteVideo=callType==='video'?'waiting':'none';
     const incomingSession=row.id,defaultCaller='أحد جهات اتصالك';
     $('rimCallTitleV50').textContent=(callType==='video'?'مكالمة فيديو واردة من ':'مكالمة صوتية واردة من ')+defaultCaller;
     callDialog.dataset.mode=callType;
