@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="86"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="87"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -2613,6 +2613,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     '<div class="rim-privacy-actions rim-privacy-actions-v66"><button id="rimOpenSettingsFromActionsV66" type="button">إعدادات الخصوصية</button><button id="rimOpenMembersFromActionsV66" type="button">الأعضاء</button><button id="rimReportUserV50" type="button">إبلاغ عن الحساب</button><button id="rimBlockUserV50" type="button" class="rim-danger-v50">حظر الحساب</button><button id="rimCloseActionsSecondaryV50" type="button">إغلاق</button></div>'
   ].join('');
   document.body.append(actions);
+  // Close the native modal when the backdrop is tapped and always clear any
+  // legacy inline overrides after close(), so the dialog cannot remain stuck.
+  actions.addEventListener('click',event=>{if(event.target===actions&&actions.open)actions.close('backdrop');});
+  actions.addEventListener('close',()=>{
+    ['display','position','inset','margin','z-index'].forEach(property=>actions.style.removeProperty(property));
+    actions.removeAttribute('open');
+  });
+  actions.addEventListener('cancel',event=>{
+    event.preventDefault();
+    if(actions.open)actions.close('escape');
+  });
 
   const callDialog=document.createElement('dialog');
   callDialog.id='rimCallDialogV50';callDialog.className='rim-call-dialog-v50';
