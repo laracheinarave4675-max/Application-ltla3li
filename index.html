@@ -2669,6 +2669,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     $('rimCallFlipV88').hidden=!(mediaReady&&callType==='video');
   }
   function showCallNotice(title,message){
+    callDialog.dataset.callRole='notice';
     $('rimCallTitleV50').textContent=title;
     callStatus(message);
     $('rimCallHangupV50').textContent='إغلاق';
