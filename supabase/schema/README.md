@@ -4,7 +4,7 @@ This directory is the recovery baseline for the live application database as obs
 
 ## Why this exists
 
-The live project reported **53 applied migration records**, while the repository tracked four migration SQL files. The original historical SQL bodies are not present in this repository. Reconstructing those old migration bodies from version labels would be unsafe.
+The live project reported **54 applied migration records**, while the repository tracked five migration SQL files. The original historical SQL bodies are not present in this repository. Reconstructing those old migration bodies from version labels would be unsafe.
 
 To close the operational gap, this directory now contains:
 
