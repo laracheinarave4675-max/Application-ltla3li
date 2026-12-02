@@ -297,6 +297,7 @@
     addAction(body,'الرسائل المثبتة','عرض الرسائل المهمة أعلى المحادثة','📌',()=>navigate('pinned'));
     addAction(body,'الرسائل المحفوظة','رسائلك التي وضعتها في قائمة خاصة','☆',()=>navigate('saved'));
     if(group){
+      addNotice(body,'اكتب @all في بداية الرسالة لتنبيه أعضاء المجموعة. في المجموعات التي تضم أكثر من 32 عضواً، التنبيه متاح للمنشئ والمشرفين فقط، مع مهلة لمنع التكرار.');
       addSection(body,'المجموعة');
       addAction(body,'استفتاءات المجموعة','اسأل الأعضاء واجمع اختياراتهم داخل المحادثة','☑',()=>navigate('polls'));
       addAction(body,'فعاليات المجموعة','أنشئ موعداً أو لقاءً وشاركه مع جميع الأعضاء','📅',()=>navigate('events'));
@@ -1776,6 +1777,56 @@
       observer.observe(chatBody,{childList:true});
     }
     const chatName=$('chatName');
+    const syncAnnouncementComposerV103=async()=>{
+      const view=$('chatView'),composer=view?.querySelector('.rim-composer');
+      if(!view||!composer)return;
+      let status=$('rimGroupAnnouncementStatusV103');
+      if(!status){
+        status=el('div','rim-group-announcement-notice-v103');
+        status.id='rimGroupAnnouncementStatusV103';
+        status.hidden=true;
+        composer.parentNode.insertBefore(status,composer);
+      }
+      const controls=[$('messageDraft'),$('sendMessage'),$('attachMessage'),$('voiceRecord'),$('messageFile')].filter(Boolean);
+      controls.forEach(control=>{
+        if(control.dataset.rimOriginalDisabledV103===undefined){
+          control.dataset.rimOriginalDisabledV103=control.disabled?'1':'0';
+          control.dataset.rimOriginalReadOnlyV103=control.readOnly?'1':'0';
+        }
+      });
+      const restore=()=>{
+        controls.forEach(control=>{
+          control.disabled=control.dataset.rimOriginalDisabledV103==='1';
+          if('readOnly'in control)control.readOnly=control.dataset.rimOriginalReadOnlyV103==='1';
+        });
+        const draft=$('messageDraft');if(draft&&draft.dataset.rimOriginalPlaceholderV103!==undefined)draft.placeholder=draft.dataset.rimOriginalPlaceholderV103;
+        status.hidden=true;
+      };
+      if(!isGroup()||!window.rimActiveConversationGroupId){restore();return;}
+      const groupId=window.rimActiveConversationGroupId,uid=currentUser()?.id;
+      if(!uid){restore();return;}
+      const [groupResult,roleResult]=await Promise.all([
+        sb.from('groups').select('announcement_only,created_by').eq('id',groupId).maybeSingle(),
+        sb.from('group_members').select('role').eq('group_id',groupId).eq('user_id',uid).maybeSingle()
+      ]);
+      if(groupResult.error||roleResult.error){restore();return;}
+      const group=groupResult.data;
+      const role=roleResult.data?.role;
+      const isAdmin=group?.created_by===uid||role==='owner'||role==='moderator';
+      const locked=!!group?.announcement_only&&!isAdmin;
+      if(!locked){restore();return;}
+      controls.forEach(control=>{
+        control.disabled=control.id!=='messageDraft';
+        if(control.id==='messageDraft')control.readOnly=true;
+      });
+      const draft=$('messageDraft');
+      if(draft){
+        if(draft.dataset.rimOriginalPlaceholderV103===undefined)draft.dataset.rimOriginalPlaceholderV103=draft.placeholder;
+        draft.placeholder='هذه المجموعة في وضع الإعلانات؛ الإرسال للمشرفين فقط';
+      }
+      status.textContent='هذه المجموعة في وضع الإعلانات. يمكنك قراءة الرسائل والتفاعل معها، لكن الإرسال متاح للمنشئ والمشرفين فقط.';
+      status.hidden=false;
+    };
     const applyActiveConversationTheme=async()=>{
       const conv=conversationId(),uid=currentUser()?.id;
       if(!conv||!uid)return;
@@ -1785,6 +1836,7 @@
       applyTheme(result.data?.theme_key||'default');
       const details=$('chatDetails');
       if(details)details.textContent=isGroup()?'الأعضاء':'المعلومات';
+      await syncAnnouncementComposerV103();
     };
     if(chatName){
       const observer=new MutationObserver(()=>{
