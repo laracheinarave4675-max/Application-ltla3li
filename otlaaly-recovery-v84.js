@@ -62,11 +62,6 @@
     const manager = createDialog('rimRecoveryManageDialogV84', 'رموز استرداد الحساب');
     const remaining = make('p', 'جارٍ التحقق من حالة رموز الاسترداد...', 'rim-recovery-v84-help');
     const managerHelp = make('p', 'أنشئ ثمانية رموز احتياطية. احتفظ بها خارج هذا الجهاز. كل رمز يعمل مرة واحدة، وإصدار مجموعة جديدة يلغي الرموز السابقة.', 'rim-recovery-v84-help');
-    const passwordLabel = make('label', 'أدخل كلمة مرورك الحالية لإصدار رموز جديدة');
-    const currentPassword = make('input');
-    currentPassword.type = 'password';
-    currentPassword.autocomplete = 'current-password';
-    currentPassword.placeholder = 'كلمة المرور الحالية';
     const generateButton = make('button', 'إصدار رموز جديدة', 'primary');
     generateButton.type = 'button';
     const managerStatus = make('div', '', 'rim-recovery-v84-status');
@@ -79,7 +74,7 @@
     copyButton.hidden = true;
     const managerActions = make('div', null, 'rim-recovery-v84-actions');
     managerActions.append(generateButton, copyButton);
-    manager.body.append(remaining, managerHelp, passwordLabel, currentPassword, managerActions, managerStatus, codesGrid);
+    manager.body.append(remaining, managerHelp, managerActions, managerStatus, codesGrid);
 
     let generatedCodes = [];
     const loadStatus = async () => {
@@ -111,7 +106,6 @@
         codesGrid.replaceChildren();
         codesGrid.hidden = true;
         copyButton.hidden = true;
-        currentPassword.value = '';
         managerStatus.textContent = '';
         open(manager.dialog);
         await loadStatus();
@@ -121,10 +115,6 @@
     }
 
     generateButton.addEventListener('click', async () => {
-      if (!currentPassword.value) {
-        managerStatus.textContent = 'أدخل كلمة المرور الحالية أولاً.';
-        return;
-      }
       generateButton.disabled = true;
       managerStatus.textContent = 'جارٍ إصدار الرموز...';
       codesGrid.replaceChildren();
@@ -132,7 +122,7 @@
       copyButton.hidden = true;
       try {
         const result = await sb.functions.invoke('rim-recovery', {
-          body: { action: 'generate', password: currentPassword.value }
+          body: { action: 'generate' }
         });
         const data = result.data;
         if (result.error || data?.error || !Array.isArray(data?.codes) || data.codes.length !== 8) {
@@ -145,7 +135,6 @@
         });
         codesGrid.hidden = false;
         copyButton.hidden = false;
-        currentPassword.value = '';
         managerStatus.textContent = 'احفظ الرموز الآن. لن تظهر هذه المجموعة مرة أخرى بعد إغلاق النافذة.';
         remaining.textContent = 'الرموز المتاحة حالياً: 8';
       } catch (_error) {
@@ -170,7 +159,6 @@
       codesGrid.replaceChildren();
       codesGrid.hidden = true;
       copyButton.hidden = true;
-      currentPassword.value = '';
       managerStatus.textContent = '';
     });
 
@@ -226,8 +214,8 @@
       const phone = phoneInput.value.trim();
       const code = codeInput.value.trim();
       const newPassword = newPasswordInput.value;
-      if (!phone || !code || newPassword.length < 10 || newPassword.length > 72) {
-        resetStatus.textContent = 'أكمل رقم الهاتف ورمز الاسترداد وكلمة مرور جديدة من 10 إلى 72 حرفاً.';
+      if (!/^\\+222\\d{8}$/.test(phone) || !code || newPassword.length < 10 || newPassword.length > 72) {
+        resetStatus.textContent = 'أدخل رقم موريتاني صحيحاً يبدأ بـ +222، ورمز الاسترداد، وكلمة مرور من 10 إلى 72 حرفاً.';
         return;
       }
       resetButton.disabled = true;
