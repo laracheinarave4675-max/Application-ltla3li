@@ -66,6 +66,9 @@ test('per-user hide/save tables and conversation-wide pins enforce RLS membershi
   assert.ok(migration.includes('pinned_by = (SELECT auth.uid())'));
   assert.ok(migration.includes('v_pin_count >= 4'));
   assert.ok(migration.includes('char_length(emoji) BETWEEN 1 AND 16'));
+  const suite = read('messenger-suite-v100.js');
+  assert.ok(suite.includes("sb.from('saved_messages').insert("));
+  assert.ok(suite.includes("sb.from('message_hidden_for_users').insert("));
 });
 
 test('conversation preferences persist pin, archive, favorite, mute and theme separately per user', () => {
