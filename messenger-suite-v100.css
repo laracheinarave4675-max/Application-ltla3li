@@ -429,3 +429,64 @@ html[data-theme="dark"] #rimMessageMenu .rim-message-menu-reaction-more{
 #messages .rim-group-event-responses-v102 .rim-suite-small-button:focus-visible{
   outline:3px solid #8ccaa7!important;outline-offset:2px!important;
 }
+
+
+/* Group Advanced Tools v103: invite previews, personal member tags and announcement state. */
+#groups #groupInviteLanding:empty{display:none!important}
+#groups .rim-group-invite-preview-v103{
+  display:grid!important;gap:9px!important;margin:10px 0 14px!important;padding:15px!important;
+  border:1px solid #dcebe1!important;border-radius:17px!important;
+  background:linear-gradient(135deg,#f2faf5,#fff)!important;color:#234333!important;
+  box-shadow:0 5px 16px rgba(18,63,40,.05)!important;
+}
+#groups .rim-group-invite-preview-v103 b{font-size:14px!important;font-weight:900!important}
+#groups .rim-group-invite-preview-v103 p{margin:0!important;color:#62796c!important;font-size:11px!important;line-height:1.8!important}
+#groups .rim-group-invite-preview-v103 small{font-size:10px!important;color:#809087!important}
+#groups .rim-group-invite-preview-v103 button{min-height:42px!important;border-radius:13px!important}
+#groups .rim-group-invite-status-v103{color:#176b4a!important;line-height:1.8!important}
+#groups .rim-group-actions{display:flex!important;flex-wrap:wrap!important;gap:7px!important}
+#groups .rim-group-inline-confirm-v103{
+  display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:7px!important;
+  width:100%!important;padding:9px!important;border:1px solid #efcbc5!important;
+  border-radius:12px!important;background:#fff6f4!important;color:#85423b!important;font-size:11px!important;
+}
+#messages .rim-group-member-tag-editor-v103{margin-bottom:8px!important}
+#messages .rim-group-member-tag-v103{
+  display:inline-flex!important;align-items:center!important;max-width:100%!important;
+  margin-inline-start:6px!important;padding:3px 8px!important;border-radius:999px!important;
+  border:1px solid #d5eade!important;background:#eef8f1!important;color:#176b49!important;
+  font-size:9px!important;font-weight:800!important;vertical-align:middle!important;
+  overflow-wrap:anywhere!important;
+}
+#messages .rim-group-invite-link-row-v103{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;align-items:center!important;gap:7px!important;
+  width:100%!important;min-width:0!important;
+}
+#messages .rim-group-invite-link-row-v103 input{
+  min-width:0!important;direction:ltr!important;text-align:left!important;font-size:10px!important;
+}
+#messages .rim-group-invite-link-row-v103 button{min-width:84px!important}
+#messages .rim-group-invite-item-v103,
+#messages .rim-group-join-request-v103{align-items:center!important}
+#messages .rim-group-join-request-v103 .rim-suite-small-button{min-width:48px!important}
+#messages .rim-group-announcement-notice-v103{
+  margin:0!important;padding:9px 12px!important;border-top:1px solid #e5eee8!important;
+  border-bottom:1px solid #e5eee8!important;background:#f2f8f4!important;color:#4e6c5b!important;
+  font-size:11px!important;line-height:1.75!important;text-align:center!important;
+}
+#messages .rim-group-announcement-notice-v103[hidden]{display:none!important}
+#messages .rim-group-admin-member-copy-v102 strong .rim-group-member-tag-v103{font-size:9px!important}
+@media(max-width:600px){
+  #messages .rim-group-invite-link-row-v103{grid-template-columns:1fr!important}
+  #messages .rim-group-invite-link-row-v103 button{width:100%!important}
+  #messages .rim-group-join-request-v103{align-items:stretch!important}
+}
+html[data-theme="dark"] #groups .rim-group-invite-preview-v103{
+  background:#1b2c23!important;border-color:#365543!important;color:#eaf7ee!important;
+}
+html[data-theme="dark"] #messages .rim-group-member-tag-v103{
+  background:#203a31!important;color:#b4e6c7!important;border-color:#3d7354!important;
+}
+html[data-theme="dark"] #messages .rim-group-announcement-notice-v103{
+  background:#203a31!important;color:#b4d8c4!important;border-color:#3b5b47!important;
+}
