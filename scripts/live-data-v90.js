@@ -515,6 +515,9 @@ async function showGroupInviteFromHash(){
  const match=window.location.hash.match(/(?:^#|&)group-invite=([a-f0-9]{64})(?:&|$)/i);
  const host=$('groupInviteLanding');if(!host)return;
  if(!match){host.replaceChildren();return}
+ document.querySelectorAll('.screen').forEach(screen=>screen.classList.remove('active'));
+ $('groups')?.classList.add('active');
+ document.querySelectorAll('[data-tab]').forEach(tab=>tab.classList.toggle('active',tab.dataset.tab==='groups'));
  if(groupInvitePreviewInFlight)return;
  if(!user){
    host.replaceChildren();
@@ -576,6 +579,7 @@ async function showGroupInviteFromHash(){
  }finally{groupInvitePreviewInFlight=false}
 }
 window.addEventListener('hashchange',()=>void showGroupInviteFromHash());
+void showGroupInviteFromHash();
 
 async function loadGroups(){
   if(!user)return;
