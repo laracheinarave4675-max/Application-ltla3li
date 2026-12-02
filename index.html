@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="72"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="73"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -1747,7 +1747,11 @@ async function startConversation(peer){
 async function searchChatPeople(term=''){
  if(!user)return;const host=$('chatPeopleList');host.innerHTML='<div class="empty">جارٍ البحث...</div>';
  let query=sb.from('profiles').select('id,display_name,city,avatar_path').neq('id',user.id).order('created_at',{ascending:false}).limit(25);
- if(term.trim())query=query.ilike('display_name','%'+term.trim().replace(/[%_]/g,'')+'%');
+ const safeTerm=String(term||'').trim().replace(/[,%_()]/g,' ').replace(/\s+/g,' ').slice(0,60);
+ if(safeTerm){
+  const pattern='%'+safeTerm+'%';
+  query=query.or('display_name.ilike.'+pattern+',city.ilike.'+pattern);
+ }
  const {data,error}=await query;if(error){host.textContent='تعذر البحث عن الأعضاء: '+error.message;return}
  host.innerHTML='';if(!(data||[]).length){host.innerHTML='<div class="empty">لا توجد نتائج مطابقة.</div>';return}
  data.forEach(p=>{const row=document.createElement('div');row.className='rim-person-row';const av=document.createElement('div');av.className='avatar';av.dataset.rimProfileId=p.id;av.tabIndex=0;av.setAttribute('role','button');paintAvatar(av,p.avatar_path,p.display_name||'ر');const info=document.createElement('div');info.className='rim-person-info';info.dataset.rimProfileId=p.id;info.tabIndex=0;info.setAttribute('role','button');const name=document.createElement('b');name.textContent=p.display_name||'عضو اطلعلي';const city=document.createElement('small');city.textContent=p.city||'موريتانيا';info.append(name,city);const b=document.createElement('button');b.className='primary';b.textContent='مراسلة';b.onclick=async()=>{$('newChatDialog').close();await startConversation(p)};row.append(av,info,b);host.append(row)});
