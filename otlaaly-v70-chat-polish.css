@@ -150,3 +150,6 @@ html[data-theme="dark"] .rim-voice-speed-v70{background:#244941;color:#e2f4ee;bo
 
 .rim-voice-wave-v70 i.is-played{background:#087b63;opacity:1}
 #messages #chatAvatar[role="button"]{cursor:pointer;outline-offset:3px}
+
+.rim-call-media-v50 #rimRemoteVideoV50{position:absolute;inset:0;width:100%;height:100%;max-height:none;z-index:1}
+.rim-call-avatar-v70{position:absolute;z-index:2}
