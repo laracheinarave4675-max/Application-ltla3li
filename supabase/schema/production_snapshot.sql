@@ -2591,3 +2591,20 @@ GRANT EXECUTE ON FUNCTION public.rim_record_call_log(uuid) TO service_role;
 REVOKE EXECUTE ON FUNCTION private.guard_call_session_update() FROM PUBLIC, anon, authenticated, service_role;GRANT EXECUTE ON FUNCTION private.guard_call_session_update() TO anon;
 GRANT EXECUTE ON FUNCTION private.guard_call_session_update() TO authenticated;
 GRANT EXECUTE ON FUNCTION private.guard_call_session_update() TO service_role;
+
+-- Service-role permissions (the live service_role has full access to application-owned tables).
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL TABLES IN SCHEMA private TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA private TO service_role;
+
+-- Column-level privileges are security-relevant and are not represented by table grants.
+-- Message edits are restricted to the four mutable content/attachment columns.
+GRANT UPDATE (attachment_path, attachment_type, body, edited_at)
+  ON TABLE public.messages TO authenticated;
+
+-- Reporting clients may submit only the report payload columns; status remains server/moderator controlled.
+GRANT INSERT (reason, reporter_id, target_id, target_type)
+  ON TABLE public.reports TO authenticated;
+GRANT UPDATE (status)
+  ON TABLE public.reports TO authenticated;
