@@ -134,10 +134,10 @@
     if(video){event.preventDefault();event.stopImmediatePropagation();if(typeof window.rimStartCallV86==='function')void window.rimStartCallV86('video');else toast('تعذر تهيئة مكالمة الفيديو');return;}
 
     const sticker=closest(event.target,'#rimStickerBtnV50');
-    if(sticker){event.preventDefault();event.stopImmediatePropagation();toggleStickerTray();return;}
+    if(sticker){event.preventDefault();event.stopImmediatePropagation();if(typeof window.rimToggleEmojiPickerV88==='function')window.rimToggleEmojiPickerV88('emoji');else toggleStickerTray();return;}
 
     const gif=closest(event.target,'#rimGifBtnV50');
-    if(gif){event.preventDefault();event.stopImmediatePropagation();openGifPicker();return;}
+    if(gif){event.preventDefault();event.stopImmediatePropagation();if(typeof window.rimToggleEmojiPickerV88==='function')window.rimToggleEmojiPickerV88('gif');else openGifPicker();return;}
 
     const choice=closest(event.target,'#rimStickerTrayV50 [data-sticker]');
     if(choice){
