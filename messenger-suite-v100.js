@@ -979,6 +979,8 @@
           group_description:description.value.trim(),group_city:city.value.trim()
         });
         if(result.error)throw result.error;
+        state.group={...group,name:name.value.trim(),description:description.value.trim(),city:city.value.trim()};
+        const chatName=$('chatName');if(chatName)chatName.textContent=name.value.trim();
         notify('حُفظت بيانات المجموعة.');
         await window.rimRefreshGroups?.();
         await renderPanel();
