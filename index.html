@@ -2610,7 +2610,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     '<div class="rim-privacy-content"><p class="rim-privacy-help">الإبلاغ والحظر يطبّقان على الحساب الآخر، ولا يرسلان محتوى محادثتك إلى أي جهة خارج نظام البلاغات.</p>',
     '<label class="rim-privacy-option" for="rimReportReasonV50">سبب الإبلاغ</label>',
     '<select id="rimReportReasonV50"><option value="محتوى مزعج أو غير مرغوب فيه">محتوى مزعج أو غير مرغوب فيه</option><option value="انتحال شخصية أو معلومات مضللة">انتحال شخصية أو معلومات مضللة</option><option value="مضايقة أو إساءة">مضايقة أو إساءة</option><option value="محتوى مخالف لقواعد المجتمع">محتوى مخالف لقواعد المجتمع</option><option value="سبب آخر">سبب آخر</option></select></div>',
-    '<div class="rim-privacy-actions rim-privacy-actions-v66"><button id="rimOpenSettingsFromActionsV66" type="button">إعدادات الخصوصية</button><button id="rimOpenMembersFromActionsV66" type="button">الأعضاء</button><button id="rimReportUserV50" type="button">إبلاغ عن الحساب</button><button id="rimBlockUserV50" type="button" class="rim-danger-v50">حظر الحساب</button><button id="rimCloseActionsSecondaryV50" type="button">إغلاق</button></div>'
+    '<div class="rim-privacy-actions rim-privacy-actions-v66"><button id="rimSearchChatV89" type="button">بحث في المحادثة</button><button id="rimOpenProfileFromActionsV89" type="button">عرض الملف الشخصي</button><button id="rimOpenSettingsFromActionsV66" type="button">إعدادات الخصوصية</button><button id="rimOpenMembersFromActionsV66" type="button">الأعضاء ومعلومات المجموعة</button><button id="rimReportUserV50" type="button">إبلاغ عن الحساب</button><button id="rimBlockUserV50" type="button" class="rim-danger-v50">حظر الحساب</button><button id="rimCloseActionsSecondaryV50" type="button">إغلاق</button></div>'
   ].join('');
   document.body.append(actions);
   // Close the native modal when the backdrop is tapped and always clear any
@@ -2705,45 +2705,54 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   async function closeCall(sendSignal=true,finalStatus=null,options={}){
     callAttemptSeq++;
     const previousState=callState,sessionId=callSessionId,peer=callPeer,started=callStartedAt;
+    const channelToRemove=callChannel;
+    const conversationId=callConversation,callId=callSessionId;
     if(callTimer){clearTimeout(callTimer);callTimer=null;}
     clearPeerWait();
-    if(sendSignal&&peer&&previousState!=='idle'){try{await callSend('hangup');}catch{}}
+
+    // Stop media and close the peer connection before any network round-trip.
+    // The hang-up button therefore reacts immediately even on slow mobile data.
+    if(callDurationTimer){clearInterval(callDurationTimer);callDurationTimer=null;}
+    if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;try{callPC.close();}catch{}callPC=null;}
+    if(callLocal){callLocal.getTracks().forEach(track=>{try{track.stop();}catch{}});}
+    callLocal=null;callRemote=null;callIceQueue=[];callPendingOffer=null;
+    callPeer=null;callConversation=null;callType=null;callState='idle';callSessionId=null;
+    callStartedAt=0;callMicMuted=false;callCameraDisabled=false;callSpeakerMuted=false;
+    callChannel=null;callReady=false;
+    if(callChannelPromiseCancel)callChannelPromiseCancel();
+    callChannelPromise=null;callChannelPromiseFor=null;callChannelPromiseCancel=null;
+    ['rimLocalVideoV50','rimRemoteVideoV50','rimRemoteAudioV50'].forEach(id=>{const n=$(id);if(n){n.pause?.();n.srcObject=null;}});
+    if($('rimCallAvatarV70'))$('rimCallAvatarV70').hidden=false;
+    callDialog.dataset.mode='notice';callDialog.dataset.remoteVideo='none';
+    $('rimLocalVideoV50').hidden=true;$('rimRemoteVideoV50').hidden=true;$('rimRemoteAudioV50').hidden=true;
+    $('rimCallRemotePlaceholderV88').hidden=true;
+
+    // Signalling, database status and channel cleanup are deliberately non-blocking.
+    if(sendSignal&&peer&&previousState!=='idle'&&channelToRemove&&conversationId){
+      try{void channelToRemove.send({type:'broadcast',event:'signal',payload:{kind:'hangup',from:user.id,to:peer,conversation_id:conversationId,call_session_id:callId}}).catch(error=>console.warn('[call] hangup signal failed',error));}catch(error){console.warn('[call] hangup signal failed',error);}
+    }
     if(sessionId){
       const status=finalStatus||(previousState==='incoming'||previousState==='outgoing'?'missed':'ended');
       const seconds=started?Math.max(0,Math.floor((Date.now()-started)/1000)):0;
       const patch={status,ended_at:new Date().toISOString(),duration_seconds:Math.min(86400,seconds)};
       if(user?.id)patch.ended_by=user.id;
-      const updated=await sb.from('call_sessions').update(patch).eq('id',sessionId);
-      if(updated.error)console.warn('[call] cleanup update failed',updated.error.message);
-      else await recordCallLog(sessionId);
+      void sb.from('call_sessions').update(patch).eq('id',sessionId)
+        .then(updated=>{if(updated.error)console.warn('[call] cleanup update failed',updated.error.message);else void recordCallLog(sessionId);})
+        .catch(error=>console.warn('[call] cleanup update failed',error));
     }
-    if(callDurationTimer){clearInterval(callDurationTimer);callDurationTimer=null;}
-    if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;callPC.close();callPC=null;}
-    if(callLocal)callLocal.getTracks().forEach(t=>t.stop());
-    callLocal=null;callRemote=null;callIceQueue=[];callPendingOffer=null;callPeer=null;callConversation=null;callType=null;callState='idle';callSessionId=null;callStartedAt=0;callMicMuted=false;callCameraDisabled=false;callSpeakerMuted=false;
-    ['rimLocalVideoV50','rimRemoteVideoV50','rimRemoteAudioV50'].forEach(id=>{const n=$(id);if(n){n.pause?.();n.srcObject=null;}});
-    if($('rimCallAvatarV70'))$('rimCallAvatarV70').hidden=false;
-    callDialog.dataset.mode='notice';
-    callDialog.dataset.remoteVideo='none';
-    $('rimLocalVideoV50').hidden=true;
-    $('rimRemoteVideoV50').hidden=true;
-    $('rimRemoteAudioV50').hidden=true;
-    $('rimCallRemotePlaceholderV88').hidden=true;
+    if(channelToRemove){try{void sb.removeChannel(channelToRemove).catch(()=>{});}catch{}}
     if(options.keepOpen){
       callDialog.dataset.callRole='notice';
       $('rimCallTitleV50').textContent=options.title||'حالة المكالمة';
       callStatus(options.message||'انتهت المكالمة');
-      $('rimCallHangupV50').textContent='إغلاق';
-      $('rimCallHangupV50').disabled=false;
+      $('rimCallHangupV50').textContent='إغلاق';$('rimCallHangupV50').disabled=false;
       callButtons(false,false,true);
       if(!callDialog.open)callDialog.showModal();
       try{callDialog.focus({preventScroll:true});}catch{}
     }else{
       if(callDialog.open)callDialog.close();
-      $('rimCallHangupV50').textContent='إنهاء المكالمة';
-      callButtons();
+      $('rimCallHangupV50').textContent='إنهاء المكالمة';callButtons();
     }
-    await removeCallChannel();
   }
   async function setupPeerConnection(type){
     callDialog.dataset.mode=type;
@@ -3066,6 +3075,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape'&&actions.open)closeMoreActions();
   },true);
+  $('rimSearchChatV89')?.addEventListener('click',()=>{actions.close();const query=window.prompt('ابحث في الرسائل الظاهرة في هذه المحادثة');if(query===null)return;const term=query.trim().toLocaleLowerCase('ar');if(!term)return;const bubbles=[...document.querySelectorAll('#chatBody .bubble[data-message-id]')];const matches=bubbles.filter(b=>b.textContent.toLocaleLowerCase('ar').includes(term));bubbles.forEach(b=>b.classList.remove('rim-search-hit-v89'));if(!matches.length){say('لم نعثر على تطابق ضمن الرسائل المحمّلة حالياً');return;}matches[0].classList.add('rim-search-hit-v89');matches[0].scrollIntoView({behavior:'smooth',block:'center'});say('عُثر على '+matches.length+' نتيجة ضمن الرسائل المحمّلة');});
+  $('rimOpenProfileFromActionsV89')?.addEventListener('click',()=>{actions.close();if(activeIsGroup){say('هذه محادثة جماعية؛ استخدم خيار الأعضاء لعرض المشاركين');return;}const profile=$('rimChatProfile');if(profile&&!profile.hidden)profile.click();else say('الملف الشخصي غير متاح لهذا الحساب حالياً');});
   $('rimOpenSettingsFromActionsV66')?.addEventListener('click',()=>{actions.close();void rimV49OpenSettings();});
   $('rimOpenMembersFromActionsV66')?.addEventListener('click',()=>{actions.close();void showChatInfo();});
   $('rimReportUserV50')?.addEventListener('click',()=>void reportUser());
@@ -3076,24 +3087,50 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   $('rimCallMuteV66').addEventListener('click',()=>{callMicMuted=!callMicMuted;(callLocal?.getAudioTracks()||[]).forEach(t=>t.enabled=!callMicMuted);updateCallMediaButtons();});
   $('rimCallCameraV66').addEventListener('click',()=>{callCameraDisabled=!callCameraDisabled;(callLocal?.getVideoTracks()||[]).forEach(t=>t.enabled=!callCameraDisabled);updateCallMediaButtons();});
   $('rimCallSpeakerV66').addEventListener('click',()=>{callSpeakerMuted=!callSpeakerMuted;const remote=callType==='video'?$('rimRemoteVideoV50'):$('rimRemoteAudioV50');if(remote)remote.muted=callSpeakerMuted;updateCallMediaButtons();});
+  let callCameraSwitching=false;
   $('rimCallFlipV88')?.addEventListener('click',async()=>{
-    if(callType!=='video'||!callLocal)return;
+    if(callType!=='video'||!callLocal||callCameraSwitching)return;
     const oldTrack=callLocal.getVideoTracks()[0];
     if(!oldTrack)return;
-    const currentFacing=oldTrack.getSettings?.().facingMode||'user';
+    callCameraSwitching=true;
+    const button=$('rimCallFlipV88');if(button)button.disabled=true;
+    const oldSettings=oldTrack.getSettings?.()||{};
+    const currentFacing=oldSettings.facingMode||'user';
     const nextFacing=currentFacing==='environment'?'user':'environment';
     try{
-      const nextStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:nextFacing}}});
+      const devices=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
+      const cameras=devices.filter(device=>device.kind==='videoinput');
+      const alternate=cameras.find(device=>device.deviceId&&device.deviceId!==oldSettings.deviceId);
+      let nextStream=null,lastError=null;
+      // Prefer a concrete alternate deviceId; some Android browsers ignore ideal facingMode.
+      if(alternate){
+        try{nextStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{deviceId:{exact:alternate.deviceId}}});}
+        catch(error){lastError=error;}
+      }
+      if(!nextStream){
+        try{nextStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{exact:nextFacing}}});}
+        catch(error){lastError=error;}
+      }
+      if(!nextStream){
+        try{nextStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:nextFacing}}});}
+        catch(error){throw lastError||error;}
+      }
       const nextTrack=nextStream.getVideoTracks()[0];
       if(!nextTrack)throw new Error('لم يتم العثور على كاميرا بديلة');
-      nextTrack.enabled=!callCameraDisabled;
       const sender=callPC?.getSenders().find(item=>item.track?.kind==='video');
-      if(sender)await sender.replaceTrack(nextTrack);
-      callLocal.removeTrack(oldTrack);oldTrack.stop();callLocal.addTrack(nextTrack);
-      const preview=$('rimLocalVideoV50');preview.srcObject=callLocal;
-      try{await preview.play();}catch{}
-      say(nextFacing==='environment'?'تم التبديل إلى الكاميرا الخلفية':'تم التبديل إلى الكاميرا الأمامية');
-    }catch(error){say('تعذر تبديل الكاميرا: '+(error?.message||'غير مدعوم'));}
+      if(!sender)throw new Error('مسار إرسال الفيديو غير جاهز');
+      nextTrack.enabled=!callCameraDisabled;
+      await sender.replaceTrack(nextTrack);
+      callLocal.removeTrack(oldTrack);callLocal.addTrack(nextTrack);
+      oldTrack.stop();
+      const preview=$('rimLocalVideoV50');if(preview){preview.srcObject=callLocal;try{await preview.play();}catch{}}
+      const actual=nextTrack.getSettings?.().facingMode||nextFacing;
+      say(actual==='environment'?'تم التبديل إلى الكاميرا الخلفية':'تم التبديل إلى الكاميرا الأمامية');
+    }catch(error){
+      say('تعذر تبديل الكاميرا: '+(error?.message||'لا توجد كاميرا بديلة متاحة'));
+    }finally{
+      callCameraSwitching=false;if(button)button.disabled=false;
+    }
   });
   $('rimStickerBtnV50')?.addEventListener('click',()=>{stickerTray.hidden=!stickerTray.hidden;});
   $('rimGifBtnV50')?.addEventListener('click',()=>gifInput.click());
