@@ -79,6 +79,9 @@ def main():
                 u = local(ref, url)
                 if u and u not in seen: queue.append(u)
         time.sleep(.02)
+    patch = ROOT / "patches" / "otlaaly-v67-mobile-header.css"
+    if patch.exists():
+        (ROOT / "otlaaly-v67-mobile-header.css").write_bytes(patch.read_bytes())
     if not (ROOT / "index.html").exists() or not (ROOT / "sw.js").exists():
         print("Recovery failed: production page or service worker missing.", file=sys.stderr)
         return 1
