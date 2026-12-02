@@ -4,7 +4,7 @@ This directory is the recovery baseline for the live application database as obs
 
 ## Why this exists
 
-The live project reported **57 applied migration records**, while the repository tracked eight migration SQL files. The original historical SQL bodies are not present in this repository. Reconstructing those old migration bodies from version labels would be unsafe.
+The live project reported **60 applied migration records**, while the repository tracked eight migration SQL files. The original historical SQL bodies are not present in this repository. Reconstructing those old migration bodies from version labels would be unsafe.
 
 To close the operational gap, this directory now contains:
 
@@ -77,3 +77,16 @@ All three tables are RLS-enabled; direct anonymous access is revoked. The SQL sn
 
 
 The migration `20261202215542_messenger_suite_v100_legacy_delete_compatibility.sql` restores a temporary, sender-only DELETE policy for the already-serving v93 client, limited to messages no older than 48 hours. The v100 frontend uses the soft-withdrawal UPDATE path. This compatibility policy should be removed only after the new frontend is deployed and its rollout is confirmed.
+
+
+## Group collaboration v102 schema additions
+
+The three v102 migrations add five RLS-enabled tables: `group_polls`, `group_poll_options`, `group_poll_votes`, `group_events`, and `group_event_responses`.
+
+Poll creation is atomic and validates 2–6 unique choices. Poll authors can edit the question for 15 minutes; voting closes at the configured deadline or when an owner/moderator closes the poll. Votes are private per member: a member can read only their own vote row, while a guarded aggregate RPC returns option totals without voter identities.
+
+Group events support scheduled/cancelled state and member RSVP values (`going`, `maybe`, `not_going`). Members read only their own RSVP row; an aggregate RPC returns event response totals without member identities.
+
+Group owners can edit group details and promote/demote members. Owners and moderators can remove members within their permitted roles. Removal from `group_members` and `conversation_members` is atomic. The v102 migration SQL files are appended to `production_snapshot.sql` for recovery reference.
+
+The live project has 60 applied migrations at this snapshot point.
