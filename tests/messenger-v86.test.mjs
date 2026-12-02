@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { readApplicationSource } from './helpers/read-application-source.mjs';
 import { Script } from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -36,7 +37,7 @@ test('Messenger v86 enforces contrast and visible mobile action targets', () => 
 });
 
 test('the legacy long-press handler yields to v86 before registering duplicate listeners', () => {
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   assert.ok(html.includes('window.__otla3liMessengerV86Gestures = true;'));
   assert.ok(html.includes('if(window.__otla3liMessengerV86Gestures){window.__rimMessageGesturesV78=true;return;}'));
   assert.ok(html.includes('window.rimOpenMessageMenuV86 = (id,x,y) =>'));
@@ -44,12 +45,12 @@ test('the legacy long-press handler yields to v86 before registering duplicate l
 });
 
 test('PWA v86 assets and application version are aligned', () => {
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   const worker = read('sw.js');
-  assert.ok(html.includes('name="app-version" content="90"'));
+  assert.ok(html.includes('name="app-version" content="91"'));
   assert.ok(html.includes('href="/messenger-v86.css"'));
   assert.ok(html.includes('src="/messenger-v86.js"'));
-  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v90'"));
+  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v91'"));
   assert.ok(worker.includes("'/messenger-v86.css'"));
   assert.ok(worker.includes("'/messenger-v86.js'"));
 });
@@ -59,7 +60,7 @@ test('Messenger v87 never forces a closed dialog to remain displayed', () => {
   assert.ok(source.includes('if(dialog.open)return;'));
   assert.ok(!source.includes("dialog.style.setProperty('display','block','important')"));
   assert.ok(source.includes('Never force [open] or display:block'));
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   assert.ok(html.includes("actions.addEventListener('close'"));
   assert.ok(html.includes("actions.addEventListener('cancel'"));
   assert.ok(html.includes("actions.addEventListener('cancel'"));
@@ -74,7 +75,7 @@ test('Messenger v87 gives the options dialog readable colors and touch-friendly 
 });
 
 test('Messenger v88 uses one native modal path for conversation options', () => {
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   const messenger = read('messenger-v86.js');
   assert.ok(html.includes('const openMoreActions=()=>'));
   assert.ok(html.includes('actions.showModal()'));
@@ -88,7 +89,7 @@ test('Messenger v88 uses one native modal path for conversation options', () => 
 });
 
 test('Messenger v88 prepares local media before waiting for the other caller', () => {
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   const start = html.indexOf('async function startCall(type)');
   const setup = html.indexOf('await setupPeerConnection(type);', start);
   const wait = html.indexOf('waitForCallPeer(35000)', start);
@@ -100,7 +101,7 @@ test('Messenger v88 prepares local media before waiting for the other caller', (
 });
 
 test('Messenger v88 distinguishes audio/video call surfaces and camera controls', () => {
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   const css = read('messenger-v86.css');
   assert.ok(html.includes('rimCallModeV88'));
   assert.ok(html.includes('rimCallRemotePlaceholderV88'));
@@ -115,7 +116,7 @@ test('Messenger v88 distinguishes audio/video call surfaces and camera controls'
 });
 
 test('call cleanup hides media after the call is ended or failed', () => {
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   assert.ok(html.includes("callDialog.dataset.mode='notice'"));
   assert.ok(html.includes("$('rimLocalVideoV50').hidden=true"));
   assert.ok(html.includes("$('rimRemoteVideoV50').hidden=true"));
