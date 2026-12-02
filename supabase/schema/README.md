@@ -4,7 +4,7 @@ This directory is the recovery baseline for the live application database as obs
 
 ## Why this exists
 
-The live project reported **56 applied migration records**, while the repository tracked seven migration SQL files. The original historical SQL bodies are not present in this repository. Reconstructing those old migration bodies from version labels would be unsafe.
+The live project reported **57 applied migration records**, while the repository tracked eight migration SQL files. The original historical SQL bodies are not present in this repository. Reconstructing those old migration bodies from version labels would be unsafe.
 
 To close the operational gap, this directory now contains:
 
@@ -74,3 +74,6 @@ The v100 migrations add three RLS-protected user/message relationship tables:
 They also add soft-withdrawal metadata to messages, per-conversation archive/pin/favorite/mute/theme preferences, and widen allowed reaction strings. A database trigger enforces a 15-minute edit window and a 48-hour delete-for-everyone window. The notification trigger now checks each recipient's `muted_until` preference before creating a message notification.
 
 All three tables are RLS-enabled; direct anonymous access is revoked. The SQL snapshot appends both v100 migrations after the original schema baseline.
+
+
+The migration `20261202215540_messenger_suite_v100_legacy_delete_compatibility.sql` restores a temporary, sender-only DELETE policy for the already-serving v93 client, limited to messages no older than 48 hours. The v100 frontend uses the soft-withdrawal UPDATE path. This compatibility policy should be removed only after the new frontend is deployed and its rollout is confirmed.
