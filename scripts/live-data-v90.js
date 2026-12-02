@@ -2296,8 +2296,8 @@ async function rimForwardMessage(message,targetConversation){
     }
     const inserted=await sb.from('messages').insert({conversation_id:targetConversation,sender_id:user.id,body:message.body||'مرفق معاد توجيهه',attachment_path:path,attachment_type:message.attachment_type||null});
     if(inserted.error){if(path)await sb.storage.from('rim-chat').remove([path]);throw new Error(inserted.error.message);}
-    rimV49Toast('تمت إعادة توجيه الرسالة');void loadChats();
-  }catch(error){rimV49Toast('تعذرت إعادة التوجيه: '+(error?.message||''));}
+    rimV49Toast('تمت إعادة توجيه الرسالة');void loadChats();return true;
+  }catch(error){rimV49Toast('تعذرت إعادة التوجيه: '+(error?.message||''));return false;}
 }
 window.rimForwardMessageV100=rimForwardMessage;
 function rimOpenMessageMenu(message,x,y){
