@@ -1,50 +1,21 @@
 CREATE TABLE IF NOT EXISTS public.account_recovery_codes (
-  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   code_hash text NOT NULL,
-  created_at timestamptz NOT NULL DEFAULT now(),
-  expires_at timestamptz NOT NULL,
   used_at timestamptz,
-  CONSTRAINT account_recovery_codes_hash_unique UNIQUE (code_hash)
+  created_at timestamptz NOT NULL DEFAULT now()
 );
 
-CREATE INDEX IF NOT EXISTS account_recovery_codes_user_active_idx
-  ON public.account_recovery_codes (user_id, expires_at)
-  WHERE used_at IS NULL;
-
 ALTER TABLE public.account_recovery_codes ENABLE ROW LEVEL SECURITY;
-
 REVOKE ALL ON public.account_recovery_codes FROM anon, authenticated;
 GRANT ALL ON public.account_recovery_codes TO service_role;
 
-CREATE OR REPLACE FUNCTION public.consume_account_recovery_code(p_user_id uuid, p_code_hash text)
-RETURNS boolean
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-DECLARE
-  v_id bigint;
-BEGIN
-  SELECT id INTO v_id
-  FROM public.account_recovery_codes
-  WHERE user_id = p_user_id
-    AND code_hash = p_code_hash
-    AND used_at IS NULL
-    AND expires_at > now()
-  FOR UPDATE;
+CREATE UNIQUE INDEX IF NOT EXISTS account_recovery_codes_user_hash_unique
+  ON public.account_recovery_codes (user_id, code_hash);
 
-  IF v_id IS NULL THEN
-    RETURN false;
-  END IF;
+CREATE INDEX IF NOT EXISTS account_recovery_codes_user_unused_idx
+  ON public.account_recovery_codes (user_id)
+  WHERE used_at IS NULL;
 
-  UPDATE public.account_recovery_codes
-  SET used_at = now()
-  WHERE id = v_id AND used_at IS NULL;
-
-  RETURN FOUND;
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.consume_account_recovery_code(uuid, text) FROM PUBLIC, anon, authenticated;
-GRANT EXECUTE ON FUNCTION public.consume_account_recovery_code(uuid, text) TO service_role;
+COMMENT ON TABLE public.account_recovery_codes IS
+  'Hashed one-time account recovery codes. Service role only (no RLS policies).';
