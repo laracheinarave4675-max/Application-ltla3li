@@ -229,3 +229,49 @@ html[data-theme="dark"] #rimChatActionsV50.rim-chat-privacy-dialog{background:#1
   background:rgba(90,120,110,.09);color:#687b74;font-size:11px;
 }
 html[data-theme="dark"] .rim-message-media-pending{background:rgba(170,210,195,.08);color:#b5c8c0}
+
+
+/* v76: force visible, ordered modal layers and full-height call layout. */
+#rimCallDialogV50.rim-call-dialog-v50[open]{
+  display:flex!important;flex-direction:column!important;
+  position:fixed!important;z-index:2147483500!important;
+  isolation:isolate;
+}
+#rimCallDialogV50.rim-call-dialog-v50::backdrop{
+  background:rgba(4,12,18,.86)!important;
+  backdrop-filter:blur(8px);
+}
+#rimChatActionsV50.rim-chat-privacy-dialog[open]{
+  z-index:2147483400!important;max-height:min(86dvh,760px);
+}
+#rimMessageMenu{
+  position:fixed!important;z-index:2147483600!important;
+  display:block!important;visibility:visible!important;pointer-events:auto!important;
+  max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);
+  overflow-y:auto;overscroll-behavior:contain;
+}
+#rimMessageMenu button{touch-action:manipulation}
+#rimMessageMenu .rim-message-menu-reactions{
+  display:flex;flex-wrap:nowrap;gap:5px;overflow-x:auto;
+  -webkit-overflow-scrolling:touch;padding-bottom:5px;
+}
+#rimMessageMenu .rim-message-menu-reactions button{flex:0 0 36px;min-width:36px;min-height:36px}
+@media(min-width:761px){
+  #rimCallDialogV50.rim-call-dialog-v50[open]{
+    width:min(560px,calc(100vw - 24px))!important;
+    max-width:560px!important;max-height:92dvh!important;
+    margin:auto!important;inset:0!important;
+    border-radius:24px!important;
+  }
+}
+@media(max-width:760px){
+  #rimCallDialogV50.rim-call-dialog-v50[open]{
+    inset:0!important;margin:0!important;width:100vw!important;height:100dvh!important;
+    max-width:none!important;max-height:none!important;border-radius:0!important;
+    padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom))!important;
+    justify-content:space-between!important;overflow:hidden!important;
+  }
+  #rimCallDialogV50 .rim-call-heading{flex:0 0 auto}
+  #rimCallDialogV50 .rim-call-media-v50{flex:1 1 auto;min-height:0!important}
+  #rimCallDialogV50 .rim-call-actions-v66{flex:0 0 auto}
+}
