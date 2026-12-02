@@ -33,6 +33,7 @@ test('Unicode emoji dataset is complete from fully-qualified Unicode 17 records'
  assert.ok(rows);
  const data=JSON.parse(rows[1]);
  assert.ok(data.length>3000);
+ assert.ok(data.filter(row=>row[3]).length>2500,'Arabic CLDR names should be populated');
  const categories=new Set(data.map(row=>row[2]));
  for(const name of ['faces','people','animals','food','travel','activity','objects','symbols','flags'])assert.ok(categories.has(name));
  assert.ok(data.some(row=>row[0].includes('\u200d')),'ZWJ sequences should be included');
