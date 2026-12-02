@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { readApplicationSource } from './helpers/read-application-source.mjs';
 import { Script } from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -18,7 +19,7 @@ test('PWA manifest references real icon assets, including maskable SVG', () => {
 });
 
 test('private group covers use signed URLs, not public URLs', () => {
-  const html = read('index.html');
+  const html = readApplicationSource(root);
   assert.ok(html.includes("createSignedUrls(coverPaths,3600)"));
   assert.ok(html.includes('img.src=g.cover_url||'));
   assert.ok(!html.includes("avatarUrl(g.cover_path,'rim-group-media')"));
@@ -43,7 +44,7 @@ test('recovery UI calls the existing one-time recovery function for all actions'
 
 test('legal copy does not claim password recovery is unavailable', () => {
   const privacy = read('privacy.html');
-  const app = read('index.html');
+  const app = readApplicationSource(root);
   assert.ok(!privacy.includes('استعادة الحساب عند نسيان كلمة المرور غير متاحة حالياً'));
   assert.ok(!app.includes('فاستعادة الحساب غير متاحة حالياً'));
   assert.ok(app.includes('احتفظ برموز الاسترداد التي تنشئها مسبقاً لاستعادة حسابك عند الحاجة'));
@@ -53,10 +54,10 @@ test('legal copy does not claim password recovery is unavailable', () => {
 
 test('service worker cache and HTML app version are aligned', () => {
   const sw = read('sw.js');
-  const html = read('index.html');
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v90'"));
+  const html = readApplicationSource(root);
+  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v91'"));
   assert.ok(sw.includes("'/otlaaly-maskable-icon.svg'"));
-  assert.ok(html.includes('name="app-version" content="90"'));
+  assert.ok(html.includes('name="app-version" content="91"'));
 });
 
 test('recovery UI JavaScript parses without syntax errors', () => {
@@ -97,7 +98,7 @@ test('recovery UI reauthenticates before generating codes', () => {
 test('phone/password auth functions are tracked and do not send SMS or require OTP', () => {
   const register = read('supabase/functions/rim-register/index.ts');
   const login = read('supabase/functions/rim-username-auth/index.ts');
-  const app = read('index.html');
+  const app = readApplicationSource(root);
   assert.ok(register.includes('email_confirm: true'));
   assert.ok(register.includes('account_private'));
   assert.ok(register.includes('phone_e164'));
