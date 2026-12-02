@@ -32,9 +32,9 @@ test('sticker sending reuses the existing in-app message route; GIF uses local f
  const source=read('messenger-emoji-v88.js');
  assert.ok(source.includes('window.rimSendStickerV86'));
  assert.ok(source.includes("$('rimGifFileV50')?.click()"));
- const html=read('index.html');
- assert.ok(html.includes('window.rimToggleEmojiPickerV88(\'emoji\')'));
- assert.ok(html.includes('window.rimToggleEmojiPickerV88(\'gif\')'));
+ const core=read('messenger-v86.js');
+ assert.ok(core.includes("window.rimToggleEmojiPickerV88('emoji')"));
+ assert.ok(core.includes("window.rimToggleEmojiPickerV88('gif')"));
 });
 
 test('PWA loads and caches the expression picker on app version 88',()=>{
