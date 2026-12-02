@@ -2814,6 +2814,14 @@ window.rimOpenNewConversation=()=>{
   window.scrollTo({top:0,behavior:'auto'});
   return newConversation();
 };
+const rimNewChatDialog=document.getElementById('newChatDialog');
+rimNewChatDialog?.addEventListener('click',event=>{
+  if(event.target===rimNewChatDialog)rimNewChatDialog.close();
+});
+rimNewChatDialog?.addEventListener('close',()=>{
+  try{document.getElementById('userSearchOpen')?.focus({preventScroll:true});}
+  catch{document.getElementById('userSearchOpen')?.focus();}
+});
 document.getElementById('chatAvatar')?.addEventListener('click',()=>{
   document.getElementById('rimChatProfile')?.click();
 });
