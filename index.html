@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="68"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="69"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -2340,6 +2340,7 @@ openConversation=async function(id,title,options={}){
 async function rimV49StartVoiceRecording(){
   if(!user||!activeConversation){rimV49Toast('افتح محادثة أولاً');return;}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){rimV49Toast('تسجيل الصوت غير مدعوم في هذا المتصفح');return;}
+  rimV61CancelPending=false;
   try{
     rimV49RecorderConversation=activeConversation;
     rimV49RecorderStream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -2375,7 +2376,21 @@ async function rimV49StartVoiceRecording(){
     rimV49RecordingHeartbeat=setInterval(()=>{void rimV49SetActivity('recording');},4500);
     const button=rimV49$('voiceRecord');if(button){button.textContent='إنهاء وإرسال';button.classList.add('is-recording');}
   }catch(error){
+    const failedConversation=rimV49RecorderConversation||activeConversation;
+    if(rimV49RecordingHeartbeat){clearInterval(rimV49RecordingHeartbeat);rimV49RecordingHeartbeat=null;}
+    if(rimV49Recorder&&rimV49Recorder.state==='recording'){
+      rimV61CancelPending=true;
+      try{rimV49Recorder.stop();}catch(_){}
+    }else{
+      rimV49RecorderChunks=[];
+      rimV49RecorderConversation=null;
+      rimV49RecordingStartedAt=0;
+      rimV61CancelPending=false;
+    }
     rimV49RecorderStream?.getTracks().forEach(track=>track.stop());rimV49RecorderStream=null;
+    const button=rimV49$('voiceRecord');
+    if(button){button.textContent='🎙️';button.classList.remove('is-recording');}
+    void rimV49ClearActivity(failedConversation);
     rimV49Toast('لم نتمكن من تشغيل الميكروفون. تحقق من الإذن ثم حاول مجدداً.');
   }
 }
@@ -2457,6 +2472,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     '<div class="rim-call-actions-v50 rim-call-actions-v66"><button id="rimCallAcceptV50" type="button">قبول</button><button id="rimCallRejectV50" type="button" class="rim-danger-v50">رفض</button><button id="rimCallMuteV66" type="button" hidden>كتم الميكروفون</button><button id="rimCallCameraV66" type="button" hidden>إيقاف الكاميرا</button><button id="rimCallSpeakerV66" type="button" hidden>كتم الصوت</button><button id="rimCallHangupV50" type="button" class="rim-danger-v50">إنهاء المكالمة</button></div>'
   ].join('');
   document.body.append(callDialog);
+  callDialog.addEventListener('cancel',event=>{
+    event.preventDefault();
+    void closeCall(true,'ended');
+  });
 
   const stickerTray=document.createElement('div');
   stickerTray.id='rimStickerTrayV50';stickerTray.hidden=true;stickerTray.setAttribute('aria-label','ملصقات');
@@ -2511,7 +2530,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callPC.onconnectionstatechange=()=>{
       if(!callPC)return;
       if(callPC.connectionState==='connected'){callState='connected';startCallDuration();callStatus('متصل');callButtons(false,false,true);}
-      if(['failed','disconnected'].includes(callPC.connectionState))callStatus('انقطع الاتصال أو تعذّر عبور الشبكة');
+      if(callPC.connectionState==='disconnected')callStatus('الاتصال غير مستقر، نحاول استعادته…');
+      if(callPC.connectionState==='failed'){
+        callStatus('تعذّر إنشاء اتصال ثابت بهذه الشبكة. أنهينا المحاولة بأمان.');
+        void closeCall(false,'failed');
+      }
     };
     $('rimLocalVideoV50').srcObject=type==='video'?callLocal:null;
     $('rimLocalVideoV50').hidden=type!=='video';$('rimRemoteVideoV50').hidden=type!=='video';$('rimRemoteAudioV50').hidden=type==='video';
@@ -2530,7 +2553,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       callPendingOffer=p.offer;$('rimCallAcceptV50').disabled=false;callStatus('المكالمة جاهزة — اضغط قبول للاتصال');return;
     }
     if(p.kind==='answer'&&callPC&&callState==='outgoing'){
-      await callPC.setRemoteDescription(p.answer);await applyQueuedIce();callState='connected';startCallDuration();callStatus('متصل');callButtons(false,false,true);
+      await callPC.setRemoteDescription(p.answer);await applyQueuedIce();callState='connecting';callStatus('تم قبول المكالمة، جارٍ ربط الصوت والصورة…');callButtons(false,false,true);
     }else if(p.kind==='candidate'&&p.candidate){
       const c=new RTCIceCandidate(p.candidate);if(callPC?.remoteDescription)await callPC.addIceCandidate(c);else callIceQueue.push(c);
     }else if(p.kind==='reject'){callStatus('تم رفض المكالمة');await closeCall(false,'rejected');}
@@ -2580,7 +2603,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       if(updated.error)throw new Error(updated.error.message);
       await setupPeerConnection(callType);callButtons(false,false,true);await callPC.setRemoteDescription(callPendingOffer);await applyQueuedIce();
       const answer=await callPC.createAnswer();await callPC.setLocalDescription(answer);await callSend('answer',{answer:callPC.localDescription});
-      callState='connected';startCallDuration();callStatus('متصل');callButtons(false,false,true);
+      callState='connecting';callStatus('تم قبول المكالمة، جارٍ ربط الصوت والصورة…');callButtons(false,false,true);
     }catch(error){say('تعذر قبول المكالمة: '+(error?.message||'تحقق من إذن الميكروفون والكاميرا'));await closeCall(true,'failed');}
   }
   function addToolbarControl(id,label,title,afterId){
@@ -2693,7 +2716,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(!userId)return;if(callInboxChannel&&callInboxUserId===userId)return;
     if(callInboxChannel){const old=callInboxChannel;callInboxChannel=null;try{await sb.removeChannel(old);}catch{}}
     callInboxUserId=userId;
-    callInboxChannel=sb.channel('rim-call-inbox:'+userId)
+    callInboxChannel=sb.channel('rim-call-inbox:'+userId,{config:{private:true}})
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+userId},payload=>{void receiveIncomingCall(payload.new).catch(error=>{console.error('[call] incoming call failed',error);say('تعذر إظهار المكالمة الواردة');});})
       .subscribe(status=>{if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))console.warn('[call] inbox channel status',status);});
   }
@@ -2706,6 +2729,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
 })();
 
 window.rimStartConversation=startConversation;
+window.rimOpenNewConversation=()=>void newConversation();
 window.rimRefreshChats=loadChats;
 // Private, conversation-scoped last-seen status. This runs inside the existing live-data IIFE.
 let rimPresenceChannel = null;
@@ -2971,8 +2995,7 @@ function rimRenderReactions(bubble,message,reactionRows){
 })();
 /* v68: wire the top search shortcut to the existing new-conversation people search. */
 document.getElementById('userSearchOpen')?.addEventListener('click',()=>{
-  if(typeof newConversation==='function') void newConversation();
-  else document.getElementById('newChat')?.click();
+  if(typeof window.rimOpenNewConversation==='function') void window.rimOpenNewConversation();
 });
 </script>
 </script><script id="rim-community-features">
