@@ -321,3 +321,38 @@ html[data-theme="dark"] .rim-message-media-pending{background:rgba(170,210,195,.
 #rimMessageMenu,#rimMessageMenu *{
   -webkit-user-select:none;user-select:none;
 }
+
+
+/* v78: message hold interaction is delegated globally; keep the custom actions layer touchable. */
+#rimMessageMenu{
+  display:flex!important;flex-direction:column!important;
+  position:fixed!important;z-index:2147483600!important;
+  visibility:visible!important;opacity:1!important;pointer-events:auto!important;
+  width:min(290px,calc(100vw - 20px))!important;min-width:min(230px,calc(100vw - 20px))!important;
+  max-width:calc(100vw - 20px)!important;max-height:min(72dvh,520px)!important;
+  overflow:auto!important;overscroll-behavior:contain;
+  padding:9px!important;border-radius:18px!important;
+  box-shadow:0 16px 48px rgba(0,0,0,.28)!important;
+  touch-action:pan-y!important;
+}
+#rimMessageMenu .rim-message-menu-reactions{
+  display:flex!important;flex-wrap:nowrap!important;justify-content:space-between;
+  overflow-x:auto!important;gap:4px!important;padding:5px 2px 9px!important;
+  position:sticky;top:0;z-index:2;
+}
+#rimMessageMenu .rim-message-menu-reactions button{
+  flex:0 0 34px!important;width:34px!important;height:38px!important;
+  display:grid;place-items:center;padding:0!important;font-size:22px!important;
+}
+#rimMessageMenu .rim-message-menu-item{
+  width:100%;min-height:43px!important;padding:10px 12px!important;
+  display:flex;align-items:center;justify-content:flex-start;
+  touch-action:manipulation!important;
+}
+#chatBody .bubble[data-message-id]{
+  -webkit-touch-callout:none!important;
+  -webkit-user-select:none!important;user-select:none!important;
+}
+#chatBody .bubble[data-message-id] img{
+  -webkit-user-drag:none;user-select:none;
+}
