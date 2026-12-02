@@ -562,10 +562,10 @@ async function showGroupInviteFromHash(){
        return;
      }
      if(outcome==='pending'){
+       await loadGroups();
        history.replaceState(null,'',window.location.pathname+window.location.search);
        status.textContent='أُرسل طلبك. سيظهر لك رابط المجموعة بعد موافقة المشرف.';
        join.hidden=true;
-       await loadGroups();
        return;
      }
      join.disabled=false;status.textContent='تعذر إكمال طلب الانضمام.';
