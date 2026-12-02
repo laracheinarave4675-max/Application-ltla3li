@@ -2300,6 +2300,7 @@ loadMessages = async function(){
       return (data||[]).map((item,index)=>({path:batch[index]?.attachment_path,url:item?.signedUrl||null}));
     }catch(error){console.warn('[chat] attachment signing failed',error?.message||error);return [];}
   }));
+  const showReceipts=prefs.data?.show_read_receipts!==false;
   const readsPromise=showReceipts&&sentIds.length
     ?sb.from('message_reads').select('message_id,reader_id,read_at').in('message_id',sentIds)
     :Promise.resolve({data:[],error:null});
@@ -2313,7 +2314,6 @@ loadMessages = async function(){
     const profile=Array.isArray(row.profiles)?row.profiles[0]:row.profiles;
     return [row.user_id,profile||{}];
   }));
-  const showReceipts=prefs.data?.show_read_receipts!==false;
   const incoming=rows.filter(row=>row.sender_id!==user.id).map(row=>({
     message_id:row.id,reader_id:user.id,read_at:new Date().toISOString()
   }));
