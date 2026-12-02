@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="69"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="70"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -1082,7 +1082,7 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <link rel="stylesheet" href="/leaflet.css"><link rel="stylesheet" href="/offline-map-v52.css">
 <link rel="stylesheet" href="/users-v55.css">
 <link rel="stylesheet" href="/chat-v62.css">
-<link rel="stylesheet" href="/otlaaly-v67-mobile-header.css">
+<link rel="stylesheet" href="/otlaaly-v67-mobile-header.css"><link rel="stylesheet" href="/otlaaly-v70-chat-polish.css">
 </head><body><div class="app">
 <header class="top"><div class="brand"><div class="logo">ر</div><div>اطلعلي<span class="tagline">مجتمعنا في مكان واحد</span></div><button class="iconbtn user-search-top-button" id="userSearchOpen" type="button" aria-label="البحث عن المستخدمين" title="البحث عن المستخدمين"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></div><div class="top-actions"><button class="ghost language-toggle" id="languageToggle" type="button" aria-label="Passer au français">FR</button><button class="ghost" id="authOpen" style="padding:8px 12px;border-radius:18px;font-size:12px">دخول / حساب جديد</button><span class="net" id="net">● متصل</span><button class="iconbtn" id="notifications" aria-label="التنبيهات" title="التنبيهات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button><button class="iconbtn" id="profileBtn" aria-label="الملف الشخصي" title="الملف الشخصي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5"/></svg></button></div></header>
 <div class="layout">
@@ -2221,13 +2221,13 @@ loadMessages = async function(){
   if(!body.children.length)body.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
   const [result,members,prefs]=await Promise.all([
     sb.from('messages').select('id,body,sender_id,created_at,attachment_path,attachment_type,reply_to_id,edited_at,audio_duration_seconds,call_session_id')
-      .eq('conversation_id',activeConversation).gte('created_at',new Date(new Date().setHours(0,0,0,0)).toISOString()).order('created_at',{ascending:true}).limit(250),
+      .eq('conversation_id',activeConversation).order('created_at',{ascending:false}).limit(250),
     sb.from('conversation_members').select('user_id,profiles(display_name,avatar_path,city)')
       .eq('conversation_id',activeConversation),
     sb.from('conversation_preferences').select('show_read_receipts').eq('conversation_id',activeConversation).eq('user_id',user.id).maybeSingle()
   ]);
   if(result.error){body.textContent='تعذر تحميل الرسائل: '+result.error.message;return;}
-  const rows=result.data||[];
+  const rows=(result.data||[]).reverse();
   const rowById=new Map(rows.map(row=>[row.id,row]));
   const reactionsResult=rows.length?await sb.from('message_reactions').select('message_id,user_id,emoji').in('message_id',rows.map(row=>row.id)):{data:[],error:null};
   const reactionsByMessage=new Map();(reactionsResult.data||[]).forEach(reaction=>{if(!reactionsByMessage.has(reaction.message_id))reactionsByMessage.set(reaction.message_id,[]);reactionsByMessage.get(reaction.message_id).push(reaction);});
@@ -2251,11 +2251,18 @@ loadMessages = async function(){
   const sentIds=rows.filter(row=>row.sender_id===user.id).map(row=>row.id);
   window.rimV61SentMessageIds=new Set(sentIds);
   const attachedRows=rows.filter(row=>row.attachment_path);
-  const signedResults=await Promise.all(attachedRows.map(async row=>{
-    try{return [row.id,await sb.storage.from('rim-chat').createSignedUrl(row.attachment_path,3600)];}
-    catch(error){return [row.id,{error}];}
-  }));
-  const signedMap=new Map(signedResults);
+  const signedMap=new Map();
+  for(let offset=0;offset<attachedRows.length;offset+=100){
+    const batch=attachedRows.slice(offset,offset+100);
+    try{
+      const {data,error}=await sb.storage.from('rim-chat').createSignedUrls(batch.map(row=>row.attachment_path),3600);
+      if(error){console.warn('[chat] attachment signing failed',error.message);continue;}
+      (data||[]).forEach((item,index)=>{
+        const row=batch[index];
+        if(row&&item?.signedUrl)signedMap.set(row.attachment_path,item.signedUrl);
+      });
+    }catch(error){console.warn('[chat] attachment signing failed',error?.message||error);}
+  }
   let receiptMap=new Map();
   if(showReceipts&&sentIds.length){
     const reads=await sb.from('message_reads').select('message_id,reader_id,read_at').in('message_id',sentIds);
@@ -2274,15 +2281,16 @@ loadMessages = async function(){
       const copy=document.createElement('div');copy.className='rim-message-copy';copy.textContent=message.body;bubble.append(copy);
     }
     if(message.attachment_path){
-      const signed=signedMap.get(message.id);
-      if(!signed.error&&signed.data?.signedUrl){
-        const url=signed.data.signedUrl;
+      const url=signedMap.get(message.attachment_path);
+      if(url){
         if(message.attachment_type==='image'){
           const img=document.createElement('img');img.className='rim-chat-image';img.loading='lazy';img.alt='صورة مرفقة';img.src=url;bubble.append(img);
         }else if(message.attachment_type==='video'){
           const video=document.createElement('video');video.className='rim-chat-video';video.controls=true;video.playsInline=true;video.preload='metadata';video.src=url;bubble.append(video);
         }else if(message.attachment_type==='audio'){
-          const audio=document.createElement('audio');audio.className='rim-chat-audio';audio.controls=true;audio.preload='metadata';audio.src=url;bubble.append(audio);
+          const player=window.rimCreateVoicePlayerV70?.(url,message.audio_duration_seconds);
+          if(player)bubble.append(player);
+          else{const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=url;bubble.append(audio);}
         }else{
           const link=document.createElement('a');link.className='rim-chat-file';link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.download='';link.textContent='تنزيل الملف المرفق';bubble.append(link);
         }
@@ -2468,7 +2476,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   callDialog.id='rimCallDialogV50';callDialog.className='rim-call-dialog-v50';
   callDialog.innerHTML=[
     '<div class="rim-call-heading"><b id="rimCallTitleV50">مكالمة</b><span id="rimCallStateV50">جارٍ الاتصال…</span></div>',
-    '<div class="rim-call-media-v50"><video id="rimRemoteVideoV50" autoplay playsinline></video><video id="rimLocalVideoV50" autoplay muted playsinline></video><audio id="rimRemoteAudioV50" autoplay></audio></div>',
+    '<div class="rim-call-media-v50"><div id="rimCallAvatarV70" class="rim-call-avatar-v70" aria-hidden="true">ر</div><video id="rimRemoteVideoV50" autoplay playsinline></video><video id="rimLocalVideoV50" autoplay muted playsinline></video><audio id="rimRemoteAudioV50" autoplay></audio></div>',
     '<div class="rim-call-actions-v50 rim-call-actions-v66"><button id="rimCallAcceptV50" type="button">قبول</button><button id="rimCallRejectV50" type="button" class="rim-danger-v50">رفض</button><button id="rimCallMuteV66" type="button" hidden>كتم الميكروفون</button><button id="rimCallCameraV66" type="button" hidden>إيقاف الكاميرا</button><button id="rimCallSpeakerV66" type="button" hidden>كتم الصوت</button><button id="rimCallHangupV50" type="button" class="rim-danger-v50">إنهاء المكالمة</button></div>'
   ].join('');
   document.body.append(callDialog);
@@ -2618,8 +2626,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     addToolbarControl('rimCallAudioV50','📞','مكالمة صوتية','chatPrivacy');
     addToolbarControl('rimCallVideoV50','🎥','مكالمة فيديو','rimCallAudioV50');
     addToolbarControl('rimChatMoreV50','⋯','إبلاغ أو حظر','rimCallVideoV50');
-    const preview=$('chatAttachmentPreview');if(preview&&!tools.contains(preview))tools.append(preview);
-    const status=$('msgStatus');if(status&&!tools.contains(status))tools.append(status);
+    /* v70: leave attachment preview and send status in the message flow, not the header toolbar. */
     const composer=document.querySelector('#messages .rim-composer');
     if(composer&&!$('rimStickerBtnV50')){
       const sticker=document.createElement('button');sticker.type='button';sticker.id='rimStickerBtnV50';sticker.className='ghost rim-composer-action-v50';sticker.textContent='😊';sticker.title='إرسال ملصق';
@@ -2729,7 +2736,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
 })();
 
 window.rimStartConversation=startConversation;
-window.rimOpenNewConversation=()=>void newConversation();
+window.rimOpenNewConversation=()=>{
+  document.querySelectorAll('.screen').forEach(screen=>screen.classList.toggle('active',screen.id==='messages'));
+  document.querySelectorAll('[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab==='messages'));
+  const layout=document.querySelector('#messages .rim-chat-layout');
+  layout?.removeAttribute('data-chat-open');
+  $('messages')?.classList.remove('rim-mobile-chat-open');
+  if($('chatList'))$('chatList').hidden=false;
+  if($('chatView'))$('chatView').hidden=true;
+  window.scrollTo({top:0,behavior:'auto'});
+  return newConversation();
+};
 window.rimRefreshChats=loadChats;
 // Private, conversation-scoped last-seen status. This runs inside the existing live-data IIFE.
 let rimPresenceChannel = null;
@@ -2978,11 +2995,25 @@ function rimOpenMessageMenu(message,x,y){
   document.body.append(menu);place();setTimeout(()=>document.addEventListener('pointerdown',function close(e){if(!menu.contains(e.target)){rimRemoveMessageMenu();document.removeEventListener('pointerdown',close);}} ,{once:true}),0);
 }
 function rimBindMessageInteractions(bubble,message){
-  bubble.dataset.messageId=message.id;bubble.style.touchAction='pan-y';let timer=null,opened=false,last={x:0,y:0};
-  const clear=()=>{if(timer)clearTimeout(timer);timer=null;};
-  bubble.addEventListener('pointerdown',event=>{if(event.target.closest('button,a,audio,video,input'))return;opened=false;last={x:event.clientX,y:event.clientY};clear();timer=setTimeout(()=>{opened=true;rimOpenMessageMenu(message,last.x,last.y);},520);},{passive:true});
-  ['pointerup','pointercancel','pointerleave'].forEach(type=>bubble.addEventListener(type,clear,{passive:true}));
-  bubble.addEventListener('contextmenu',event=>{event.preventDefault();rimOpenMessageMenu(message,event.clientX,event.clientY);});
+  bubble.dataset.messageId=message.id;bubble.style.touchAction='pan-y';
+  let timer=null,startX=0,startY=0;
+  const clear=()=>{if(timer){clearTimeout(timer);timer=null;}};
+  bubble.addEventListener('pointerdown',event=>{
+    if(event.target.closest('a,input,select,textarea'))return;
+    startX=event.clientX;startY=event.clientY;clear();
+    timer=setTimeout(()=>{
+      timer=null;
+      rimOpenMessageMenu(message,startX,startY);
+    },500);
+  },{passive:true});
+  bubble.addEventListener('pointermove',event=>{
+    if(timer&&Math.hypot(event.clientX-startX,event.clientY-startY)>12)clear();
+  },{passive:true});
+  ['pointerup','pointercancel','pointerleave','dragstart'].forEach(type=>bubble.addEventListener(type,clear,{passive:true}));
+  bubble.addEventListener('contextmenu',event=>{
+    event.preventDefault();
+    rimOpenMessageMenu(message,event.clientX,event.clientY);
+  });
 }
 function rimRenderReactions(bubble,message,reactionRows){
   if(!reactionRows?.length)return;const host=document.createElement('div');host.className='rim-message-reactions';
@@ -3895,7 +3926,7 @@ window.rimOpenPublicProfile=openPublicProfile;
 </script>
 <script id="otlaaly-behavior-v29" src="/brand-ui-v29.js"></script><script id="otlaaly-friends-v32" src="/brand-ui-v32.js"></script><script id="otlaaly-profile-settings-v33" src="/brand-ui-v33.js"></script><script id="otlaaly-private-profile-v34" src="/profile-private-v34.js"></script><script src="/otlaaly-legal-v35.js?v=52" defer></script><dialog id="rimChatPrivacyDialog" class="rim-chat-privacy-dialog" aria-labelledby="rimChatPrivacyTitle"><div class="rim-privacy-head"><b id="rimChatPrivacyTitle">إعدادات الخصوصية في المحادثات</b><button id="rimCloseChatPrivacy" type="button" aria-label="إغلاق">×</button></div><div class="rim-privacy-content"><label class="rim-privacy-option"><input id="rimShowActivity" type="checkbox" checked><span>إظهار حالة الاتصال وآخر ظهور</span></label><small class="rim-privacy-help">هذا الإعداد عام لحسابك. عند إيقافه لن يظهر نشاطك للآخرين، ولن ترى نشاطهم أنت أيضاً.</small><label class="rim-privacy-option"><input id="rimShowReceipts" type="checkbox" checked><span>إظهار مؤشرات قراءة الرسائل</span></label><small class="rim-privacy-help">عند إيقافه لن يعرف الآخرون أنك قرأت رسائلهم، ولن ترى أنت من قرأ رسائلك في هذه المحادثة.</small><label class="rim-privacy-option"><input id="rimShowComposing" type="checkbox" checked><span>إظهار الكتابة والتسجيل الصوتي</span></label><small class="rim-privacy-help">عند إيقافه لن يظهر أنك تكتب أو تسجل صوتاً، ولن ترى مؤشرات الآخرين في هذه المحادثة.</small></div><div class="rim-privacy-actions"><button id="rimSaveChatPrivacy" type="button">حفظ الإعدادات</button><button id="rimCancelChatPrivacy" type="button">إلغاء</button></div></dialog><script defer src="/leaflet.js"></script><script defer src="/offline-map-v63.js"></script>
 <script src="/users-v55.js"></script>
-<script src="/chat-v59.js"></script><script src="/chat-v61.js" defer></script>
+<script src="/chat-v59.js"></script><script src="/chat-v61.js" defer></script><script src="/otlaaly-v70-voice-player.js" defer></script>
 <style id="otlaaly-messenger-v65">
 .rim-reply-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#eef5ff;border-inline-start:3px solid #1877f2;color:#23466e;font-size:13px}.rim-reply-banner[hidden]{display:none}.rim-reply-banner button{border:0;background:transparent;font-size:22px;cursor:pointer}
 .rim-message-reply-quote{padding:6px 9px;margin-bottom:7px;border-inline-start:3px solid #7fa8df;background:rgba(80,130,190,.10);border-radius:7px;font-size:12px;color:#56708b}
