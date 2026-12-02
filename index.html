@@ -3132,7 +3132,7 @@ rimNewChatDialog?.addEventListener('close',()=>{
       return;
     }
     // An active call must not disappear because the user touches outside its full-screen UI.
-    if(dialog.id==='rimCallDialogV50'&&window.rimCallIsActive?.())return;
+    if(dialog.id==='rimCallDialogV50')return;
     try{dialog.close(reason);}
     catch{dialog.removeAttribute('open');}
     if(dialog.open)dialog.removeAttribute('open');
