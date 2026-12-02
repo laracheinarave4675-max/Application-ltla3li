@@ -66,6 +66,6 @@ test('chat actions use inline hidden display so important menu styles cannot exp
  const html=read('index.html');
  assert.ok(html.includes("button.style.setProperty('display','none','important')"));
  assert.ok(html.includes("button.style.removeProperty('display')"));
- assert.ok(html.includes("members.hidden=!group"));
- assert.ok(html.includes("report.hidden=group"));
+ assert.ok(html.includes('setVisible(members,group)'));
+ assert.ok(html.includes('setVisible(report,!group)'));
 });
