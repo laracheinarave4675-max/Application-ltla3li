@@ -1272,6 +1272,21 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       $('rimCallHangupV50').textContent='إنهاء المكالمة';callButtons();
     }
   }
+  async function loadCallIceServers(){
+    const stun=[
+      {urls:'stun:stun.l.google.com:19302'},
+      {urls:'stun:stun1.l.google.com:19302'}
+    ];
+    try{
+      const {data,error}=await sb.functions.invoke('rim-turn-credentials',{body:{}});
+      if(!error&&data?.configured===true&&Array.isArray(data.iceServers)&&data.iceServers.length){
+        return [...data.iceServers,...stun];
+      }
+    }catch(error){
+      console.warn('[call] TURN credentials unavailable; using STUN fallback',error?.message||error);
+    }
+    return stun;
+  }
   async function setupPeerConnection(type){
     callDialog.dataset.mode=type;
     callDialog.dataset.callRole='outgoing';
@@ -1280,10 +1295,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;callPC.close();callPC=null;}
     if(callLocal){callLocal.getTracks().forEach(track=>track.stop());callLocal=null;}
     callPC=new RTCPeerConnection({
-      iceServers:[
-        {urls:'stun:stun.l.google.com:19302'},
-        {urls:'stun:stun1.l.google.com:19302'}
-      ]
+      iceServers:await loadCallIceServers()
     });
     callLocal=await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});
     if(!callLocal.getAudioTracks().length)throw new Error('لم يمنح المتصفح إذن الميكروفون');
