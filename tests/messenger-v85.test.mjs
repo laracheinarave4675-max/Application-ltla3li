@@ -14,6 +14,8 @@ test('Messenger v85 assets are linked and available to the PWA cache', () => {
   assert.ok(html.includes('app-version" content="85"'));
   assert.ok(html.includes('href="/messenger-v85.css"'));
   assert.ok(html.includes('src="/messenger-v85.js"'));
+  assert.ok(html.includes('<textarea id="messageDraft"'));
+  assert.ok(!html.includes('<input id="messageDraft"'));
   assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v85'"));
   assert.ok(sw.includes("'/messenger-v85.css'"));
   assert.ok(sw.includes("'/messenger-v85.js'"));
