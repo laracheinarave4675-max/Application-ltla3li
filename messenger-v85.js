@@ -151,8 +151,25 @@
       composer.classList.toggle('is-empty-v85', !hasContent);
       composer.classList.toggle('is-composing-v85', hasContent);
     };
-    input.addEventListener('input', sync);
+    input.addEventListener('input', () => {
+      resizeComposer(input);
+      sync();
+    });
     file?.addEventListener('change', sync);
+
+    // Sending clears the field programmatically, so observe the message and
+    // attachment regions to restore the mic button and collapse the composer.
+    const refresh = () => {
+      sync();
+      if (!input.value) resizeComposer(input);
+    };
+    const observer = new MutationObserver(refresh);
+    const body = $('chatBody');
+    const preview = $('chatAttachmentPreview');
+    if (body) observer.observe(body, { childList: true, subtree: true });
+    if (preview) observer.observe(preview, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['hidden']
+    });
     sync();
   }
 
@@ -185,10 +202,11 @@
 
   function resizeComposer(input) {
     if (!input) return;
-    input.style.height = 'auto';
+    input.style.setProperty('height', 'auto', 'important');
     const max = 116;
-    input.style.height = Math.min(max, Math.max(40, input.scrollHeight)) + 'px';
-    input.style.overflowY = input.scrollHeight > max ? 'auto' : 'hidden';
+    const height = Math.min(max, Math.max(40, input.scrollHeight));
+    input.style.setProperty('height', height + 'px', 'important');
+    input.style.setProperty('overflow-y', input.scrollHeight > max ? 'auto' : 'hidden', 'important');
   }
 
   function installComposer() {
