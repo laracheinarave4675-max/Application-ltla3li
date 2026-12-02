@@ -223,6 +223,8 @@ async function openConversation(id,title,options={}){
  if(rimActiveChatRefreshTimer){clearTimeout(rimActiveChatRefreshTimer);rimActiveChatRefreshTimer=null;}
  activeConversation=id;activeTitle=title||'محادثة';activeGroupId=options.groupId||null;activeIsGroup=!!activeGroupId;
  window.rimActiveConversationId=id;
+ window.rimActiveConversationGroupId=activeGroupId;
+ window.rimActiveConversationIsGroup=activeIsGroup;
  const row=[...document.querySelectorAll('#chatList .rim-chat-row')].find(node=>node.dataset.conversationId===id);
  window.rimActiveConversationPeerId=activeIsGroup?null:(options.peerId||row?.dataset.peerId||null);
  document.querySelectorAll('.screen').forEach(screen=>screen.classList.toggle('active',screen.id==='messages'));
@@ -820,6 +822,7 @@ loadMessages = async function(){
     ?await sb.from('message_hidden_for_users').select('message_id').eq('user_id',user.id).in('message_id',loadedRows.map(row=>row.id))
     :{data:[],error:null};
   if(hiddenResult.error)console.warn('[chat] personal hidden-message filter unavailable',hiddenResult.error.message);
+  if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
   const hiddenIds=new Set((hiddenResult.data||[]).map(item=>item.message_id));
   const rows=loadedRows.filter(row=>!hiddenIds.has(row.id));
   const rowById=new Map(rows.map(row=>[row.id,row]));
@@ -993,6 +996,26 @@ loadMessages = async function(){
     }
   }
   if(atBottom&&body.isConnected)body.scrollTop=body.scrollHeight;
+};
+
+window.rimReloadMessagesV100=()=>loadMessages();
+window.rimReloadChatsV100=()=>loadChats();
+window.rimRevealMessageV100=async function(messageId){
+  if(!messageId)return false;
+  const body=$('chatBody');
+  let target=body?.querySelector('[data-message-id="'+String(messageId).replace(/[^a-f0-9-]/gi,'')+'"]');
+  let attempts=0;
+  while(!target&&rimOlderMessageLimit<1500&&attempts<12){
+    rimOlderMessageLimit=Math.min(1500,rimOlderMessageLimit+100);
+    await loadMessages();
+    attempts++;
+    target=body?.querySelector('[data-message-id="'+String(messageId).replace(/[^a-f0-9-]/gi,'')+'"]');
+  }
+  if(!target)return false;
+  target.scrollIntoView({behavior:'smooth',block:'center'});
+  target.classList.add('rim-message-focus-v100');
+  window.setTimeout(()=>target.classList.remove('rim-message-focus-v100'),1800);
+  return true;
 };
 
 const rimV49OpenConversationBase=openConversation;
