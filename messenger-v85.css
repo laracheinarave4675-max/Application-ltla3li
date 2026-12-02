@@ -462,3 +462,14 @@ html[data-theme="dark"] #messages .rim-chat-scroll-bottom-v85{background:#1b3024
 html[data-theme="dark"] #rimEmojiTrayV85,
 html[data-theme="dark"] #rimMessageMenu{background:#16251c!important;color:#e5f0e8!important;border-color:#2d4536!important}
 html[data-theme="dark"] #rimEmojiTrayV85 button:hover{background:#223a2b!important}
+
+#messages .rim-chat-view{position:relative!important}
+#messages .rim-composer #messageDraft{
+  display:block!important;width:100%!important;min-height:42px!important;
+  max-height:116px!important;height:42px!important;overflow-y:hidden!important;
+  white-space:pre-wrap!important;overflow-wrap:anywhere!important;
+  line-height:1.5!important;resize:none!important;
+}
+@media(max-width:760px){
+  #messages .rim-composer #messageDraft{min-height:40px!important;height:40px!important;max-height:100px!important}
+}
