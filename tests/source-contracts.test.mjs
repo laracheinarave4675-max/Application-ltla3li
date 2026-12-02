@@ -62,3 +62,10 @@ test('recovery UI JavaScript parses without syntax errors', () => {
   const recovery = read('otlaaly-recovery-v84.js');
   assert.doesNotThrow(() => new Script(recovery, { filename: 'otlaaly-recovery-v84.js' }));
 });
+
+test('account deletion fails closed when Storage cleanup is incomplete', () => {
+  const source = read('supabase/functions/rim-delete-account/index.ts');
+  assert.ok(source.includes('if (error) throw new Error("storage listing failed")'));
+  assert.ok(source.includes('if (removeError) throw new Error("storage removal failed")'));
+  assert.ok(source.includes('groupsResult.error || conversationsResult.error || membershipsResult.error'));
+});
