@@ -298,3 +298,134 @@ html[data-theme="dark"] #rimMessageMenu .rim-message-menu-reaction-more{
   #rimChatActionsMenuV101{width:min(290px,calc(100vw - 16px))!important}
   #rimMessageMenu{width:min(310px,calc(100vw - 16px))!important}
 }
+
+
+/* v102 — coordinated group collaboration cards, controls and readable chat rhythm. */
+#messages .rim-group-create-card-v102,
+#messages .rim-group-poll-card-v102,
+#messages .rim-group-event-card-v102{
+  display:grid!important;gap:11px!important;width:100%!important;min-width:0!important;
+  padding:14px!important;border:1px solid #e0ece4!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#fff,#f8fcf9)!important;
+  box-shadow:0 4px 14px rgba(17,63,40,.045)!important;
+}
+#messages .rim-group-create-card-v102{margin:2px 0 8px!important}
+#messages .rim-group-poll-question-v102,
+#messages .rim-group-event-title-v102{font-size:13px!important;font-weight:900!important;line-height:1.7!important;color:#183d2d!important}
+#messages .rim-group-poll-meta-v102,
+#messages .rim-group-event-date-v102{font-size:10px!important;color:#75877d!important}
+#messages .rim-group-poll-options-v102{display:grid!important;gap:9px!important}
+#messages .rim-group-poll-choice-v102{
+  display:flex!important;align-items:center!important;gap:10px!important;min-height:42px!important;
+  padding:9px 11px!important;border:1px solid #e2ece5!important;border-radius:12px!important;
+  background:#fff!important;color:#294536!important;font-size:12px!important;font-weight:700!important;
+}
+#messages .rim-group-poll-choice-v102 input{width:17px!important;height:17px!important;accent-color:#087653!important}
+#messages .rim-group-poll-result-v102{display:grid!important;gap:6px!important}
+#messages .rim-group-poll-result-line-v102{
+  display:flex!important;align-items:center!important;justify-content:space-between!important;
+  gap:8px!important;color:#385647!important;font-size:11px!important;
+}
+#messages .rim-group-poll-result-line-v102 b{font-size:10px!important;color:#0b7754!important;white-space:nowrap!important}
+#messages .rim-group-poll-track-v102{
+  width:100%!important;height:8px!important;overflow:hidden!important;border-radius:999px!important;
+  background:#eaf2ec!important;
+}
+#messages .rim-group-poll-track-v102 span{
+  display:block!important;height:100%!important;border-radius:inherit!important;
+  background:linear-gradient(90deg,#68b98c,#087653)!important;transition:width .22s ease!important;
+}
+#messages .rim-group-poll-result-v102.selected .rim-group-poll-result-line-v102{font-weight:900!important;color:#087653!important}
+#messages .rim-group-poll-create-options-v102{display:grid!important;gap:8px!important}
+#messages .rim-group-poll-create-option-v102{display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;gap:7px!important;align-items:center!important}
+#messages .rim-group-event-card-v102{gap:8px!important}
+#messages .rim-group-event-card-v102.cancelled{opacity:.72!important;background:#f6f8f6!important}
+#messages .rim-group-event-location-v102{font-size:11px!important;color:#587565!important}
+#messages .rim-group-event-description-v102{margin:0!important;color:#5d7568!important;font-size:11px!important;line-height:1.8!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important}
+#messages .rim-group-event-status-v102{
+  width:max-content!important;padding:5px 9px!important;border-radius:999px!important;
+  background:#fff0ed!important;color:#a33c32!important;font-size:10px!important;font-weight:800!important;
+}
+#messages .rim-group-admin-summary-v102{
+  padding:9px 11px!important;border:1px solid #e1ece5!important;border-radius:12px!important;
+  background:#f2f8f4!important;color:#426451!important;font-size:11px!important;font-weight:800!important;
+}
+#messages .rim-group-admin-member-v102{
+  display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:wrap!important;
+  padding:10px!important;border:1px solid #e4eee7!important;border-radius:14px!important;background:#fff!important;
+}
+#messages .rim-group-admin-member-copy-v102{
+  display:grid!important;gap:3px!important;flex:1 1 110px!important;min-width:0!important;
+}
+#messages .rim-group-admin-member-copy-v102 strong{font-size:11px!important;color:#244533!important}
+#messages .rim-group-admin-member-copy-v102 small{font-size:9px!important;color:#7b8a81!important}
+#messages .rim-group-admin-role-v102{width:auto!important;min-width:84px!important;min-height:36px!important;padding:6px 8px!important}
+#messages .rim-suite-body .rim-suite-section-label{margin-top:12px!important}
+#messages .rim-suite-body .rim-suite-button,
+#messages .rim-suite-body .rim-suite-primary{transition:background .16s ease,border-color .16s ease,transform .16s ease!important}
+#messages .rim-suite-body .rim-suite-button:focus-visible,
+#messages .rim-suite-body .rim-suite-primary:focus-visible,
+#messages .rim-suite-body .rim-suite-action:focus-visible{outline:3px solid #8ccaa7!important;outline-offset:2px!important}
+#messages .rim-suite-body .rim-suite-input:focus,
+#messages .rim-suite-body .rim-suite-select:focus,
+#messages .rim-suite-body .rim-suite-textarea:focus{border-color:#79bd96!important;box-shadow:0 0 0 3px rgba(8,118,83,.10)!important}
+#messages .rim-chat-header{
+  background:rgba(255,255,255,.96)!important;
+  border-bottom:1px solid #e4eee7!important;
+  box-shadow:0 3px 14px rgba(16,58,37,.035)!important;
+}
+#messages .rim-chat-header #chatName{font-size:14px!important;font-weight:900!important;letter-spacing:-.1px!important}
+#messages .rim-chat-header #chatMeta{font-size:10px!important;color:#78887f!important}
+#messages .rim-chat-header .rim-chat-tools button{
+  min-height:36px!important;border-radius:12px!important;
+  border:1px solid #e0eae3!important;background:#f8fbf9!important;color:#315b45!important;
+  font-size:11px!important;font-weight:800!important;
+}
+#messages .rim-chat-body{scrollbar-gutter:stable!important;overscroll-behavior:contain!important}
+#messages .rim-composer{
+  gap:7px!important;padding:10px!important;border-top:1px solid #e6eee8!important;
+  background:#fbfdfb!important;
+}
+#messages .rim-composer input#messageDraft{
+  min-height:43px!important;border:1px solid #dce9e1!important;border-radius:16px!important;
+  background:#fff!important;color:#1a3c2d!important;padding-inline:14px!important;
+}
+#messages .rim-composer input#messageDraft:focus{
+  border-color:#82c59d!important;box-shadow:0 0 0 3px rgba(8,118,83,.09)!important;outline:none!important;
+}
+#messages .rim-composer button{min-width:40px!important;min-height:40px!important;border-radius:13px!important}
+#messages .rim-composer #sendMessage{min-width:66px!important;font-weight:850!important}
+@media(max-width:600px){
+  #messages .rim-group-create-card-v102,#messages .rim-group-poll-card-v102,#messages .rim-group-event-card-v102{padding:12px!important;border-radius:15px!important}
+  #messages .rim-group-admin-member-v102{gap:7px!important}
+  #messages .rim-composer{padding:8px!important;gap:5px!important}
+  #messages .rim-composer #sendMessage{min-width:58px!important;padding-inline:9px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  #messages .rim-group-poll-track-v102 span,
+  #messages .rim-suite-body .rim-suite-button,
+  #messages .rim-suite-body .rim-suite-primary{transition:none!important}
+}
+@media(prefers-color-scheme:dark){
+  /* Keep panels consistent with the app's explicit dark theme, without forcing dark mode. */
+  #messages #chatView[data-chat-theme="dark"] .rim-group-create-card-v102,
+  #messages #chatView[data-chat-theme="dark"] .rim-group-poll-card-v102,
+  #messages #chatView[data-chat-theme="dark"] .rim-group-event-card-v102{background:#1b2c23!important;border-color:#365543!important}
+}
+
+
+#messages .rim-group-event-responses-v102{
+  display:flex!important;flex-wrap:wrap!important;gap:7px!important;
+  padding-top:3px!important;
+}
+#messages .rim-group-event-responses-v102 .rim-suite-small-button{
+  min-width:74px!important;flex:1 1 auto!important;text-align:center!important;
+  background:#f8fbf9!important;color:#426552!important;border-color:#e0ebe4!important;
+}
+#messages .rim-group-event-responses-v102 .rim-suite-small-button.active{
+  background:#e7f5ec!important;color:#087653!important;border-color:#82c9a0!important;
+  box-shadow:inset 0 0 0 1px rgba(8,118,83,.08)!important;
+}
+#messages .rim-group-event-responses-v102 .rim-suite-small-button:focus-visible{
+  outline:3px solid #8ccaa7!important;outline-offset:2px!important;
+}

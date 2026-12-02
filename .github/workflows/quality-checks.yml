@@ -8,6 +8,7 @@ on:
       - codex/otlaaly-production-hardening
       - codex/messenger-suite-v100
       - codex/messenger-context-menu-v101
+      - codex/group-collaboration-v102
 
 permissions:
   contents: read

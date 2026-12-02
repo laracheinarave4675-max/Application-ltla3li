@@ -131,7 +131,8 @@
     back.addEventListener('click',()=>state.stack.length?goBack():closePanel());
     const titles={
       home:'أدوات المحادثة',message:'خيارات الرسالة',info:'معلومات المحادثة',
-      members:'الأعضاء',search:'البحث في المحادثة',media:'الوسائط والروابط والملفات',
+      members:'الأعضاء',polls:'استفتاءات المجموعة',events:'فعاليات المجموعة',admin:'إدارة المجموعة',
+      search:'البحث في المحادثة',media:'الوسائط والروابط والملفات',
       pinned:'الرسائل المثبتة',saved:'الرسائل المحفوظة',privacy:'الخصوصية والإشعارات',
       theme:'مظهر المحادثة',report:'إرسال بلاغ',block:'إدارة الحظر',
       blocked:'الأشخاص المحظورون',edit:'تعديل الرسالة',forward:'إعادة توجيه الرسالة',
@@ -159,6 +160,9 @@
         case 'message': await renderMessage(body,token);break;
         case 'info': await renderInfo(body,token);break;
         case 'members': await renderMembers(body,token);break;
+        case 'polls': await renderPolls(body,token);break;
+        case 'events': await renderGroupEvents(body,token);break;
+        case 'admin': await renderGroupAdmin(body,token);break;
         case 'search': renderSearch(body,token);break;
         case 'media': await renderMedia(body,token);break;
         case 'pinned': await renderPinned(body,token);break;
@@ -218,6 +222,20 @@
     if(result.error)throw result.error;
     return result.data||null;
   }
+  async function getGroupRole(groupId=window.rimActiveConversationGroupId){
+    const uid=currentUser()?.id;
+    if(!uid||!groupId)return null;
+    const group=state.group||await getGroup();
+    if(group?.created_by===uid)return 'owner';
+    const result=await sb.from('group_members').select('role')
+      .eq('group_id',groupId).eq('user_id',uid).maybeSingle();
+    if(result.error)throw result.error;
+    return result.data?.role||null;
+  }
+  function groupDateLabel(value){
+    try{return new Intl.DateTimeFormat('ar-MR',{dateStyle:'medium',timeStyle:'short'}).format(new Date(value));}
+    catch{return String(value||'');}
+  }
   async function getSavedState(messageId){
     const uid=currentUser()?.id;
     const [saved,pinned]=await Promise.all([
@@ -272,8 +290,15 @@
     addAction(body,'الرسائل المحفوظة','رسائلك التي وضعتها في قائمة خاصة','☆',()=>navigate('saved'));
     if(group){
       addSection(body,'المجموعة');
+      addAction(body,'استفتاءات المجموعة','اسأل الأعضاء واجمع اختياراتهم داخل المحادثة','☑',()=>navigate('polls'));
+      addAction(body,'فعاليات المجموعة','أنشئ موعداً أو لقاءً وشاركه مع جميع الأعضاء','📅',()=>navigate('events'));
       addAction(body,'معلومات المجموعة','الوصف والأعضاء وبيانات المجموعة','👥',()=>navigate('info'));
-      addAction(body,'قائمة الأعضاء','عرض أعضاء المحادثة والأدوار','♙',()=>navigate('members'));
+      addAction(body,'قائمة الأعضاء','مشاهدة المشاركين والأدوار','♙',()=>navigate('members'));
+      const role=await getGroupRole();
+      if(token!==state.renderToken)return;
+      if(role==='owner'||role==='moderator'){
+        addAction(body,'إدارة المجموعة','إدارة الأعضاء والأدوار وبيانات المجموعة','⚙',()=>navigate('admin'));
+      }
     }else{
       addSection(body,'الحساب');
       addAction(body,'الملف الشخصي','عرض الملف الشخصي داخل اللوحة الجانبية','👤',()=>navigate('info'));
@@ -621,6 +646,13 @@
         }
         body.append(row);
       });
+      const group=state.group||await getGroup();
+      const ownRole=roleMap.get(currentUser()?.id);
+      if(group?.created_by===currentUser()?.id||ownRole==='owner'||ownRole==='moderator'){
+        addAction(body,'إدارة المجموعة','إدارة الأعضاء والأدوار وبيانات المجموعة','⚙',()=>navigate('admin'));
+      }
+      addAction(body,'استفتاءات المجموعة','إنشاء استفتاء أو مراجعة النتائج','☑',()=>navigate('polls'));
+      addAction(body,'فعاليات المجموعة','المواعيد واللقاءات القادمة','📅',()=>navigate('events'));
     }else{
       const peer=state.peer||await getPeer();
       if(!peer){addNotice(body,'لم نتمكن من تحديد الطرف الآخر.');return;}
@@ -644,6 +676,13 @@
       facts.append(el('span','',group.category||'عام'),el('span','',group.visibility==='public'?'مجموعة عامة':'مجموعة خاصة'));
       body.append(facts);
       addAction(body,'قائمة الأعضاء','مشاهدة المشاركين والأدوار','👥',()=>navigate('members'));
+      addAction(body,'استفتاءات المجموعة','إنشاء استفتاء أو التصويت على استفتاء قائم','☑',()=>navigate('polls'));
+      addAction(body,'فعاليات المجموعة','المواعيد واللقاءات القادمة','📅',()=>navigate('events'));
+      const role=await getGroupRole();
+      if(token!==state.renderToken)return;
+      if(role==='owner'||role==='moderator'){
+        addAction(body,'إدارة المجموعة','إدارة الأعضاء والأدوار وبيانات المجموعة','⚙',()=>navigate('admin'));
+      }
       addAction(body,'البحث في الرسائل','العثور على نص داخل المجموعة','⌕',()=>navigate('search'));
       addAction(body,'الوسائط والملفات','الملفات المشتركة في المجموعة','▧',()=>navigate('media'));
       return;
@@ -663,6 +702,336 @@
     addAction(body,'إرسال بلاغ','إذا كان هناك محتوى أو سلوك مخالف','⚑',()=>navigate('report',{targetType:'profile',targetId:peer.user_id}));
     addAction(body,'الحظر','منع الرسائل المباشرة من هذا الحساب','⛔',()=>navigate('block'));
   }
+  async function renderPolls(body,token){
+    const groupId=window.rimActiveConversationGroupId,uid=currentUser()?.id;
+    if(!isGroup()||!groupId){addNotice(body,'الاستفتاءات متاحة داخل محادثات المجموعات فقط.','warning');return;}
+    const [pollResult,role]=await Promise.all([
+      sb.from('group_polls').select('id,question,is_closed,closes_at,created_at,created_by')
+        .eq('group_id',groupId).order('created_at',{ascending:false}).limit(50),
+      getGroupRole(groupId)
+    ]);
+    if(token!==state.renderToken)return;
+    if(pollResult.error)throw pollResult.error;
+    const polls=pollResult.data||[],ids=polls.map(p=>p.id);
+    const [optionResult,myVoteResult,countResult]=ids.length?await Promise.all([
+      sb.from('group_poll_options').select('id,poll_id,label,sort_order')
+        .in('poll_id',ids).order('sort_order',{ascending:true}),
+      sb.from('group_poll_votes').select('poll_id,option_id').eq('user_id',uid).in('poll_id',ids),
+      sb.rpc('rim_group_poll_results_v102',{target_group_id:groupId})
+    ]):[{data:[],error:null},{data:[],error:null},{data:[],error:null}];
+    if(token!==state.renderToken)return;
+    if(optionResult.error)throw optionResult.error;
+    if(myVoteResult.error)throw myVoteResult.error;
+    if(countResult.error)throw countResult.error;
+
+    const optionsByPoll=new Map(),votesByPoll=new Map(),myVotes=new Map();
+    (optionResult.data||[]).forEach(option=>{
+      if(!optionsByPoll.has(option.poll_id))optionsByPoll.set(option.poll_id,[]);
+      optionsByPoll.get(option.poll_id).push(option);
+    });
+    (countResult.data||[]).forEach(item=>{
+      if(!votesByPoll.has(item.poll_id))votesByPoll.set(item.poll_id,[]);
+      votesByPoll.get(item.poll_id).push(item);
+    });
+    (myVoteResult.data||[]).forEach(item=>myVotes.set(item.poll_id,item));
+
+    addNotice(body,'صوّت على خيار واحد. يمكنك تغيير اختيارك ما دام الاستفتاء مفتوحاً. تظهر النتائج كأعداد مجمّعة دون كشف هوية المصوّتين.');
+    addSection(body,'إنشاء استفتاء');
+    const createCard=el('section','rim-group-create-card-v102');
+    const question=el('input','rim-suite-input');question.type='text';question.maxLength=180;question.placeholder='ما السؤال الذي تريد طرحه؟';
+    addField(createCard,'السؤال',question);
+    const deadline=el('input','rim-suite-input');deadline.type='datetime-local';
+    const localNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+    deadline.min=localNow;
+    addField(createCard,'موعد إغلاق التصويت (اختياري)',deadline);
+    const optionHost=el('div','rim-group-poll-create-options-v102');
+    const optionInputs=[];
+    const addPollOption=(value='')=>{
+      if(optionInputs.length>=6){notify('الحد الأقصى 6 خيارات.');return;}
+      const row=el('div','rim-group-poll-create-option-v102');
+      const input=el('input','rim-suite-input');input.type='text';input.maxLength=100;input.placeholder='خيار '+(optionInputs.length+1);input.value=value;
+      const remove=el('button','rim-suite-small-button danger','حذف');remove.type='button';
+      remove.addEventListener('click',()=>{
+        if(optionInputs.length<=2){notify('يجب أن يحتوي الاستفتاء على خيارين على الأقل.');return;}
+        const index=optionInputs.indexOf(input);if(index>=0)optionInputs.splice(index,1);
+        row.remove();
+      });
+      row.append(input,remove);optionHost.append(row);optionInputs.push(input);
+    };
+    addPollOption();addPollOption();createCard.append(optionHost);
+    addButton(createCard,'إضافة خيار',()=>addPollOption());
+    addButton(createCard,'نشر الاستفتاء',async()=>{
+      const values=optionInputs.map(input=>input.value.trim()).filter(Boolean);
+      if(question.value.trim().length<3){notify('اكتب سؤالاً من 3 أحرف على الأقل.');return;}
+      if(values.length<2||values.length>6){notify('أضف من خيارين إلى 6 خيارات.');return;}
+      if(new Set(values.map(value=>value.toLocaleLowerCase())).size!==values.length){notify('لا تكرر الخيار نفسه.');return;}
+      let closesAt=null;
+      if(deadline.value){
+        const date=new Date(deadline.value);
+        if(Number.isNaN(date.getTime())||date.getTime()<=Date.now()){notify('اختر موعد إغلاق قادماً وصحيحاً.');return;}
+        closesAt=date.toISOString();
+      }
+      const result=await sb.rpc('rim_create_group_poll_v102',{
+        target_group_id:groupId,poll_question:question.value.trim(),poll_options:values,poll_closes_at:closesAt
+      });
+      if(result.error)throw result.error;
+      notify('نُشر الاستفتاء في المجموعة.');
+      await renderPanel();
+    },{className:'rim-suite-primary'});
+    body.append(createCard);
+
+    addSection(body,'استفتاءات المجموعة');
+    if(!polls.length){addNotice(body,'لا توجد استفتاءات بعد. أنشئ أول استفتاء لمساعدة الأعضاء على اتخاذ قرار.');return;}
+    polls.forEach(poll=>{
+      const card=el('article','rim-group-poll-card-v102');
+      const heading=el('strong','rim-group-poll-question-v102',poll.question);
+      const counts=votesByPoll.get(poll.id)||[];
+      const myVote=myVotes.get(poll.id)||null;
+      const options=optionsByPoll.get(poll.id)||[];
+      const expired=!!poll.closes_at&&new Date(poll.closes_at).getTime()<=Date.now();
+      const closed=!!poll.is_closed||expired;
+      const total=counts.reduce((sum,item)=>sum+Number(item.vote_count||0),0);
+      const status=closed?'منتهٍ':'مفتوح';
+      const deadlineText=poll.closes_at?' · يغلق '+groupDateLabel(poll.closes_at):'';
+      card.append(heading,el('small','rim-group-poll-meta-v102',total+' صوت · '+status+deadlineText));
+      const optionHost=el('div','rim-group-poll-options-v102');
+      options.forEach(option=>{
+        const count=Number(counts.find(item=>item.option_id===option.id)?.vote_count||0);
+        const percent=total?Math.round(count/total*100):0;
+        if(myVote||closed){
+          const row=el('div','rim-group-poll-result-v102');
+          const line=el('div','rim-group-poll-result-line-v102');
+          line.append(el('span','',option.label),el('b','',count+' · '+percent+'%'));
+          const track=el('div','rim-group-poll-track-v102');
+          const fill=el('span','');fill.style.width=percent+'%';track.append(fill);
+          row.append(line,track);
+          if(myVote?.option_id===option.id)row.classList.add('selected');
+          optionHost.append(row);
+        }else{
+          const label=el('label','rim-group-poll-choice-v102');
+          const radio=el('input','');radio.type='radio';radio.name='rim-poll-'+poll.id;radio.value=option.id;
+          label.append(radio,el('span','',option.label));optionHost.append(label);
+        }
+      });
+      card.append(optionHost);
+      if(!closed){
+        const voteButton=addButton(card,myVote?'تغيير التصويت':'إرسال التصويت',async()=>{
+          const selected=optionHost.querySelector('input[type="radio"]:checked');
+          const optionId=selected?.value||myVote?.option_id;
+          if(!optionId){notify('اختر أحد الخيارات أولاً.');return;}
+          const saved=await sb.from('group_poll_votes').upsert({poll_id:poll.id,option_id:optionId,user_id:uid},{onConflict:'poll_id,user_id'});
+          if(saved.error)throw saved.error;
+          notify('تم تسجيل تصويتك.');
+          await renderPanel();
+        });
+        voteButton.classList.add('rim-suite-primary');
+      }
+      if(poll.created_by===uid&&Date.now()-new Date(poll.created_at).getTime()<=15*60*1000&&!closed){
+        addButton(card,'تعديل السؤال',()=>{
+          const editor=el('div','rim-group-poll-create-option-v102');
+          const input=el('input','rim-suite-input');input.type='text';input.maxLength=180;input.value=poll.question;
+          const save=el('button','rim-suite-small-button','حفظ');save.type='button';
+          save.addEventListener('click',async()=>{
+            const value=input.value.trim();if(value.length<3){notify('السؤال قصير جداً.');return;}
+            const result=await sb.from('group_polls').update({question:value}).eq('id',poll.id);
+            if(result.error)throw result.error;
+            notify('عُدّل سؤال الاستفتاء.');await renderPanel();
+          });
+          editor.append(input,save);card.append(editor);
+        });
+      }
+      if((role==='owner'||role==='moderator'||poll.created_by===uid)&&!closed){
+        addButton(card,'إنهاء الاستفتاء',async()=>{
+          const result=await sb.from('group_polls').update({is_closed:true}).eq('id',poll.id);
+          if(result.error)throw result.error;
+          notify('أُغلق الاستفتاء.');await renderPanel();
+        },{className:'rim-suite-button'});
+      }
+      body.append(card);
+    });
+  }
+
+  async function renderGroupEvents(body,token){
+    const groupId=window.rimActiveConversationGroupId,uid=currentUser()?.id;
+    if(!isGroup()||!groupId){addNotice(body,'الفعاليات متاحة داخل محادثات المجموعات فقط.','warning');return;}
+    const [eventResult,role]=await Promise.all([
+      sb.from('group_events').select('id,title,description,location,starts_at,status,created_by,created_at')
+        .eq('group_id',groupId).order('starts_at',{ascending:true}).limit(60),
+      getGroupRole(groupId)
+    ]);
+    if(token!==state.renderToken)return;
+    if(eventResult.error)throw eventResult.error;
+    const events=eventResult.data||[],ids=events.map(event=>event.id);
+    const [mineResult,countsResult]=ids.length?await Promise.all([
+      sb.from('group_event_responses').select('event_id,response').eq('user_id',uid).in('event_id',ids),
+      sb.rpc('rim_group_event_response_counts_v102',{target_group_id:groupId})
+    ]):[{data:[],error:null},{data:[],error:null}];
+    if(token!==state.renderToken)return;
+    if(mineResult.error)throw mineResult.error;
+    if(countsResult.error)throw countsResult.error;
+    const myResponses=new Map((mineResult.data||[]).map(row=>[row.event_id,row.response]));
+    const countsByEvent=new Map();
+    (countsResult.data||[]).forEach(row=>{
+      if(!countsByEvent.has(row.event_id))countsByEvent.set(row.event_id,{});
+      countsByEvent.get(row.event_id)[row.response]=Number(row.response_count||0);
+    });
+    const canManage=role==='owner'||role==='moderator';
+    addNotice(body,'شارك موعداً واضحاً مع أعضاء المجموعة، ثم حدّد حضورك. تظهر أعداد التأكيدات دون كشف اختيارات بقية الأعضاء.');
+    addSection(body,'إنشاء فعالية');
+    const form=el('section','rim-group-create-card-v102');
+    const eventTitle=el('input','rim-suite-input');eventTitle.type='text';eventTitle.maxLength=120;eventTitle.placeholder='مثلاً: لقاء نهاية الأسبوع';
+    const eventDescription=el('textarea','rim-suite-textarea');eventDescription.maxLength=800;eventDescription.placeholder='تفاصيل مختصرة (اختياري)';
+    const eventLocation=el('input','rim-suite-input');eventLocation.type='text';eventLocation.maxLength=180;eventLocation.placeholder='المكان أو رابط اللقاء (اختياري)';
+    const startsAt=el('input','rim-suite-input');startsAt.type='datetime-local';
+    const localNow=new Date(Date.now()-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+    startsAt.min=localNow;
+    addField(form,'عنوان الفعالية',eventTitle);
+    addField(form,'التفاصيل',eventDescription);
+    addField(form,'المكان',eventLocation);
+    addField(form,'التاريخ والوقت',startsAt);
+    addButton(form,'نشر الفعالية',async()=>{
+      const titleText=eventTitle.value.trim(),date=new Date(startsAt.value);
+      if(titleText.length<2){notify('اكتب عنواناً من حرفين على الأقل.');return;}
+      if(!startsAt.value||Number.isNaN(date.getTime())||date.getTime()<=Date.now()){notify('اختر موعداً قادماً وصحيحاً.');return;}
+      const saved=await sb.from('group_events').insert({
+        group_id:groupId,created_by:uid,title:titleText,
+        description:eventDescription.value.trim(),location:eventLocation.value.trim(),
+        starts_at:date.toISOString(),status:'scheduled'
+      });
+      if(saved.error)throw saved.error;
+      notify('أُضيفت الفعالية إلى المجموعة.');
+      await renderPanel();
+    },{className:'rim-suite-primary'});
+    body.append(form);
+
+    addSection(body,'مواعيد المجموعة');
+    if(!events.length){addNotice(body,'لا توجد فعاليات مسجلة بعد.');return;}
+    events.forEach(item=>{
+      const card=el('article','rim-group-event-card-v102'+(item.status==='cancelled'?' cancelled':''));
+      card.append(el('strong','rim-group-event-title-v102',item.title));
+      card.append(el('small','rim-group-event-date-v102',groupDateLabel(item.starts_at)));
+      if(item.location)card.append(el('div','rim-group-event-location-v102','📍 '+item.location));
+      if(item.description)card.append(el('p','rim-group-event-description-v102',item.description));
+      const counts=countsByEvent.get(item.id)||{};
+      card.append(el('small','rim-group-event-date-v102',
+        'سأحضر: '+(counts.going||0)+' · ربما: '+(counts.maybe||0)+' · لن أحضر: '+(counts.not_going||0)
+      ));
+      if(item.status==='cancelled'){
+        card.append(el('span','rim-group-event-status-v102','أُلغيت الفعالية'));
+      }else{
+        const responseHost=el('div','rim-group-event-responses-v102');
+        const choices=[['going','سأحضر'],['maybe','ربما'],['not_going','لن أحضر']];
+        choices.forEach(([value,label])=>{
+          const button=el('button','rim-suite-small-button'+(myResponses.get(item.id)===value?' active':''),label);
+          button.type='button';
+          button.addEventListener('click',async()=>{
+            const result=await sb.from('group_event_responses').upsert(
+              {event_id:item.id,user_id:uid,response:value},{onConflict:'event_id,user_id'}
+            );
+            if(result.error)throw result.error;
+            notify('تم تحديث ردّك على الفعالية.');
+            await renderPanel();
+          });
+          responseHost.append(button);
+        });
+        card.append(responseHost);
+        if(canManage||item.created_by===uid){
+          addButton(card,'إلغاء الفعالية',async()=>{
+            const result=await sb.from('group_events').update({status:'cancelled'}).eq('id',item.id);
+            if(result.error)throw result.error;
+            notify('أُلغيت الفعالية.');await renderPanel();
+          },{className:'rim-suite-button danger'});
+        }
+      }
+      body.append(card);
+    });
+  }
+
+  async function renderGroupAdmin(body,token){
+    const groupId=window.rimActiveConversationGroupId;
+    if(!isGroup()||!groupId){addNotice(body,'إدارة الأعضاء متاحة داخل المجموعات فقط.','warning');return;}
+    const [group,membersResult]=await Promise.all([
+      getGroup(),
+      sb.from('group_members').select('user_id,role,joined_at,profiles(display_name,city,avatar_path)')
+        .eq('group_id',groupId).order('joined_at',{ascending:true})
+    ]);
+    if(token!==state.renderToken)return;
+    if(membersResult.error)throw membersResult.error;
+    if(!group){addNotice(body,'تعذر تحميل بيانات المجموعة.','error');return;}
+    const uid=currentUser()?.id;
+    const ownRole=(membersResult.data||[]).find(row=>row.user_id===uid)?.role||null;
+    const isOwner=group.created_by===uid||ownRole==='owner';
+    const isModerator=ownRole==='moderator';
+    if(!isOwner&&!isModerator){addNotice(body,'هذه الصفحة مخصصة لمنشئ المجموعة والمشرفين فقط.','warning');return;}
+
+    addNotice(body,isOwner?'لديك صلاحية إدارة المجموعة وتعيين المشرفين.':'يمكنك الإشراف على الأعضاء العاديين. تعيين المشرفين وتعديل بيانات المجموعة متاح للمنشئ فقط.');
+    if(isOwner){
+      addSection(body,'بيانات المجموعة');
+      const name=el('input','rim-suite-input');name.type='text';name.maxLength=70;name.value=group.name||'';
+      const description=el('textarea','rim-suite-textarea');description.maxLength=500;description.value=group.description||'';
+      const city=el('input','rim-suite-input');city.type='text';city.maxLength=100;city.value=group.city||'';
+      addField(body,'اسم المجموعة',name);
+      addField(body,'الوصف',description);
+      addField(body,'المدينة',city);
+      addButton(body,'حفظ بيانات المجموعة',async()=>{
+        const result=await sb.rpc('rim_update_group_details_v102',{
+          target_group_id:groupId,group_name:name.value.trim(),
+          group_description:description.value.trim(),group_city:city.value.trim()
+        });
+        if(result.error)throw result.error;
+        state.group={...group,name:name.value.trim(),description:description.value.trim(),city:city.value.trim()};
+        const chatName=$('chatName');if(chatName)chatName.textContent=name.value.trim();
+        notify('حُفظت بيانات المجموعة.');
+        await window.rimRefreshGroups?.();
+        await renderPanel();
+      },{className:'rim-suite-primary'});
+    }
+
+    addSection(body,'الأعضاء والصلاحيات');
+    const rows=membersResult.data||[];
+    body.append(el('div','rim-group-admin-summary-v102',rows.length+' عضواً · '+rows.filter(x=>x.role==='moderator').length+' مشرفين'));
+    rows.forEach(member=>{
+      const profile=Array.isArray(member.profiles)?member.profiles[0]:member.profiles||{};
+      const row=el('div','rim-group-admin-member-v102');
+      const identity=el('div','rim-group-admin-member-copy-v102');
+      identity.append(el('strong','',profile.display_name||'عضو اطلعلي'));
+      identity.append(el('small','',(member.role==='owner'?'منشئ المجموعة':member.role==='moderator'?'مشرف':'عضو')+' · '+(profile.city||'موريتانيا')));
+      row.append(identity);
+      if(isOwner&&member.user_id!==uid&&member.role!=='owner'){
+        const select=el('select','rim-suite-select rim-group-admin-role-v102');
+        [['member','عضو'],['moderator','مشرف']].forEach(([value,label])=>{
+          const option=el('option','',label);option.value=value;option.selected=member.role===value;select.append(option);
+        });
+        select.addEventListener('change',async()=>{
+          const result=await sb.from('group_members').update({role:select.value})
+            .eq('group_id',groupId).eq('user_id',member.user_id);
+          if(result.error){notify('تعذر تحديث الدور: '+result.error.message);select.value=member.role;return;}
+          notify(select.value==='moderator'?'تم تعيين العضو مشرفاً.':'أُعيد العضو إلى رتبة عضو.');
+          await renderPanel();
+        });
+        row.append(select);
+      }
+      const canRemove=member.user_id!==uid&&member.role!=='owner'&&(isOwner||member.role==='member');
+      if(canRemove){
+        const remove=el('button','rim-suite-small-button danger','إزالة');
+        remove.type='button';
+        remove.addEventListener('click',async()=>{
+          const result=await sb.rpc('rim_remove_group_member_v102',{
+            target_group_id:groupId,target_user_id:member.user_id
+          });
+          if(result.error)throw result.error;
+          notify('أُزيل العضو من المجموعة والمحادثة.');
+          await window.rimReloadChatsV100?.();
+          await window.rimRefreshGroups?.();
+          await renderPanel();
+        });
+        row.append(remove);
+      }
+      body.append(row);
+    });
+    addNotice(body,'لا يمكن إزالة منشئ المجموعة أو تغيير ملكيتها من هذه الصفحة. هذه القيود تحمي المجموعة من فقدان مالكها.');
+  }
+
   async function renderPrivacy(body,token){
     const prefs=await getPreference();
     if(token!==state.renderToken)return;
@@ -1159,6 +1528,10 @@
     chatMenuItemV101(menu,'معلومات المحادثة','ⓘ','info');
     chatMenuItemV101(menu,'البحث في المحادثة','⌕','search');
     chatMenuItemV101(menu,'الوسائط والروابط والملفات','▧','media');
+    if(isGroup()){
+      chatMenuItemV101(menu,'استفتاءات المجموعة','☑','polls');
+      chatMenuItemV101(menu,'فعاليات المجموعة','📅','events');
+    }
     chatMenuItemV101(menu,'الرسائل المثبتة','📌','pinned');
     chatMenuItemV101(menu,'الرسائل المحفوظة','☆','saved');
     chatMenuItemV101(menu,'الخصوصية والإشعارات','🔔','privacy');
