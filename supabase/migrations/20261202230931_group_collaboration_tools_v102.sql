@@ -339,22 +339,22 @@ BEGIN
   IF poll_question IS NULL OR pg_catalog.char_length(pg_catalog.btrim(poll_question)) NOT BETWEEN 3 AND 180 THEN
     RAISE EXCEPTION 'Poll question must contain 3 to 180 characters' USING ERRCODE = '22023';
   END IF;
-  IF poll_options IS NULL OR pg_catalog.array_length(poll_options,1) NOT BETWEEN 2 AND 6 THEN
+  IF poll_options IS NULL OR COALESCE(pg_catalog.array_length(poll_options,1),0) NOT BETWEEN 2 AND 6 THEN
     RAISE EXCEPTION 'A poll must contain between 2 and 6 options' USING ERRCODE = '22023';
   END IF;
   IF EXISTS (
     SELECT 1
     FROM (
-      SELECT pg_catalog.lower(pg_catalog.btrim(option_text)) AS normalized
-      FROM pg_catalog.unnest(poll_options) AS option_text
+      SELECT pg_catalog.lower(pg_catalog.btrim(value)) AS normalized
+      FROM pg_catalog.unnest(poll_options) AS options(value)
       GROUP BY 1 HAVING pg_catalog.count(*) > 1
     ) duplicates
   ) THEN
     RAISE EXCEPTION 'Poll options must be unique' USING ERRCODE = '22023';
   END IF;
   IF EXISTS (
-    SELECT 1 FROM pg_catalog.unnest(poll_options) AS option_text
-    WHERE pg_catalog.char_length(pg_catalog.btrim(option_text)) NOT BETWEEN 1 AND 100
+    SELECT 1 FROM pg_catalog.unnest(poll_options) AS options(value)
+    WHERE pg_catalog.char_length(pg_catalog.btrim(value)) NOT BETWEEN 1 AND 100
   ) THEN
     RAISE EXCEPTION 'Each poll option must contain 1 to 100 characters' USING ERRCODE = '22023';
   END IF;
@@ -362,8 +362,8 @@ BEGIN
   INSERT INTO public.group_polls(id,group_id,created_by,question)
   VALUES (v_poll_id,target_group_id,v_uid,pg_catalog.btrim(poll_question));
   FOR v_option IN
-    SELECT pg_catalog.btrim(option_text)
-    FROM pg_catalog.unnest(poll_options) AS option_text
+    SELECT pg_catalog.btrim(value)
+    FROM pg_catalog.unnest(poll_options) AS options(value)
   LOOP
     INSERT INTO public.group_poll_options(poll_id,label,sort_order)
     VALUES (v_poll_id,v_option,v_order);
@@ -454,3 +454,103 @@ BEGIN
   END IF;
 END;
 $publication$;
+
+
+-- Atomic member removal keeps the social roster and the group chat roster consistent.
+CREATE OR REPLACE FUNCTION public.rim_remove_group_member_v102(
+  target_group_id uuid,
+  target_user_id uuid
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_actor uuid := (SELECT auth.uid());
+  v_target_role text;
+BEGIN
+  IF v_actor IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF target_user_id IS NULL OR target_user_id = v_actor THEN
+    RAISE EXCEPTION 'Choose another group member to remove' USING ERRCODE = '22023';
+  END IF;
+  IF NOT private.is_group_admin(target_group_id) THEN
+    RAISE EXCEPTION 'Only group administrators can remove members' USING ERRCODE = '42501';
+  END IF;
+
+  SELECT gm.role INTO v_target_role
+  FROM public.group_members gm
+  WHERE gm.group_id = target_group_id
+    AND gm.user_id = target_user_id
+  FOR UPDATE;
+
+  IF v_target_role IS NULL THEN
+    RAISE EXCEPTION 'Group member was not found' USING ERRCODE = 'P0002';
+  END IF;
+  IF v_target_role = 'owner' THEN
+    RAISE EXCEPTION 'The group owner cannot be removed' USING ERRCODE = '42501';
+  END IF;
+  IF NOT private.is_group_owner(target_group_id) AND v_target_role <> 'member' THEN
+    RAISE EXCEPTION 'Moderators may remove regular members only' USING ERRCODE = '42501';
+  END IF;
+
+  DELETE FROM public.conversation_members cm
+  USING public.conversations c
+  WHERE c.group_id = target_group_id
+    AND c.is_group = true
+    AND cm.conversation_id = c.id
+    AND cm.user_id = target_user_id;
+
+  DELETE FROM public.group_members gm
+  WHERE gm.group_id = target_group_id
+    AND gm.user_id = target_user_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.rim_remove_group_member_v102(uuid,uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.rim_remove_group_member_v102(uuid,uuid) TO authenticated;
+
+-- Update group metadata and the associated chat title in one transaction.
+CREATE OR REPLACE FUNCTION public.rim_update_group_details_v102(
+  target_group_id uuid,
+  group_name text,
+  group_description text,
+  group_city text
+)
+RETURNS void
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  DECLARE v_uid uuid := (SELECT auth.uid());
+BEGIN
+  IF v_uid IS NULL OR NOT private.is_group_owner(target_group_id) THEN
+    RAISE EXCEPTION 'Only the group owner can edit group details' USING ERRCODE = '42501';
+  END IF;
+  IF group_name IS NULL OR pg_catalog.char_length(pg_catalog.btrim(group_name)) NOT BETWEEN 2 AND 70 THEN
+    RAISE EXCEPTION 'Group name must contain 2 to 70 characters' USING ERRCODE = '22023';
+  END IF;
+  IF group_description IS NOT NULL AND pg_catalog.char_length(group_description) > 500 THEN
+    RAISE EXCEPTION 'Group description cannot exceed 500 characters' USING ERRCODE = '22023';
+  END IF;
+  IF group_city IS NOT NULL AND pg_catalog.char_length(group_city) > 100 THEN
+    RAISE EXCEPTION 'Group city cannot exceed 100 characters' USING ERRCODE = '22023';
+  END IF;
+
+  UPDATE public.groups
+  SET name = pg_catalog.btrim(group_name),
+      description = COALESCE(group_description,''),
+      city = NULLIF(pg_catalog.btrim(COALESCE(group_city,'')),''),
+      edited_at = pg_catalog.now()
+  WHERE id = target_group_id
+    AND created_by = v_uid;
+
+  UPDATE public.conversations
+  SET title = pg_catalog.btrim(group_name)
+  WHERE group_id = target_group_id
+    AND is_group = true;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.rim_update_group_details_v102(uuid,text,text,text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.rim_update_group_details_v102(uuid,text,text,text) TO authenticated;
