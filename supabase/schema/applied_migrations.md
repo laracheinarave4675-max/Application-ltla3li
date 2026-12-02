@@ -2,8 +2,8 @@
 
 Generated from the live `rim-mauritania` project on 2026-12-02. This is a **version/name inventory**, not a copy of the historical migration bodies.
 
-- Applied migration records: **52**
-- SQL migration files currently tracked under `supabase/migrations/`: **3**
+- Applied migration records: **53**
+- SQL migration files currently tracked under `supabase/migrations/`: **4**
 - The executable current-state schema reference is `production_snapshot.sql`.
 - Do not infer that historical migrations can be replayed from this inventory alone.
 
@@ -61,3 +61,4 @@ Generated from the live `rim-mauritania` project on 2026-12-02. This is a **vers
 | `20261202164851` | `fix_group_media_storage_read_policy` |
 | `20261202164936` | `qualify_group_media_object_path_in_storage_policy` |
 | `20261202170730` | `account_recovery_codes_constraints` |
+| `20261202204528` | `harden_call_log_search_path` |
