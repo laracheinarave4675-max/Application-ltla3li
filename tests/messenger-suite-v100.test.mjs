@@ -80,6 +80,10 @@ test('conversation preferences persist pin, archive, favorite, mute and theme se
   }
   const muteMigration = read('supabase/migrations/20261202213718_messenger_suite_v100_respect_conversation_mute.sql');
   assert.ok(muteMigration.includes('cp.muted_until > pg_catalog.now()'));
+  const compatibility = read('supabase/migrations/20261202215542_messenger_suite_v100_legacy_delete_compatibility.sql');
+  assert.ok(compatibility.includes('created_at >= now() - interval \'48 hours\''));
+  assert.ok(compatibility.includes('private.is_conversation_member(conversation_id)'));
+  assert.ok(compatibility.includes('GRANT DELETE ON TABLE public.messages TO authenticated'));
 });
 
 test('application exposes current chat navigation and message reveal without changing live message state', () => {
