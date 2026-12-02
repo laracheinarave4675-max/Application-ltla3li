@@ -1,0 +1,59 @@
+/* Otla3li Messenger v88 — native-feeling expression picker */
+.rim-emoji-picker-v88{
+ position:fixed!important;z-index:2147483608!important;inset-inline:9px!important;
+ inset-block-end:calc(78px + env(safe-area-inset-bottom))!important;
+ width:min(440px,calc(100vw - 18px))!important;max-height:min(64dvh,590px)!important;
+ display:flex!important;flex-direction:column!important;gap:9px!important;
+ margin-inline-start:auto!important;padding:13px!important;overflow:hidden!important;
+ border:1px solid #d5e7d9!important;border-radius:22px!important;
+ background:#fff!important;color:#173b2a!important;
+ box-shadow:0 18px 60px rgba(3,35,18,.3)!important;
+}
+.rim-emoji-picker-v88[hidden]{display:none!important}
+.rim-emoji-head-v88{display:flex;align-items:center;justify-content:space-between;min-height:32px}
+.rim-emoji-head-v88 b{font-size:14px;font-weight:850}
+.rim-emoji-close-v88{display:grid;place-items:center;width:34px;height:34px;border:0;border-radius:50%;background:#eff6f0;color:#204d36;font-size:23px}
+.rim-emoji-tabs-v88{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;padding:4px;border-radius:13px;background:#f1f6f2}
+.rim-emoji-tab-v88{min-height:37px;border:0;border-radius:10px;background:transparent;color:#526e5d;font-size:12px;font-weight:800}
+.rim-emoji-tab-v88.active{background:#087653;color:#fff;box-shadow:0 3px 10px rgba(8,118,83,.17)}
+.rim-emoji-search-v88{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 12px;border:1px solid #deebe1;border-radius:13px;background:#f7faf8}
+.rim-emoji-search-v88 span{font-size:23px;line-height:1;color:#628171}
+.rim-emoji-search-v88 input{width:100%;min-width:0;border:0!important;outline:0!important;background:transparent!important;color:#183b2a!important;font-size:13px!important}
+.rim-emoji-categories-v88{display:flex;gap:4px;overflow-x:auto;flex:none;padding:0 1px 4px;scrollbar-width:thin}
+.rim-emoji-category-v88{display:grid;place-items:center;flex:0 0 38px;width:38px;height:35px;border:0;border-radius:10px;background:transparent;color:#315f43;font-size:20px}
+.rim-emoji-category-v88.active{background:#e2f2e7;box-shadow:inset 0 -2px #087653}
+.rim-emoji-grid-v88{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;overflow-y:auto;overscroll-behavior:contain;min-height:98px;padding:1px;scrollbar-width:thin}
+.rim-emoji-cell-v88{position:relative;display:grid;place-items:center;min-width:0;min-height:44px}
+.rim-emoji-choice-v88{display:grid;place-items:center;width:100%;height:43px;border:0;border-radius:10px;background:transparent;font-size:26px;line-height:1}
+.rim-emoji-choice-v88:active{background:#e8f4eb;transform:scale(.94)}
+.rim-emoji-star-v88{position:absolute;top:0;inset-inline-end:0;width:15px;height:15px;padding:0;border:0;border-radius:50%;background:#fff;color:#9aac9f;font-size:10px;line-height:15px;opacity:0}
+.rim-emoji-cell-v88:focus-within .rim-emoji-star-v88,.rim-emoji-cell-v88:hover .rim-emoji-star-v88,.rim-emoji-star-v88.active{opacity:1;color:#d19a28}
+.rim-emoji-tones-v88{display:flex;align-items:center;gap:7px;flex:none;border-top:1px solid #eaf0eb;padding-top:8px}
+.rim-emoji-tones-v88>span{font-size:10px;color:#637a6d;margin-inline-end:auto}
+.rim-emoji-tone-v88{width:28px;height:28px;border:1px solid #e4ebe5;border-radius:50%;background:#f7faf8;color:#526e5d;font-size:14px}
+.rim-emoji-tone-v88.active{border:2px solid #087653;background:#e3f4e8}
+.rim-emoji-sticker-v88{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:72px;padding:5px;border:1px solid #e5eee7;border-radius:14px;background:#f8fbf9;color:#274c37}
+.rim-emoji-sticker-v88 span{font-size:32px;line-height:1.1}
+.rim-emoji-sticker-v88 small{font-size:10px;color:#657b6d}
+.rim-emoji-empty-v88{grid-column:1/-1;padding:22px;text-align:center;color:#75877c;font-size:12px}
+.rim-emoji-gif-v88{display:flex;align-items:center;gap:12px;min-height:120px;padding:14px;border:1px dashed #b9d4c1;border-radius:17px;background:#f7fbf8}
+.rim-emoji-gif-art-v88{display:grid;place-items:center;flex:none;width:68px;height:68px;border-radius:16px;background:linear-gradient(135deg,#0a7a58,#5db58a);color:#fff;font-size:17px;font-weight:900}
+.rim-emoji-gif-copy-v88{display:grid;gap:6px;min-width:0;flex:1}
+.rim-emoji-gif-copy-v88 b{font-size:13px}
+.rim-emoji-gif-copy-v88 small{font-size:11px;line-height:1.6;color:#6a7f72}
+.rim-emoji-gif-choose-v88{min-height:38px;padding:8px 12px;border:0;border-radius:12px;background:#087653;color:white;font-size:12px;font-weight:750;white-space:nowrap}
+@media(max-width:600px){
+ .rim-emoji-picker-v88{inset-inline:7px!important;inset-block-end:calc(72px + env(safe-area-inset-bottom))!important;width:calc(100vw - 14px)!important;max-height:min(62dvh,560px)!important;padding:11px!important}
+ .rim-emoji-grid-v88{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+ .rim-emoji-choice-v88{height:41px!important;font-size:25px!important}
+}
+html[data-theme="dark"] .rim-emoji-picker-v88{background:#14241b!important;color:#ecfff1!important;border-color:#355b43!important}
+html[data-theme="dark"] .rim-emoji-close-v88,html[data-theme="dark"] .rim-emoji-tabs-v88{background:#203a2b!important;color:#d8f4e0!important}
+html[data-theme="dark"] .rim-emoji-search-v88{background:#1b3024!important;border-color:#3b5d47!important}
+html[data-theme="dark"] .rim-emoji-search-v88 input{color:#ecfff1!important}
+html[data-theme="dark"] .rim-emoji-category-v88{color:#c5e8d0!important}
+html[data-theme="dark"] .rim-emoji-category-v88.active{background:#264a35!important}
+html[data-theme="dark"] .rim-emoji-sticker-v88{background:#1d3527!important;color:#ecfff1!important;border-color:#355b43!important}
+html[data-theme="dark"] .rim-emoji-sticker-v88 small{color:#abc9b5!important}
+html[data-theme="dark"] .rim-emoji-gif-v88{background:#1d3527!important;border-color:#355b43!important}
+html[data-theme="dark"] .rim-emoji-gif-copy-v88 small{color:#b9d2c1!important}
