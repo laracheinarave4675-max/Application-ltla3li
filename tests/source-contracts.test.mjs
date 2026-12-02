@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (path) => readFileSync(resolve(root, path), 'utf8');
+
+test('PWA manifest references real icon assets, including maskable SVG', () => {
+  const manifest = JSON.parse(read('manifest.webmanifest'));
+  for (const icon of manifest.icons) {
+    const path = icon.src.replace(/^\//, '');
+    assert.ok(existsSync(resolve(root, path)), 'Missing PWA icon: ' + icon.src);
+  }
+  assert.ok(manifest.icons.some((icon) => icon.purpose === 'maskable' && icon.src === '/otlaaly-maskable-icon.svg'));
+});
+
+test('private group covers use signed URLs, not public URLs', () => {
+  const html = read('index.html');
+  assert.ok(html.includes("createSignedUrls(coverPaths,3600)"));
+  assert.ok(html.includes('img.src=g.cover_url||'));
+  assert.ok(!html.includes("avatarUrl(g.cover_path,'rim-group-media')"));
+});
+
+test('group media policy qualifies the storage object path', () => {
+  const migration = read('supabase/migrations/20261202164936_qualify_group_media_object_path_in_storage_policy.sql');
+  assert.ok(migration.includes('storage.foldername(objects.name)'));
+  assert.ok(!migration.includes('storage.foldername(g.name)'));
+  assert.ok(migration.includes('g.created_by = (SELECT auth.uid())'));
+  assert.ok(migration.includes('gm.user_id = (SELECT auth.uid())'));
+});
+
+test('recovery UI calls the existing one-time recovery function for all actions', () => {
+  const recovery = read('otlaaly-recovery-v84.js');
+  for (const action of ['status', 'generate', 'reset']) {
+    assert.ok(recovery.includes("action: '" + action + "'"), 'Missing recovery action: ' + action);
+  }
+  assert.ok(recovery.includes('data.codes.length !== 8'));
+  assert.ok(recovery.includes('navigator.clipboard.writeText'));
+});
+
+test('legal copy does not claim password recovery is unavailable', () => {
+  const privacy = read('privacy.html');
+  const app = read('index.html');
+  assert.ok(!privacy.includes('استعادة الحساب عند نسيان كلمة المرور غير متاحة حالياً'));
+  assert.ok(!app.includes('فاستعادة الحساب غير متاحة حالياً'));
+  assert.ok(privacy.includes('رمز استرداد أحادي الاستخدام'));
+  assert.ok(privacy.includes('لا نتحقق حالياً من ملكية رقم الهاتف برسالة SMS'));
+});
+
+test('service worker cache and HTML app version are aligned', () => {
+  const sw = read('sw.js');
+  const html = read('index.html');
+  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v84'"));
+  assert.ok(sw.includes("'/otlaaly-maskable-icon.svg'"));
+  assert.ok(html.includes('name="app-version" content="84"'));
+});
