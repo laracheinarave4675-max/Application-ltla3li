@@ -3166,7 +3166,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callCameraSwitching=true;
     const button=$('rimCallFlipV88');if(button)button.disabled=true;
     const settings=oldTrack.getSettings?.()||{};
-    const allDevices=await navigator.mediaDevices.enumerateDevices().catch(()=>[]);
+    const allDevices=await (navigator.mediaDevices.enumerateDevices?.()||Promise.resolve([])).catch(()=>[]);
     const cameras=allDevices.filter(device=>device.kind==='videoinput');
     const currentDevice=cameras.find(device=>device.deviceId===settings.deviceId);
     const currentLabel=currentDevice?.label||'';
