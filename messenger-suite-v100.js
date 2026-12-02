@@ -570,8 +570,13 @@
         if(message.conversation_id!==conversationId()){
           const destination=document.querySelector('#chatList .rim-chat-row[data-conversation-id="'+message.conversation_id+'"]');
           const peer=destination?.dataset.peerId||null;
+          const isDestinationGroup=destination?.dataset.group==='1';
+          const groupId=destination?.dataset.groupId||null;
           const label=destination?.querySelector('.rim-chat-row-info b')?.textContent||'محادثة';
-          await window.rimOpenConversation?.(message.conversation_id,label,{peerId:peer});
+          await window.rimOpenConversation?.(message.conversation_id,label,{
+            peerId:isDestinationGroup?null:peer,
+            groupId:isDestinationGroup?groupId:null
+          });
         }
         const revealed=await window.rimRevealMessageV100?.(message.id);
         closePanel();
@@ -904,6 +909,8 @@
         .eq('conversation_id',conv).eq('user_id',uid).maybeSingle();
       if(result.error)return;
       applyTheme(result.data?.theme_key||'default');
+      const details=$('chatDetails');
+      if(details)details.textContent=isGroup()?'الأعضاء':'المعلومات';
     };
     if(chatName){
       const observer=new MutationObserver(()=>{
