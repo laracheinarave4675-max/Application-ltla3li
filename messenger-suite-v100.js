@@ -374,7 +374,7 @@
       notify(savedState.saved?'أزيلت الرسالة من المحفوظات.':'حُفظت الرسالة.');
       await renderPanel();
     });
-    addAction(body,savedState.pinned?'إلغاء تثبيت الرسالة':'تثبيت الرسالة','تظهر في أعلى المحادثة لمدة تختارها','📌',()=>navigate('pinned',{message}));
+    addAction(body,savedState.pinned?'إدارة تثبيت الرسالة':'تثبيت الرسالة','تظهر في أعلى المحادثة لمدة تختارها','📌',()=>navigate('pinned',{message}));
     addAction(body,'إعادة توجيه','إرسال نسخة إلى محادثة أخرى','➦',()=>navigate('forward',{message}));
     if(message.sender_id===currentUser()?.id){
       const age=Date.now()-new Date(message.created_at).getTime();
@@ -489,26 +489,36 @@
       .order('pinned_at',{ascending:false}).limit(100);
     if(pins.error)throw pins.error;
     const active=(pins.data||[]).filter(pin=>!pin.expires_at||new Date(pin.expires_at).getTime()>Date.now());
-    if(state.message&&!active.some(pin=>pin.message_id===state.message.id)){
-      addSection(body,'تثبيت هذه الرسالة');
-      const duration=el('select','rim-suite-select');
-      [['86400000','24 ساعة'],['604800000','7 أيام'],['2592000000','30 يوماً'],['0','دون انتهاء']].forEach(([value,label])=>{
-        const option=el('option','',label);option.value=value;duration.append(option);
-      });
-      addField(body,'مدة التثبيت',duration);
-      addButton(body,'تثبيت الرسالة',async()=>{
-        const millis=Number(duration.value);
-        const expires=millis?new Date(Date.now()+millis).toISOString():null;
-        const result=await sb.from('message_pins').insert({
-          message_id:state.message.id,pinned_by:currentUser().id,expires_at:expires
+    if(state.message){
+      const currentPin=active.find(pin=>pin.message_id===state.message.id);
+      addSection(body,currentPin?'إدارة تثبيت الرسالة':'تثبيت هذه الرسالة');
+      if(currentPin){
+        addButton(body,'إلغاء تثبيت الرسالة',async()=>{
+          const removed=await sb.from('message_pins').delete().eq('message_id',state.message.id);
+          if(removed.error)throw removed.error;
+          notify('أزيل تثبيت الرسالة.');
+          await renderPanel();await renderPinnedBanner();
+        },{className:'danger'});
+      }else{
+        const duration=el('select','rim-suite-select');
+        [['86400000','24 ساعة'],['604800000','7 أيام'],['2592000000','30 يوماً'],['0','دون انتهاء']].forEach(([value,label])=>{
+          const option=el('option','',label);option.value=value;duration.append(option);
         });
-        if(result.error){
-          if(result.error.code==='23514')throw new Error('وصلت هذه المحادثة إلى الحد الأقصى وهو أربع رسائل مثبتة.');
-          throw result.error;
-        }
-        notify('ثُبّتت الرسالة في المحادثة.');
-        await renderPanel();await renderPinnedBanner();
-      });
+        addField(body,'مدة التثبيت',duration);
+        addButton(body,'تثبيت الرسالة',async()=>{
+          const millis=Number(duration.value);
+          const expires=millis?new Date(Date.now()+millis).toISOString():null;
+          const result=await sb.from('message_pins').insert({
+            message_id:state.message.id,pinned_by:currentUser().id,expires_at:expires
+          });
+          if(result.error){
+            if(result.error.code==='23514')throw new Error('وصلت هذه المحادثة إلى الحد الأقصى وهو أربع رسائل مثبتة.');
+            throw result.error;
+          }
+          notify('ثُبّتت الرسالة في المحادثة.');
+          await renderPanel();await renderPinnedBanner();
+        });
+      }
     }
     const ids=active.map(pin=>pin.message_id);
     if(!ids.length){addNotice(body,'لا توجد رسائل مثبتة حالياً.');return;}
@@ -752,13 +762,18 @@
   }
   async function renderBlocked(body,token){
     const result=await sb.from('user_blocks')
-      .select('blocked_id,created_at,profiles:blocked_id(display_name,city,avatar_path)')
+      .select('blocked_id,created_at')
       .eq('blocker_id',currentUser().id).order('created_at',{ascending:false}).limit(100);
     if(token!==state.renderToken)return;
     if(result.error)throw result.error;
     if(!result.data?.length){addNotice(body,'لا توجد حسابات حظرتها.');return;}
+    const ids=result.data.map(row=>row.blocked_id);
+    const profiles=await sb.from('profiles').select('id,display_name,city,avatar_path').in('id',ids);
+    if(token!==state.renderToken)return;
+    if(profiles.error)throw profiles.error;
+    const profileMap=new Map((profiles.data||[]).map(profile=>[profile.id,profile]));
     result.data.forEach(row=>{
-      const profile=Array.isArray(row.profiles)?row.profiles[0]:row.profiles||{};
+      const profile=profileMap.get(row.blocked_id)||{};
       const item=el('div','rim-suite-member-row');
       item.append(el('span','rim-suite-member-avatar',profile.display_name?.slice(0,1)||'👤'));
       const copy=el('div','rim-suite-member-copy');
@@ -804,9 +819,16 @@
   async function renderClear(body,token){
     addNotice(body,'سيتم إخفاء الرسائل من قائمتك أنت فقط. سيظل الآخرون يرون نسخهم، ولن يُحذف حساب أي مشارك.','warning');
     addButton(body,'إخفاء رسائل المحادثة من حسابي',async()=>{
-      const result=await sb.from('messages').select('id').eq('conversation_id',conversationId()).order('created_at',{ascending:false}).limit(1000);
-      if(result.error)throw result.error;
-      const ids=(result.data||[]).map(x=>x.id);
+      const ids=[];
+      for(let offset=0;offset<50000;offset+=1000){
+        const batch=await sb.from('messages').select('id')
+          .eq('conversation_id',conversationId()).order('created_at',{ascending:false})
+          .range(offset,offset+999);
+        if(batch.error)throw batch.error;
+        ids.push(...(batch.data||[]).map(x=>x.id));
+        if((batch.data||[]).length<1000)break;
+        if(offset>=49000)throw new Error('المحادثة كبيرة جداً لإخفائها دفعة واحدة. استخدم أرشفة المحادثة بدلاً من ذلك.');
+      }
       if(!ids.length){notify('لا توجد رسائل لإخفائها.');closePanel();return;}
       const records=ids.map(message_id=>({message_id,user_id:currentUser().id}));
       for(let i=0;i<records.length;i+=100){
