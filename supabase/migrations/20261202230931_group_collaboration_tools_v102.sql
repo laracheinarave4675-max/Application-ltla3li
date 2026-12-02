@@ -317,7 +317,8 @@ CREATE POLICY group_poll_votes_update_own_open_v102
 CREATE OR REPLACE FUNCTION public.rim_create_group_poll_v102(
   target_group_id uuid,
   poll_question text,
-  poll_options text[]
+  poll_options text[],
+  poll_closes_at timestamptz DEFAULT NULL
 )
 RETURNS uuid
 LANGUAGE plpgsql
@@ -342,6 +343,9 @@ BEGIN
   IF poll_options IS NULL OR COALESCE(pg_catalog.array_length(poll_options,1),0) NOT BETWEEN 2 AND 6 THEN
     RAISE EXCEPTION 'A poll must contain between 2 and 6 options' USING ERRCODE = '22023';
   END IF;
+  IF poll_closes_at IS NOT NULL AND poll_closes_at <= pg_catalog.now() THEN
+    RAISE EXCEPTION 'Poll close time must be in the future' USING ERRCODE = '22023';
+  END IF;
   IF EXISTS (
     SELECT 1
     FROM (
@@ -359,8 +363,8 @@ BEGIN
     RAISE EXCEPTION 'Each poll option must contain 1 to 100 characters' USING ERRCODE = '22023';
   END IF;
 
-  INSERT INTO public.group_polls(id,group_id,created_by,question)
-  VALUES (v_poll_id,target_group_id,v_uid,pg_catalog.btrim(poll_question));
+  INSERT INTO public.group_polls(id,group_id,created_by,question,closes_at)
+  VALUES (v_poll_id,target_group_id,v_uid,pg_catalog.btrim(poll_question),poll_closes_at);
   FOR v_option IN
     SELECT pg_catalog.btrim(value)
     FROM pg_catalog.unnest(poll_options) AS options(value)
@@ -372,8 +376,83 @@ BEGIN
   RETURN v_poll_id;
 END;
 $function$;
-REVOKE ALL ON FUNCTION public.rim_create_group_poll_v102(uuid,text,text[]) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.rim_create_group_poll_v102(uuid,text,text[]) TO authenticated;
+REVOKE ALL ON FUNCTION public.rim_create_group_poll_v102(uuid,text,text[],timestamptz) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.rim_create_group_poll_v102(uuid,text,text[],timestamptz) TO authenticated;
+
+-- Only each member's own vote row is visible; group totals are returned without voter identities.
+DROP POLICY IF EXISTS group_poll_votes_read_members_v102 ON public.group_poll_votes;
+CREATE POLICY group_poll_votes_read_own_v102
+  ON public.group_poll_votes FOR SELECT TO authenticated
+  USING (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.group_polls p
+      WHERE p.id = group_poll_votes.poll_id
+        AND private.is_group_member(p.group_id)
+    )
+  );
+
+CREATE OR REPLACE FUNCTION public.rim_group_poll_results_v102(target_group_id uuid)
+RETURNS TABLE(poll_id uuid,option_id uuid,vote_count bigint)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF (SELECT auth.uid()) IS NULL OR NOT private.is_group_member(target_group_id) THEN
+    RAISE EXCEPTION 'Only group members can view poll results' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+    SELECT v.poll_id,v.option_id,pg_catalog.count(*) AS vote_count
+    FROM public.group_poll_votes v
+    JOIN public.group_polls p ON p.id = v.poll_id
+    WHERE p.group_id = target_group_id
+    GROUP BY v.poll_id,v.option_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.rim_group_poll_results_v102(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.rim_group_poll_results_v102(uuid) TO authenticated;
+
+CREATE OR REPLACE FUNCTION private.guard_group_poll_update_v102()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.group_id IS DISTINCT FROM OLD.group_id
+     OR NEW.created_by IS DISTINCT FROM OLD.created_by
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at
+     OR NEW.closes_at IS DISTINCT FROM OLD.closes_at THEN
+    RAISE EXCEPTION 'Poll identity and voting deadline are immutable'
+      USING ERRCODE = '42501';
+  END IF;
+  IF OLD.is_closed AND NOT NEW.is_closed THEN
+    RAISE EXCEPTION 'A closed poll cannot be reopened'
+      USING ERRCODE = '42501';
+  END IF;
+  IF NEW.question IS DISTINCT FROM OLD.question THEN
+    IF OLD.created_by IS DISTINCT FROM (SELECT auth.uid())
+       OR OLD.created_at < pg_catalog.now() - interval '15 minutes'
+       OR OLD.is_closed THEN
+      RAISE EXCEPTION 'Only the poll author may edit an open poll within 15 minutes'
+        USING ERRCODE = '42501';
+    END IF;
+    IF pg_catalog.char_length(NEW.question) NOT BETWEEN 3 AND 180 THEN
+      RAISE EXCEPTION 'Poll question length is invalid'
+        USING ERRCODE = '22023';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+DROP TRIGGER IF EXISTS group_polls_guard_update_v102 ON public.group_polls;
+CREATE TRIGGER group_polls_guard_update_v102
+  BEFORE UPDATE ON public.group_polls
+  FOR EACH ROW EXECUTE FUNCTION private.guard_group_poll_update_v102();
+REVOKE ALL ON FUNCTION private.guard_group_poll_update_v102() FROM PUBLIC, anon, authenticated, service_role;
 
 CREATE TABLE IF NOT EXISTS public.group_events (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -450,6 +529,9 @@ BEGIN
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'group_events') THEN
       ALTER PUBLICATION supabase_realtime ADD TABLE public.group_events;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'group_event_responses') THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.group_event_responses;
     END IF;
   END IF;
 END;
@@ -554,3 +636,82 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.rim_update_group_details_v102(uuid,text,text,text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.rim_update_group_details_v102(uuid,text,text,text) TO authenticated;
+
+
+CREATE TABLE IF NOT EXISTS public.group_event_responses (
+  event_id uuid NOT NULL REFERENCES public.group_events(id) ON DELETE CASCADE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  response text NOT NULL CHECK (response IN ('going','maybe','not_going')),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (event_id,user_id)
+);
+CREATE INDEX IF NOT EXISTS group_event_responses_event_idx
+  ON public.group_event_responses(event_id,response);
+ALTER TABLE public.group_event_responses ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.group_event_responses FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.group_event_responses TO authenticated;
+GRANT ALL ON TABLE public.group_event_responses TO service_role;
+
+CREATE POLICY group_event_responses_read_own_v102
+  ON public.group_event_responses FOR SELECT TO authenticated
+  USING (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.group_events e
+      WHERE e.id = group_event_responses.event_id
+        AND private.is_group_member(e.group_id)
+    )
+  );
+CREATE POLICY group_event_responses_insert_own_v102
+  ON public.group_event_responses FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.group_events e
+      WHERE e.id = group_event_responses.event_id
+        AND private.is_group_member(e.group_id)
+        AND e.status = 'scheduled'
+    )
+  );
+CREATE POLICY group_event_responses_update_own_v102
+  ON public.group_event_responses FOR UPDATE TO authenticated
+  USING (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.group_events e
+      WHERE e.id = group_event_responses.event_id
+        AND private.is_group_member(e.group_id)
+        AND e.status = 'scheduled'
+    )
+  )
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.group_events e
+      WHERE e.id = group_event_responses.event_id
+        AND private.is_group_member(e.group_id)
+        AND e.status = 'scheduled'
+    )
+  );
+
+CREATE OR REPLACE FUNCTION public.rim_group_event_response_counts_v102(target_group_id uuid)
+RETURNS TABLE(event_id uuid,response text,response_count bigint)
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF (SELECT auth.uid()) IS NULL OR NOT private.is_group_member(target_group_id) THEN
+    RAISE EXCEPTION 'Only group members can view event responses' USING ERRCODE = '42501';
+  END IF;
+  RETURN QUERY
+    SELECT r.event_id,r.response,pg_catalog.count(*) AS response_count
+    FROM public.group_event_responses r
+    JOIN public.group_events e ON e.id = r.event_id
+    WHERE e.group_id = target_group_id
+    GROUP BY r.event_id,r.response;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.rim_group_event_response_counts_v102(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.rim_group_event_response_counts_v102(uuid) TO authenticated;
