@@ -50,10 +50,10 @@ test('chat options hide group-only and individual-only actions correctly',()=>{
  assert.ok(fn.includes("button.style.setProperty('display','none','important')"));
  assert.ok(fn.includes('actions.dataset.conversationType'));
 });
-test('app assets and service worker are versioned at v90',()=>{
+test('app assets and service worker are versioned at v102',()=>{
  const html=readApplicationSource(root),sw=read('sw.js');
- assert.ok(html.includes('name="app-version" content="101"'));
- assert.ok(sw.includes("otlaaly-shell-v101"));
+ assert.ok(html.includes('name="app-version" content="102"'));
+ assert.ok(sw.includes("otlaaly-shell-v102"));
 });
 
 test('rejection sends its signal without waiting for the server, then cleans up the channel',()=>{
