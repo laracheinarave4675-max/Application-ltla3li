@@ -9,7 +9,7 @@ import { readApplicationSource } from './helpers/read-application-source.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
 
-test('messenger tools are rendered in an in-page side panel, not a modal dialog', () => {
+test('conversation details use an in-page side panel while message and chat menus stay contextual', () => {
   const html = read('index.html');
   const suite = read('messenger-suite-v100.js');
   const css = read('messenger-suite-v100.css');
@@ -17,8 +17,12 @@ test('messenger tools are rendered in an in-page side panel, not a modal dialog'
   assert.ok(html.includes('id="rimPinnedBannerV100"'));
   assert.ok(html.includes('/messenger-suite-v100.js'));
   assert.ok(html.includes('/messenger-suite-v100.css'));
-  assert.ok(suite.includes("window.rimOpenMoreActionsV86=()=>openPanel('home')"));
-  assert.ok(suite.includes('window.rimOpenMessageMenuV86=(id)=>'));
+  assert.ok(suite.includes('window.rimOpenMoreActionsV86=()=>openChatMenuV101()'));
+  assert.ok(suite.includes('window.rimOpenMessageMenuV86=(id,x,y)=>openMessagePopoverV101(id,x,y)'));
+  assert.ok(suite.includes("menu.id='rimMessageMenu'"));
+  assert.ok(suite.includes("menu.id='rimChatActionsMenuV101'"));
+  assert.ok(css.includes('#rimChatActionsMenuV101'));
+  assert.ok(css.includes('#rimMessageMenu .rim-message-menu-extra-reactions'));
   assert.doesNotMatch(suite, /\bshowModal\s*\(|\bprompt\s*\(|\bconfirm\s*\(/);
   assert.doesNotMatch(css, /::backdrop|dialog\s*\{/i);
   assert.ok(css.includes('.rim-messenger-panel[hidden]'));
@@ -32,7 +36,7 @@ test('long press message action set includes reply, quick reactions, copy, forwa
   const suite = read('messenger-suite-v100.js');
   const source = readApplicationSource(root);
   for (const marker of [
-    "window.rimOpenMessageMenuV86=(id)=>",
+    "window.rimOpenMessageMenuV86=(id,x,y)=>openMessagePopoverV101(id,x,y)",
     "window.rimSetReplyV85?.(message)",
     "message_reactions').upsert",
     "saved_messages').insert",
