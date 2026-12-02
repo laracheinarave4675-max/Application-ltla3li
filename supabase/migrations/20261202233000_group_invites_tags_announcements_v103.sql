@@ -171,6 +171,47 @@ CREATE POLICY group_join_requests_cancel_own_v103
     AND status = 'pending'
   );
 
+CREATE OR REPLACE FUNCTION public.rim_request_group_join_v103(target_group_id uuid)
+RETURNS text
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_uid uuid := (SELECT auth.uid());
+  v_inserted integer;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF private.is_group_member(target_group_id) THEN
+    RETURN 'member';
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM public.groups g
+    WHERE g.id=target_group_id
+      AND g.visibility='public'
+      AND g.join_approval_required=true
+  ) THEN
+    RAISE EXCEPTION 'This group does not accept public join requests' USING ERRCODE = '42501';
+  END IF;
+
+  INSERT INTO public.group_join_requests(group_id,user_id,status,invite_id)
+  VALUES (target_group_id,v_uid,'pending',NULL)
+  ON CONFLICT (group_id,user_id) DO UPDATE
+    SET status='pending',
+        invite_id=NULL,
+        requested_at=pg_catalog.now(),
+        reviewed_at=NULL,
+        reviewed_by=NULL
+    WHERE public.group_join_requests.status IN ('rejected','cancelled');
+  GET DIAGNOSTICS v_inserted = ROW_COUNT;
+  RETURN 'pending';
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.rim_request_group_join_v103(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.rim_request_group_join_v103(uuid) TO authenticated;
+
 -- Preview returns only non-sensitive group information for a valid, non-expired invite.
 CREATE OR REPLACE FUNCTION public.rim_preview_group_invite_v103(invite_token text)
 RETURNS TABLE(
