@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { Script } from 'node:vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -55,4 +56,9 @@ test('service worker cache and HTML app version are aligned', () => {
   assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v84'"));
   assert.ok(sw.includes("'/otlaaly-maskable-icon.svg'"));
   assert.ok(html.includes('name="app-version" content="84"'));
+});
+
+test('recovery UI JavaScript parses without syntax errors', () => {
+  const recovery = read('otlaaly-recovery-v84.js');
+  assert.doesNotThrow(() => new Script(recovery, { filename: 'otlaaly-recovery-v84.js' }));
 });
