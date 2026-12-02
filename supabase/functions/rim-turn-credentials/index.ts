@@ -1,6 +1,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
+const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SUPABASE_KEY = (() => {
   const legacy = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   if (legacy) return legacy;
@@ -74,6 +75,13 @@ function toBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
+async function sha256Hex(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 async function createTurnCredential(userId: string, secret: string, expiresAt: number) {
   const username = `${expiresAt}:${userId}`;
   const key = await crypto.subtle.importKey(
@@ -96,7 +104,7 @@ Deno.serve(async (req: Request) => {
   if (!originAllowed(origin)) return new Response("Forbidden", { status: 403 });
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(origin) });
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, origin);
-  if (!SUPABASE_URL || !SUPABASE_KEY) {
+  if (!SUPABASE_URL || !SUPABASE_KEY || !SERVICE_ROLE_KEY) {
     return json({ error: "Authentication service is not configured." }, 503, origin);
   }
 
@@ -110,6 +118,20 @@ Deno.serve(async (req: Request) => {
   });
   const { data, error } = await supabase.auth.getUser(accessToken);
   if (error || !data.user) return json({ error: "Your session is no longer valid." }, 401, origin);
+
+  // Keep the TURN credential endpoint cheap and bounded per authenticated account.
+  const admin = createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { data: allowed, error: limitError } = await admin.rpc("consume_auth_rate_limit", {
+    p_key_hash: await sha256Hex("turn-credentials:" + data.user.id),
+    p_max_attempts: 12,
+    p_window_seconds: 60,
+  });
+  if (limitError || typeof allowed !== "boolean") {
+    return json({ error: "The call service is temporarily unavailable." }, 503, origin);
+  }
+  if (!allowed) return json({ error: "Too many call setup attempts. Try again shortly." }, 429, origin);
 
   const rawUrls = Deno.env.get("TURN_SERVER_URLS") ?? "";
   const sharedSecret = Deno.env.get("TURN_SHARED_SECRET") ?? "";
