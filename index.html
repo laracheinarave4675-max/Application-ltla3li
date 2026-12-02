@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="73"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="74"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -1638,6 +1638,13 @@ async function loadChats(){
  if(members.error){host.textContent='تعذر تحميل أطراف المحادثات: '+members.error.message;return}
  if(messages.error){host.textContent='تعذر تحميل آخر الرسائل: '+messages.error.message;return}
  const peers=new Map();(members.data||[]).forEach(m=>{const p=Array.isArray(m.profiles)?m.profiles[0]:m.profiles||{};if(!peers.has(m.conversation_id))peers.set(m.conversation_id,[]);peers.get(m.conversation_id).push({...m,profile:p})});
+ const directConversationMap=new Map();
+ convs.forEach(conversation=>{
+  if(conversation.is_group)return;
+  const peer=(peers.get(conversation.id)||[])[0];
+  if(peer?.user_id)directConversationMap.set(peer.user_id,{id:conversation.id,title:peer.profile?.display_name||'محادثة',avatarPath:peer.profile?.avatar_path||null});
+ });
+ window.rimDirectConversationByPeer=directConversationMap;
  const last=new Map();(messages.data||[]).forEach(m=>{if(!last.has(m.conversation_id))last.set(m.conversation_id,m)});
  host.innerHTML='';
  convs.forEach(c=>{
@@ -1648,7 +1655,7 @@ async function loadChats(){
   const info=document.createElement('div');info.className='rim-chat-row-info';if(!c.is_group&&arr[0]?.user_id){info.dataset.rimProfileId=arr[0].user_id;info.tabIndex=0;info.setAttribute('role','button')}const name=document.createElement('b');name.textContent=title;
   const small=document.createElement('small');small.textContent=m?((m.attachment_path?'📷 ':'')+(m.body||'صورة')+' · '+displayTime(m.created_at)):(c.is_group?'مجموعة اطلعلي':(peer.city||'محادثة جديدة'));info.append(name,small);
   const meta=document.createElement('span');meta.className='rim-chat-row-meta';meta.textContent=c.is_group?'مجموعة':'رسالة';if(unread){const badge=document.createElement('span');badge.className='rim-unread-count';badge.textContent=unread>99?'99+':String(unread);meta.append(badge)}
-  row.append(av,info,meta);row.addEventListener('click',()=>openConversation(c.id,title,{groupId:c.group_id,avatarPath:peer.avatar_path}));host.append(row);
+  row.append(av,info,meta);row.addEventListener('click',()=>void openConversation(c.id,title,{groupId:c.group_id,avatarPath:peer.avatar_path,peerId:c.is_group?null:(arr[0]?.user_id||null)}));host.append(row);
  });
  applyChatFilters();
 }
@@ -1692,15 +1699,23 @@ async function loadMessages(){
 let rimConversationOpenSeq=0;
 let rimActiveChatRefreshTimer=null;
 async function openConversation(id,title,options={}){
- const openSeq=++rimConversationOpenSeq;
+ const openSeq=++rimConversationOpenSeq,previousId=activeConversation,changed=previousId!==id;
  if(rimActiveChatRefreshTimer){clearTimeout(rimActiveChatRefreshTimer);rimActiveChatRefreshTimer=null;}
  activeConversation=id;activeTitle=title||'محادثة';activeGroupId=options.groupId||null;activeIsGroup=!!activeGroupId;
- plain($('chatName'),activeTitle);paintAvatar($('chatAvatar'),options.avatarPath,activeTitle);$('chatView').hidden=false;$('chatList').hidden=true;
+ window.rimActiveConversationId=id;
+ const row=[...document.querySelectorAll('#chatList .rim-chat-row')].find(node=>node.dataset.conversationId===id);
+ window.rimActiveConversationPeerId=activeIsGroup?null:(options.peerId||row?.dataset.peerId||null);
+ document.querySelectorAll('.screen').forEach(screen=>screen.classList.toggle('active',screen.id==='messages'));
+ document.querySelectorAll('[data-tab]').forEach(button=>button.classList.toggle('active',button.dataset.tab==='messages'));
+ $('messages')?.classList.add('active','rim-mobile-chat-open');
+ const layout=document.querySelector('#messages .rim-chat-layout');layout?.setAttribute('data-chat-open','1');
+ if($('chatList'))$('chatList').hidden=false;
+ plain($('chatName'),activeTitle);paintAvatar($('chatAvatar'),options.avatarPath,activeTitle);$('chatView').hidden=false;
  $('messageFile').value='';$('chatAttachmentPreview').hidden=true;$('chatAttachmentPreview').replaceChildren();
- await loadMessages();
- if(openSeq!==rimConversationOpenSeq||activeConversation!==id)return;
- if(activeChannel){const previous=activeChannel;activeChannel=null;await sb.removeChannel(previous);}
- if(openSeq!==rimConversationOpenSeq||activeConversation!==id)return;
+ if(changed){$('chatBody').replaceChildren();const loading=document.createElement('div');loading.className='empty';loading.textContent='جارٍ فتح المحادثة…';$('chatBody').append(loading);}
+ void loadMessages().catch(error=>console.error('[chat] message load failed',error));
+ if(openSeq!==rimConversationOpenSeq||activeConversation!==id)return true;
+ if(activeChannel){const previous=activeChannel;activeChannel=null;void sb.removeChannel(previous);}
  const scheduleChatRefresh=(includeInbox=false)=>{
    if(rimActiveChatRefreshTimer)clearTimeout(rimActiveChatRefreshTimer);
    rimActiveChatRefreshTimer=setTimeout(()=>{
@@ -1717,6 +1732,7 @@ async function openConversation(id,title,options={}){
      const messageId=payload.new?.message_id||payload.old?.message_id;
      if(messageId&&window.rimV72VisibleMessageIds?.has(messageId))scheduleChatRefresh(false);
    }).subscribe();
+ return true;
 }
 async function startConversation(peer){
   if(!user||!peer||peer.id===user.id)return;
@@ -2170,11 +2186,13 @@ async function rimV49SaveSettings(){
 }
 async function rimV49OpenSettings(){
   if(!user||!activeConversation){rimV49Toast('افتح محادثة أولاً');return;}
+  const conversationId=activeConversation,dialog=rimV49$('rimChatPrivacyDialog');
+  if(dialog&&!dialog.open)dialog.showModal();
   const prefs=await rimV49GetPrefs();
+  if(activeConversation!==conversationId||!dialog?.open)return;
   rimV49$('rimShowActivity').checked=prefs.show_activity;
   rimV49$('rimShowReceipts').checked=prefs.show_read_receipts;
   rimV49$('rimShowComposing').checked=prefs.show_composing;
-  rimV49$('rimChatPrivacyDialog')?.showModal();
 }
 async function rimV49SendFile(file,kind,bodyText,conversationId=activeConversation,audioDurationSeconds=0){
   if(!user||!conversationId)return;
@@ -2267,9 +2285,30 @@ loadMessages = async function(){
   const rows=(result.data||[]).reverse();
   window.rimV72VisibleMessageIds=new Set(rows.map(row=>row.id));
   const rowById=new Map(rows.map(row=>[row.id,row]));
-  const reactionsResult=rows.length?await sb.from('message_reactions').select('message_id,user_id,emoji').in('message_id',rows.map(row=>row.id)):{data:[],error:null};
+  const attachedRows=rows.filter(row=>row.attachment_path);
+  const sentIds=rows.filter(row=>row.sender_id===user.id).map(row=>row.id);
+  window.rimV61SentMessageIds=new Set(sentIds);
+  const signBatches=[];
+  for(let offset=0;offset<attachedRows.length;offset+=100)signBatches.push(attachedRows.slice(offset,offset+100));
+  const reactionsPromise=rows.length
+    ?sb.from('message_reactions').select('message_id,user_id,emoji').in('message_id',rows.map(row=>row.id))
+    :Promise.resolve({data:[],error:null});
+  const signedPromise=Promise.all(signBatches.map(async batch=>{
+    try{
+      const {data,error}=await sb.storage.from('rim-chat').createSignedUrls(batch.map(row=>row.attachment_path),3600);
+      if(error){console.warn('[chat] attachment signing failed',error.message);return [];}
+      return (data||[]).map((item,index)=>({path:batch[index]?.attachment_path,url:item?.signedUrl||null}));
+    }catch(error){console.warn('[chat] attachment signing failed',error?.message||error);return [];}
+  }));
+  const showReceipts=prefs.data?.show_read_receipts!==false;
+  const readsPromise=showReceipts&&sentIds.length
+    ?sb.from('message_reads').select('message_id,reader_id,read_at').in('message_id',sentIds)
+    :Promise.resolve({data:[],error:null});
+  const [reactionsResult,signedBatches,readsResult]=await Promise.all([reactionsPromise,signedPromise,readsPromise]);
   if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
   const reactionsByMessage=new Map();(reactionsResult.data||[]).forEach(reaction=>{if(!reactionsByMessage.has(reaction.message_id))reactionsByMessage.set(reaction.message_id,[]);reactionsByMessage.get(reaction.message_id).push(reaction);});
+  const signedMap=new Map();signedBatches.flat().forEach(item=>{if(item.path&&item.url)signedMap.set(item.path,item.url);});
+  const receiptMap=new Map();(readsResult.data||[]).forEach(read=>{if(!receiptMap.has(read.message_id))receiptMap.set(read.message_id,[]);receiptMap.get(read.message_id).push(read);});
   const others=(members.data||[]).filter(row=>row.user_id!==user.id);
   const profileMap=new Map((members.data||[]).map(row=>{
     const profile=Array.isArray(row.profiles)?row.profiles[0]:row.profiles;
@@ -2286,31 +2325,6 @@ loadMessages = async function(){
     void sb.from('conversation_read_state').upsert({
       conversation_id:activeConversation,user_id:user.id,last_read_at:new Date().toISOString()
     },{onConflict:'conversation_id,user_id'}).then(({error})=>{if(error)console.warn('[chat] read state update failed',error.message)});
-  }
-  const sentIds=rows.filter(row=>row.sender_id===user.id).map(row=>row.id);
-  window.rimV61SentMessageIds=new Set(sentIds);
-  const attachedRows=rows.filter(row=>row.attachment_path);
-  const signedMap=new Map();
-  for(let offset=0;offset<attachedRows.length;offset+=100){
-    const batch=attachedRows.slice(offset,offset+100);
-    try{
-      const {data,error}=await sb.storage.from('rim-chat').createSignedUrls(batch.map(row=>row.attachment_path),3600);
-      if(error){console.warn('[chat] attachment signing failed',error.message);continue;}
-      (data||[]).forEach((item,index)=>{
-        const row=batch[index];
-        if(row&&item?.signedUrl)signedMap.set(row.attachment_path,item.signedUrl);
-      });
-    }catch(error){console.warn('[chat] attachment signing failed',error?.message||error);}
-  }
-  if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
-  let receiptMap=new Map();
-  if(showReceipts&&sentIds.length){
-    const reads=await sb.from('message_reads').select('message_id,reader_id,read_at').in('message_id',sentIds);
-    if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
-    (reads.data||[]).forEach(read=>{
-      if(!receiptMap.has(read.message_id))receiptMap.set(read.message_id,[]);
-      receiptMap.get(read.message_id).push(read);
-    });
   }
   if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
   body.innerHTML='';
@@ -2389,10 +2403,11 @@ loadMessages = async function(){
 
 const rimV49OpenConversationBase=openConversation;
 openConversation=async function(id,title,options={}){
-  if(activeConversation!==id){rimOlderMessageLimit=250;rimOlderScrollAnchor=null;}
-  if(activeConversation&&activeConversation!==id){rimV49StopVoiceRecording();await rimV49ClearActivity(activeConversation);}
+  const previousId=activeConversation;
+  if(previousId!==id){rimOlderMessageLimit=250;rimOlderScrollAnchor=null;}
+  if(previousId&&previousId!==id){rimV49StopVoiceRecording();void rimV49ClearActivity(previousId);}
   await rimV49OpenConversationBase(id,title,options);
-  if(rimV49SignalsChannel){await sb.removeChannel(rimV49SignalsChannel);rimV49SignalsChannel=null;}
+  if(rimV49SignalsChannel){const old=rimV49SignalsChannel;rimV49SignalsChannel=null;void sb.removeChannel(old);}
   rimV49SignalsChannel=sb.channel('rim-chat-signals-'+id)
     .on('postgres_changes',{event:'*',schema:'public',table:'chat_activity',filter:'conversation_id=eq.'+id},()=>{void rimV49RefreshActivity();})
     .on('postgres_changes',{event:'INSERT',schema:'public',table:'message_reads'},payload=>{
@@ -2403,6 +2418,7 @@ openConversation=async function(id,title,options={}){
     })
     .subscribe();
   void rimV49RefreshActivity();
+  return true;
 };
 
 async function rimV49StartVoiceRecording(){
@@ -2520,6 +2536,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   let callSessionId=null,callStartedAt=0,callDurationTimer=null,callInboxChannel=null,callInboxUserId=null;
   let peerReadyResolve=null,peerReadyReject=null,peerReadyTimer=null;
   let callMicMuted=false,callCameraDisabled=false,callSpeakerMuted=false;
+  let callChannelPromise=null,callChannelPromiseFor=null,callAttemptSeq=0;
 
   const actions=document.createElement('dialog');
   actions.id='rimChatActionsV50';actions.className='rim-chat-privacy-dialog rim-chat-actions-v50';
@@ -2553,7 +2570,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   const gifInput=document.createElement('input');gifInput.type='file';gifInput.id='rimGifFileV50';gifInput.accept='image/gif';gifInput.hidden=true;document.body.append(gifInput);
 
   async function activePeer() {
-    return await sb.from('conversation_members').select('user_id').eq('conversation_id',activeConversation).neq('user_id',user.id).limit(1).maybeSingle();
+    if(window.rimActiveConversationId===activeConversation&&window.rimActiveConversationPeerId)return {data:{user_id:window.rimActiveConversationPeerId},error:null};
+    const result=await sb.from('conversation_members').select('user_id').eq('conversation_id',activeConversation).neq('user_id',user.id).limit(1).maybeSingle();
+    if(!result.error&&result.data?.user_id){window.rimActiveConversationId=activeConversation;window.rimActiveConversationPeerId=result.data.user_id;}
+    return result;
   }
   async function callSend(kind,extra={}) {
     if(!callChannel||!callReady||!callPeer)throw new Error('قناة المكالمة الخاصة غير جاهزة');
@@ -2586,6 +2606,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callChannel){const old=callChannel;callChannel=null;callReady=false;try{await sb.removeChannel(old);}catch{}}
   }
   async function closeCall(sendSignal=true,finalStatus=null){
+    callAttemptSeq++;
     const previousState=callState,sessionId=callSessionId,peer=callPeer,started=callStartedAt;
     if(callTimer){clearTimeout(callTimer);callTimer=null;}
     clearPeerWait();
@@ -2653,41 +2674,64 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     else if(p.kind==='hangup'){callStatus('أنهى الطرف الآخر المكالمة');await closeCall(false,'ended');}
   }
   async function joinCallChannel(id){
-    await removeCallChannel();callConversation=id;
-    callChannel=sb.channel('rim-call:'+id,{config:{private:true}}).on('broadcast',{event:'signal'},handleSignal);
-    await new Promise((resolve,reject)=>{
-      let finished=false;
-      callChannel.subscribe(status=>{
-        if(status==='SUBSCRIBED'&&!finished){finished=true;callReady=true;resolve();}
-        else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)&&!finished){finished=true;reject(new Error('تعذر تفعيل قناة المكالمة'));}
-      });
-      setTimeout(()=>{if(!finished){finished=true;reject(new Error('انتهت مهلة الاتصال'));}},9000);
+    if(callReady&&callChannel&&callConversation===id)return true;
+    if(callChannelPromise&&callChannelPromiseFor===id)return callChannelPromise;
+    if(callChannelPromise)await callChannelPromise.catch(()=>{});
+    if(callChannel){const old=callChannel;callChannel=null;callReady=false;void sb.removeChannel(old);}
+    callConversation=id;
+    const channel=sb.channel('rim-call:'+id,{config:{private:true}}).on('broadcast',{event:'signal'},handleSignal);
+    callChannel=channel;
+    let resolveReady,rejectReady;
+    const pending=new Promise((resolve,reject)=>{resolveReady=resolve;rejectReady=reject;});
+    callChannelPromise=pending;callChannelPromiseFor=id;
+    let settled=false;
+    const timer=setTimeout(()=>{if(!settled){settled=true;rejectReady(new Error('انتهت مهلة تفعيل قناة المكالمة'));}},9000);
+    channel.subscribe(status=>{
+      if(status==='SUBSCRIBED'&&!settled){settled=true;clearTimeout(timer);callReady=true;resolveReady(true);}
+      else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)&&!settled){settled=true;clearTimeout(timer);rejectReady(new Error('تعذر تفعيل قناة المكالمة'));}
     });
+    try{return await pending;}
+    catch(error){
+      if(callChannel===channel){callChannel=null;callReady=false;void sb.removeChannel(channel);}
+      throw error;
+    }finally{if(callChannelPromise===pending){callChannelPromise=null;callChannelPromiseFor=null;}}
   }
   async function startCall(type){
     if(!user||!activeConversation){say('افتح محادثة أولاً');return;}
     if(activeIsGroup){say('المكالمات الفردية متاحة في المحادثات الخاصة فقط');return;}
     if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){say('المكالمات غير مدعومة في هذا المتصفح');return;}
     if(callState!=='idle'){say('هناك مكالمة نشطة بالفعل');return;}
-    const member=await activePeer();
-    if(member.error||!member.data?.user_id){say('تعذر تحديد الطرف الآخر');return;}
-    callPeer=member.data.user_id;callConversation=activeConversation;callType=type;callState='outgoing';callStartedAt=0;
+    const attempt=++callAttemptSeq,requestedConversation=activeConversation;
+    callConversation=requestedConversation;callType=type;callState='outgoing';callStartedAt=0;callSessionId=null;
+    $('rimCallTitleV50').textContent=type==='video'?'مكالمة فيديو صادرة':'مكالمة صوتية صادرة';
+    $('rimCallAvatarV70').textContent=(peerTitle().trim().slice(0,1)||'ر');$('rimCallAvatarV70').hidden=false;
+    callStatus('جارٍ تجهيز المكالمة…');callButtons(false,false,true);
+    if(!callDialog.open)callDialog.showModal();
     try{
-      await joinCallChannel(callConversation);
+      const member=await activePeer();
+      if(attempt!==callAttemptSeq||callState!=='outgoing')return;
+      if(member.error||!member.data?.user_id)throw new Error('تعذر تحديد الطرف الآخر');
+      callPeer=member.data.user_id;callStatus('جارٍ الاتصال بالطرف الآخر…');
+      await joinCallChannel(requestedConversation);
+      if(attempt!==callAttemptSeq||callState!=='outgoing')return;
       const ready=waitForCallPeer(16000);
-      const created=await sb.from('call_sessions').insert({conversation_id:callConversation,caller_id:user.id,callee_id:callPeer,call_type:type,status:'ringing'}).select('id').single();
+      const created=await sb.from('call_sessions').insert({conversation_id:requestedConversation,caller_id:user.id,callee_id:callPeer,call_type:type,status:'ringing'}).select('id').single();
       if(created.error||!created.data?.id)throw new Error(created.error?.message||'تعذر إنشاء جلسة المكالمة');
+      if(attempt!==callAttemptSeq||callState!=='outgoing'){await finalizeIncomingCall(created.data.id,'missed');return;}
       callSessionId=created.data.id;
-      $('rimCallTitleV50').textContent=type==='video'?'مكالمة فيديو صادرة':'مكالمة صوتية صادرة';
-      $('rimCallAvatarV70').textContent=(peerTitle().trim().slice(0,1)||'ر');$('rimCallAvatarV70').hidden=false;
-      callStatus('جارٍ الاتصال بالطرف الآخر…');callButtons(false,false,true);callDialog.showModal();
       callTimer=setTimeout(()=>{if(callState==='outgoing'){callStatus('لم يرد الطرف الآخر');void closeCall(true,'missed');}},35000);
       await ready;
-      if(callState!=='outgoing')return;
+      if(attempt!==callAttemptSeq||callState!=='outgoing')return;
+      callStatus('تم الرد — جارٍ تشغيل الميكروفون والكاميرا…');
       await setupPeerConnection(type);callButtons(false,false,true);
+      if(attempt!==callAttemptSeq||callState!=='outgoing')return;
       const offer=await callPC.createOffer();await callPC.setLocalDescription(offer);await callSend('offer',{media:type,offer:callPC.localDescription});
       callStatus('يرن على الطرف الآخر…');
-    }catch(error){say('تعذر بدء المكالمة: '+(error?.message||'تحقق من الاتصال والأذونات'));await closeCall(false,'failed');}
+    }catch(error){
+      if(attempt!==callAttemptSeq)return;
+      say('تعذر بدء المكالمة: '+(error?.message||'تحقق من الاتصال والأذونات'));
+      await closeCall(false,'failed');
+    }
   }
   async function acceptCall(){
     if(callState!=='incoming'||!callPendingOffer)return;
@@ -2757,7 +2801,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   installControls();
   $('rimCallAudioV50')?.addEventListener('click',()=>void startCall('audio'));
   $('rimCallVideoV50')?.addEventListener('click',()=>void startCall('video'));
-  $('rimChatMoreV50')?.addEventListener('click',()=>actions.showModal());
+  $('rimChatMoreV50')?.addEventListener('click',event=>{
+    event.preventDefault();
+    if(!actions.open){try{actions.showModal();}catch(error){console.error('[chat] could not open actions',error);}}
+  });
   $('rimOpenSettingsFromActionsV66')?.addEventListener('click',()=>{actions.close();void rimV49OpenSettings();});
   $('rimOpenMembersFromActionsV66')?.addEventListener('click',()=>{actions.close();void showChatInfo();});
   $('rimCloseActionsV50')?.addEventListener('click',()=>actions.close());
@@ -2784,8 +2831,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     await previousOpenConversation(id,title,options);
     const layout=document.querySelector('#messages .rim-chat-layout');if(layout)layout.dataset.chatOpen='1';
     if($('chatList'))$('chatList').hidden=false;
-    try{await joinCallChannel(id);}catch(error){say('تعذر تفعيل استقبال المكالمات لهذه المحادثة حالياً');}
+    void joinCallChannel(id).catch(error=>say('تعذر تفعيل استقبال المكالمات لهذه المحادثة حالياً'));
     installControls();
+    return true;
   };
   $('backChats')?.addEventListener('click',()=>{const layout=document.querySelector('#messages .rim-chat-layout');if(layout)layout.removeAttribute('data-chat-open');},true);
   document.addEventListener('click',event=>{if(!event.target.closest('#rimStickerTrayV50,#rimStickerBtnV50'))stickerTray.hidden=true;});
@@ -2796,14 +2844,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callSessionId===row.id)return;
     if(callState!=='idle'){await finalizeIncomingCall(row.id,'rejected');return;}
     callSessionId=row.id;callConversation=row.conversation_id;callPeer=row.caller_id;callType=row.call_type==='video'?'video':'audio';callState='incoming';callStartedAt=0;
-    const profile=await sb.from('profiles').select('display_name').eq('id',row.caller_id).maybeSingle().catch(()=>({data:null}));
-    const callerName=profile.data?.display_name||'أحد جهات اتصالك';
-    $('rimCallTitleV50').textContent=(callType==='video'?'مكالمة فيديو واردة من ':'مكالمة صوتية واردة من ')+callerName;
-    $('rimCallAvatarV70').textContent=(callerName.trim().slice(0,1)||'ر');$('rimCallAvatarV70').hidden=false;
-    callStatus('يتصل بك الآن');callButtons(true,true,false);$('rimCallAcceptV50').disabled=true;if(!callDialog.open)callDialog.showModal();
-    try{await joinCallChannel(callConversation);await callSend('ready');}
-    catch(error){say('تعذر استقبال المكالمة: '+(error?.message||'قناة الاتصال غير متاحة'));await closeCall(false,'failed');return;}
-    callTimer=setTimeout(()=>{if(callState==='incoming')void closeCall(false,'missed');},35000);
+    const incomingSession=row.id,defaultCaller='أحد جهات اتصالك';
+    $('rimCallTitleV50').textContent=(callType==='video'?'مكالمة فيديو واردة من ':'مكالمة صوتية واردة من ')+defaultCaller;
+    $('rimCallAvatarV70').textContent='ر';$('rimCallAvatarV70').hidden=false;
+    callStatus('يتصل بك الآن');callButtons(true,true,false);$('rimCallAcceptV50').disabled=true;
+    if(!callDialog.open)callDialog.showModal();
+    callTimer=setTimeout(()=>{if(callState==='incoming'&&callSessionId===incomingSession)void closeCall(false,'missed');},35000);
+    void sb.from('profiles').select('display_name').eq('id',row.caller_id).maybeSingle().then(profileResult=>{
+      if(callSessionId!==incomingSession||callState!=='incoming')return;
+      const callerName=profileResult.data?.display_name||defaultCaller;
+      $('rimCallTitleV50').textContent=(callType==='video'?'مكالمة فيديو واردة من ':'مكالمة صوتية واردة من ')+callerName;
+      $('rimCallAvatarV70').textContent=(callerName.trim().slice(0,1)||'ر');
+    }).catch(()=>{});
+    try{await joinCallChannel(callConversation);if(callSessionId===incomingSession)await callSend('ready');}
+    catch(error){if(callSessionId===incomingSession){say('تعذر استقبال المكالمة: '+(error?.message||'قناة الاتصال غير متاحة'));await closeCall(false,'failed');}return;}
   }
   async function startCallInbox(userId){
     if(!userId)return;if(callInboxChannel&&callInboxUserId===userId)return;
@@ -2996,13 +3050,9 @@ openConversation=async function(id,title,options={}){
   layout?.setAttribute('data-chat-open','1');
   $('messages')?.classList.add('rim-mobile-chat-open');
   if($('chatList'))$('chatList').hidden=false;
-  rimPresencePeerId=null;
-  if(user&&!activeIsGroup){
-    const {data}=await sb.from('conversation_members').select('user_id')
-      .eq('conversation_id',id).neq('user_id',user.id).limit(1);
-    rimPresencePeerId=data?.[0]?.user_id||null;
-  }
-  await rimRefreshChatPresence();
+  rimPresencePeerId=options.peerId||window.rimActiveConversationPeerId||null;
+  void rimRefreshChatPresence();
+  return true;
 };
 $('backChats')?.addEventListener('click',()=>{
   rimPresencePeerId=null;
@@ -3021,10 +3071,17 @@ window.rimGetFriends=()=>friendRows;
 window.rimGetAcceptedFriends=()=>acceptedFriends;
 window.rimOpenDirectConversation=async(peerId,title,avatarPath)=>{
   if(!user||!peerId||peerId===user.id)return false;
+  const profileButton=$('rimChatProfile');
+  const cached=window.rimDirectConversationByPeer?.get(peerId);
+  if(cached?.id){
+    if(profileButton){profileButton.dataset.rimProfileId=peerId;profileButton.hidden=false;}
+    void openConversation(cached.id,title||cached.title||'محادثة',{avatarPath:avatarPath||cached.avatarPath,peerId});
+    return true;
+  }
   const created=await sb.rpc('get_or_create_direct_conversation',{p_peer_id:peerId});
   if(created.error||!created.data){toast('تعذر فتح المحادثة: '+(created.error?.message||''));return false;}
-  const profileButton=$('rimChatProfile');if(profileButton){profileButton.dataset.rimProfileId=peerId;profileButton.hidden=false;}
-  await openConversation(created.data,title||'محادثة',{avatarPath});
+  if(profileButton){profileButton.dataset.rimProfileId=peerId;profileButton.hidden=false;}
+  void openConversation(created.data,title||'محادثة',{avatarPath,peerId});
   void loadChats().catch(()=>{});
   return true;
 };
@@ -3106,7 +3163,14 @@ async function rimForwardMessage(message,targetConversation){
 }
 function rimOpenMessageMenu(message,x,y){
   rimRemoveMessageMenu();const menu=document.createElement('div');menu.id='rimMessageMenu';menu.className='rim-message-menu';menu.setAttribute('role','menu');
-  const place=()=>{menu.style.left=Math.max(8,Math.min(x,innerWidth-250))+'px';menu.style.top=Math.max(8,Math.min(y,innerHeight-310))+'px';};
+  const place=()=>{
+    const rect=menu.getBoundingClientRect(),width=rect.width||250,height=rect.height||300;
+    menu.style.left=Math.max(8,Math.min(x,innerWidth-width-8))+'px';
+    menu.style.top=Math.max(8,Math.min(y,innerHeight-height-8))+'px';
+  };
+  const reactions=document.createElement('div');reactions.className='rim-message-menu-reactions';
+  rimReactionSet.forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.setAttribute('aria-label','تفاعل '+emoji);b.addEventListener('click',()=>{rimRemoveMessageMenu();void rimToggleReaction(message.id,emoji);});reactions.append(b);});
+  menu.append(reactions);
   menu.append(rimMenuButton('رد على الرسالة',()=>rimSetReply(message)));
   menu.append(rimMenuButton('نسخ النص',async()=>{try{await navigator.clipboard.writeText(message.body||'');rimV49Toast('تم نسخ النص');}catch{rimV49Toast('تعذر النسخ في هذا المتصفح');}}));
   menu.append(rimMenuButton('إعادة توجيه',async()=>{rimForwardPicker(message,menu);}));
@@ -3116,25 +3180,29 @@ function rimOpenMessageMenu(message,x,y){
     if(canEdit)menu.append(rimMenuButton('تعديل الرسالة',async()=>{if(!message.body)return;const value=prompt('عدّل نص الرسالة',message.body);if(value===null)return;const body=value.trim();if(!body||body.length>5000){rimV49Toast('النص غير صالح أو تجاوز 5000 حرف');return;}const changed=await sb.from('messages').update({body,edited_at:new Date().toISOString()}).eq('id',message.id).eq('sender_id',user.id);if(changed.error)rimV49Toast('تعذر تعديل الرسالة: '+changed.error.message);else await loadMessages();}));
     menu.append(rimMenuButton('حذف الرسالة',async()=>{if(!confirm('هل تريد حذف هذه الرسالة؟'))return;const deleted=await sb.from('messages').delete().eq('id',message.id).eq('sender_id',user.id);if(deleted.error)rimV49Toast('تعذر حذف الرسالة: '+deleted.error.message);else{if(message.attachment_path)await sb.storage.from('rim-chat').remove([message.attachment_path]);await loadMessages();}} ,'danger'));
   }
-  const reactions=document.createElement('div');reactions.className='rim-message-menu-reactions';rimReactionSet.forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.setAttribute('aria-label','تفاعل '+emoji);b.addEventListener('click',async()=>{rimRemoveMessageMenu();await rimToggleReaction(message.id,emoji);});reactions.append(b);});menu.append(reactions);
-  document.body.append(menu);place();setTimeout(()=>document.addEventListener('pointerdown',function close(e){if(!menu.contains(e.target)){rimRemoveMessageMenu();document.removeEventListener('pointerdown',close);}} ,{once:true}),0);
+  document.body.append(menu);
+  requestAnimationFrame(place);
+  const closeOutside=event=>{
+    if(!menu.isConnected){document.removeEventListener('pointerdown',closeOutside,true);return;}
+    if(!menu.contains(event.target)){rimRemoveMessageMenu();document.removeEventListener('pointerdown',closeOutside,true);}
+  };
+  requestAnimationFrame(()=>document.addEventListener('pointerdown',closeOutside,true));
+  menu.addEventListener('keydown',event=>{if(event.key==='Escape')rimRemoveMessageMenu();});
 }
 function rimBindMessageInteractions(bubble,message){
   bubble.dataset.messageId=message.id;bubble.style.touchAction='pan-y';
   let timer=null,startX=0,startY=0;
   const clear=()=>{if(timer){clearTimeout(timer);timer=null;}};
   bubble.addEventListener('pointerdown',event=>{
-    if(event.target.closest('a,input,select,textarea'))return;
+    if(event.pointerType==='mouse'&&event.button!==0)return;
+    if(event.target.closest('a,input,select,textarea,.rim-reaction-chip'))return;
     startX=event.clientX;startY=event.clientY;clear();
-    timer=setTimeout(()=>{
-      timer=null;
-      rimOpenMessageMenu(message,startX,startY);
-    },500);
+    timer=setTimeout(()=>{timer=null;rimOpenMessageMenu(message,startX,startY);},420);
   },{passive:true});
   bubble.addEventListener('pointermove',event=>{
-    if(timer&&Math.hypot(event.clientX-startX,event.clientY-startY)>12)clear();
+    if(timer&&Math.hypot(event.clientX-startX,event.clientY-startY)>16)clear();
   },{passive:true});
-  ['pointerup','pointercancel','pointerleave','dragstart'].forEach(type=>bubble.addEventListener(type,clear,{passive:true}));
+  ['pointerup','pointercancel','dragstart'].forEach(type=>bubble.addEventListener(type,clear,{passive:true}));
   bubble.addEventListener('contextmenu',event=>{
     event.preventDefault();
     rimOpenMessageMenu(message,event.clientX,event.clientY);
