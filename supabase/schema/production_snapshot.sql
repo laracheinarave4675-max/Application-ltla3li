@@ -2548,7 +2548,7 @@ REVOKE EXECUTE ON FUNCTION private.search_member_directory_internal(text, intege
 
 REVOKE EXECUTE ON FUNCTION public.consume_auth_rate_limit(text, integer, integer) FROM PUBLIC, anon, authenticated, service_role;GRANT EXECUTE ON FUNCTION public.consume_auth_rate_limit(text, integer, integer) TO service_role;
 
-REVOKE EXECUTE ON FUNCTION public.is_report_moderator() FROM PUBLIC, anon, authenticated, service_role;GRANT EXECUTE ON FUNCTION public.is_report_moderator() TO anon;
+REVOKE EXECUTE ON FUNCTION public.is_report_moderator() FROM PUBLIC, anon, authenticated, service_role;
 GRANT EXECUTE ON FUNCTION public.is_report_moderator() TO authenticated;
 GRANT EXECUTE ON FUNCTION public.is_report_moderator() TO service_role;
 
@@ -2608,6 +2608,3 @@ GRANT INSERT (reason, reporter_id, target_id, target_type)
 GRANT UPDATE (status)
   ON TABLE public.reports TO authenticated;
 
--- The moderator predicate is not callable by anonymous API clients.
-REVOKE ALL ON FUNCTION public.is_report_moderator() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.is_report_moderator() TO authenticated, service_role;
