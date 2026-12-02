@@ -2747,6 +2747,14 @@ window.rimOpenNewConversation=()=>{
   window.scrollTo({top:0,behavior:'auto'});
   return newConversation();
 };
+document.getElementById('chatAvatar')?.addEventListener('click',()=>{
+  document.getElementById('rimChatProfile')?.click();
+});
+document.getElementById('chatAvatar')?.setAttribute('role','button');
+document.getElementById('chatAvatar')?.setAttribute('tabindex','0');
+document.getElementById('chatAvatar')?.addEventListener('keydown',event=>{
+  if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('rimChatProfile')?.click();}
+});
 window.rimRefreshChats=loadChats;
 // Private, conversation-scoped last-seen status. This runs inside the existing live-data IIFE.
 let rimPresenceChannel = null;
