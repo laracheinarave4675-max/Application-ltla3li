@@ -91,3 +91,17 @@ test('recovery UI reauthenticates before generating codes', () => {
   assert.ok(ui.includes("action: 'generate'"));
   assert.ok(ui.includes(String.raw`/^\+222\d{8}$/`));
 });
+
+
+test('phone/password auth functions are tracked and do not send SMS or require OTP', () => {
+  const register = read('supabase/functions/rim-register/index.ts');
+  const login = read('supabase/functions/rim-username-auth/index.ts');
+  const app = read('index.html');
+  assert.ok(register.includes('email_confirm: true'));
+  assert.ok(register.includes('account_private'));
+  assert.ok(register.includes('phone_e164'));
+  assert.ok(login.includes('signInWithPassword({ email, password })'));
+  assert.ok(login.includes('signin:phone:'));
+  assert.ok(app.includes("invoke('rim-username-auth',{body:{action:'signin',password,phone}})"));
+  assert.doesNotMatch(register + '\n' + login, /verifyOtp|signInWithOtp|twilio|vonage|sms|otp/i);
+});
