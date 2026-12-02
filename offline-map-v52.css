@@ -1,0 +1,149 @@
+/* Full-height Places workspace: map replaces the ordinary card/list layout. */
+#places.screen.active{
+  position:fixed!important;inset:0 0 76px 0;z-index:15;display:flex!important;
+  flex-direction:column;min-height:0;overflow:hidden;
+  padding:calc(7px + env(safe-area-inset-top)) 9px 5px;
+  margin:0!important;background:var(--bg,#f3f8f4);
+}
+#places.screen.active>.subhero,
+#places.screen.active>#placeSearch,
+#places.screen.active>#placeFilters,
+#places.screen.active>#placeGrid{display:none!important}
+#otlaalyOfflineMapPanel{
+  position:relative;display:flex;flex:1;flex-direction:column;min-height:0;
+  width:100%;height:100%;overflow:hidden;border:0;border-radius:0;
+  background:var(--bg,#f3f8f4);color:var(--ink,#192d26);box-shadow:none;margin:0;padding:0;
+}
+#otlaalyOfflineMapPanel .ot-map-top{flex:none;display:flex;flex-direction:column;gap:7px;padding:0 1px 8px}
+#otlaalyOfflineMapPanel .ot-map-heading{height:31px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 3px}
+#otlaalyOfflineMapPanel .ot-map-heading strong{display:block;font-weight:900;font-size:16px;line-height:1.2}
+#otlaalyOfflineMapPanel .ot-map-heading small{display:block;color:var(--muted,#718178);font-size:10px;margin-top:2px}
+#otlaalyOfflineMapPanel button{font:inherit;cursor:pointer}
+#otlaalyOfflineMapPanel #otMapAddPlace{border:1px solid #cfe5d8;background:#edf7f0;color:#087653;border-radius:10px;padding:7px 12px;font-size:11px;font-weight:800}
+#otlaalyOfflineMapPanel .ot-map-search-row{display:grid;grid-template-columns:minmax(0,1fr) 43px 43px;gap:7px}
+#otlaalyOfflineMapPanel #otMapSearch{
+  width:100%;height:43px;min-width:0;border:1px solid var(--line,#dfe8e1);
+  border-radius:13px;padding:0 13px;background:var(--card,#fff);
+  color:var(--ink,#192d26);font-size:13px;outline:none;box-shadow:0 2px 8px #143b2909;
+}
+#otlaalyOfflineMapPanel #otMapSearch:focus{border-color:#73b99a;box-shadow:0 0 0 3px #08765318}
+#otlaalyOfflineMapPanel #otMapLocate,
+#otlaalyOfflineMapPanel #otMapResetView{
+  height:43px;border:1px solid var(--line,#dfe8e1);border-radius:13px;
+  background:var(--card,#fff);color:#087653;font-size:20px;font-weight:800;
+  box-shadow:0 2px 8px #143b2909;
+}
+#otlaalyOfflineMapPanel .ot-map-category-strip{
+  display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;padding:1px 1px 5px;
+  scrollbar-width:none;-webkit-overflow-scrolling:touch;white-space:nowrap;direction:rtl;
+}
+#otlaalyOfflineMapPanel .ot-map-category-strip::-webkit-scrollbar{display:none}
+#otlaalyOfflineMapPanel .ot-map-category-strip button{
+  flex:0 0 auto;border:1px solid var(--line,#dfe8e1);border-radius:30px;
+  background:var(--card,#fff);color:var(--ink,#3e5147);padding:7px 12px;
+  font-size:11px;font-weight:700;white-space:nowrap;
+}
+#otlaalyOfflineMapPanel .ot-map-category-strip button.active{
+  color:white;background:#087653;border-color:#087653;
+  box-shadow:0 3px 10px #0876532b;
+}
+#otlaalyOfflineMapPanel .ot-map-download-prompt{
+  display:flex;align-items:center;gap:7px;min-height:34px;padding:5px 8px;
+  background:#eff8f1;border:1px solid #d7ebdc;border-radius:10px;color:#315f4a;font-size:10px;
+}
+#otlaalyOfflineMapPanel .ot-map-download-prompt span{flex:1;min-width:0;line-height:1.4}
+#otlaalyOfflineMapPanel #otMapDownload{
+  flex:none;border:0;border-radius:8px;background:#087653;color:#fff;
+  padding:7px 9px;font-size:10px;font-weight:800;white-space:nowrap;
+}
+#otlaalyOfflineMapPanel #otMapDismiss{
+  flex:none;border:0;background:transparent;color:#597265;font-size:17px;padding:2px 5px;
+}
+#otlaalyOfflineMapPanel .ot-hidden{display:none!important}
+#otlaalyOfflineMapPanel #otNouakchottMap{
+  position:relative;z-index:1;flex:1;min-height:100px;width:100%;height:auto;
+  border-radius:16px;overflow:hidden;background:#e9f0eb;border:1px solid #dce6df;
+  isolation:isolate;
+}
+#otlaalyOfflineMapPanel .leaflet-container{font-family:inherit;background:#e9f0eb}
+#otlaalyOfflineMapPanel .leaflet-control-zoom{border:0!important;box-shadow:0 3px 12px #17392b24!important}
+#otlaalyOfflineMapPanel .leaflet-control-zoom a{color:#075b45!important}
+#otlaalyOfflineMapPanel .leaflet-control-attribution{font-size:9px!important;background:#ffffffd9!important}
+#otlaalyOfflineMapPanel .leaflet-popup-content-wrapper{border-radius:12px}
+#otlaalyOfflineMapPanel .leaflet-popup-content{font-family:inherit;direction:rtl;text-align:right;line-height:1.7}
+#otlaalyOfflineMapPanel .ot-map-search-results{
+  position:absolute;z-index:1200;top:197px;left:8px;right:8px;max-height:33vh;
+  overflow-y:auto;padding:7px;border-radius:14px;background:var(--card,#fff);
+  border:1px solid var(--line,#dfe8e1);box-shadow:0 10px 28px #142d2240;
+}
+#otlaalyOfflineMapPanel .ot-map-results-count{padding:4px 7px 7px;font-size:10px;font-weight:800;color:var(--muted,#718178)}
+#otlaalyOfflineMapPanel .ot-map-result{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:48px;
+  padding:7px 8px;border:0;border-top:1px solid var(--line,#edf1ed);
+  background:transparent;text-align:right;color:var(--ink,#192d26);
+}
+#otlaalyOfflineMapPanel .ot-map-result>span:first-child{width:31px;height:31px;display:grid;place-items:center;border-radius:10px;background:#edf6f0;font-size:16px}
+#otlaalyOfflineMapPanel .ot-map-result>span:last-child{display:flex;flex-direction:column;min-width:0}
+#otlaalyOfflineMapPanel .ot-map-result strong{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#otlaalyOfflineMapPanel .ot-map-result small{font-size:10px;color:var(--muted,#718178);margin-top:2px}
+#otlaalyOfflineMapPanel .ot-map-no-results{padding:14px 8px;text-align:center;color:var(--muted,#718178);font-size:11px}
+#otlaalyOfflineMapPanel .ot-map-place-card{
+  position:absolute;z-index:1300;bottom:25px;left:9px;right:9px;
+  max-height:43%;overflow-y:auto;padding:12px 13px 10px;
+  border:1px solid #e0e8e2;border-radius:17px;background:var(--card,#fff);
+  color:var(--ink,#192d26);box-shadow:0 12px 32px #10291e40;
+}
+#otlaalyOfflineMapPanel .ot-map-place-card[hidden],
+#otlaalyOfflineMapPanel .ot-map-search-results[hidden]{display:none!important}
+#otlaalyOfflineMapPanel .ot-place-card-head{display:flex;align-items:center;gap:9px;margin-bottom:8px}
+#otlaalyOfflineMapPanel .ot-place-mark{flex:none;width:39px;height:39px;border-radius:13px;background:color-mix(in srgb,var(--place-color) 13%,white);display:grid;place-items:center;font-size:19px}
+#otlaalyOfflineMapPanel .ot-place-title{flex:1;min-width:0}
+#otlaalyOfflineMapPanel .ot-place-title strong{display:block;font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#otlaalyOfflineMapPanel .ot-place-title small{display:block;font-size:10px;color:var(--muted,#718178);margin-top:3px}
+#otlaalyOfflineMapPanel #otMapClosePlace{flex:none;border:0;background:#f0f4f0;color:#53665b;border-radius:9px;width:30px;height:30px;font-size:20px}
+#otlaalyOfflineMapPanel .ot-place-detail{font-size:11px;color:var(--muted,#617168);line-height:1.7;margin:4px 0}
+#otlaalyOfflineMapPanel .ot-place-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#otlaalyOfflineMapPanel .ot-place-action{
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  min-height:34px;border:1px solid var(--line,#dfe8e1);border-radius:10px;
+  padding:6px 10px;background:#f7faf7;color:#315f4a;font-size:10px;font-weight:800;text-decoration:none;
+}
+#otlaalyOfflineMapPanel .ot-place-action.ot-call{background:#eaf7ee;color:#087653;border-color:#d4eadb}
+#otlaalyOfflineMapPanel .ot-place-action.ot-route{background:#eaf1fb;color:#245d9b;border-color:#d8e4f4}
+#otlaalyOfflineMapPanel .ot-place-no-phone{align-self:center;font-size:10px;color:var(--muted,#718178);padding:6px 4px}
+#otlaalyOfflineMapPanel .ot-place-data-note{font-size:9px;color:var(--muted,#8a968e);margin-top:7px;line-height:1.5}
+#otlaalyOfflineMapPanel .ot-map-info{position:absolute;z-index:500;bottom:5px;right:10px;left:10px;pointer-events:none;text-align:center;font-size:9px;line-height:1.5;color:#51675b;text-shadow:0 1px 2px #fff}
+#otlaalyOfflineMapPanel .ot-map-attribution{flex:none;padding:3px 2px 0;text-align:center;font-size:9px;color:var(--muted,#718178);line-height:1.4}
+#otlaalyOfflineMapPanel .ot-map-attribution a{color:#087653;text-decoration:underline}
+@media(max-width:520px){
+  #places.screen.active{padding:calc(5px + env(safe-area-inset-top)) 6px 4px;bottom:76px}
+  #otlaalyOfflineMapPanel .ot-map-top{gap:6px;padding-bottom:6px}
+  #otlaalyOfflineMapPanel .ot-map-heading strong{font-size:15px}
+  #otlaalyOfflineMapPanel .ot-map-search-row{grid-template-columns:minmax(0,1fr) 41px 41px;gap:6px}
+  #otlaalyOfflineMapPanel .ot-map-category-strip button{padding:7px 11px;font-size:10px}
+  #otlaalyOfflineMapPanel .ot-map-download-prompt{gap:5px;font-size:9px}
+  #otlaalyOfflineMapPanel #otMapDownload{font-size:9px;padding:7px 8px}
+  #otlaalyOfflineMapPanel #otNouakchottMap{border-radius:13px}
+  #otlaalyOfflineMapPanel .ot-map-search-results{top:190px;left:5px;right:5px;max-height:35vh}
+  #otlaalyOfflineMapPanel .ot-map-place-card{left:5px;right:5px;bottom:23px;max-height:46%}
+}
+@media(min-width:821px){
+  #places.screen.active{bottom:0;padding:10px}
+  #otlaalyOfflineMapPanel .ot-map-top{padding:0 4px 9px}
+  #otlaalyOfflineMapPanel .ot-map-search-results{top:198px}
+}
+@media(prefers-color-scheme:dark){
+  #otlaalyOfflineMapPanel .ot-map-download-prompt{background:#1c3428;border-color:#355947;color:#d8f2e0}
+  #otlaalyOfflineMapPanel #otMapSearch,
+  #otlaalyOfflineMapPanel #otMapLocate,
+  #otlaalyOfflineMapPanel #otMapResetView,
+  #otlaalyOfflineMapPanel .ot-map-category-strip button,
+  #otlaalyOfflineMapPanel .ot-map-search-results,
+  #otlaalyOfflineMapPanel .ot-map-place-card{background:#202d26;color:#e1ece4;border-color:#3b4d42}
+  #otlaalyOfflineMapPanel .ot-map-category-strip button.active{background:#087653;color:white}
+  #otlaalyOfflineMapPanel .ot-map-result{color:#e1ece4;border-color:#37473d}
+  #otlaalyOfflineMapPanel .ot-place-action{background:#2a3b31;color:#d6e9dc;border-color:#43564a}
+  #otlaalyOfflineMapPanel .ot-place-action.ot-call{background:#173c2b;color:#c7f0d6}
+  #otlaalyOfflineMapPanel .ot-place-action.ot-route{background:#1c3550;color:#d3e7ff}
+}
+@media(max-width:820px){.bottom{z-index:30!important}}

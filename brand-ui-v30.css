@@ -1,0 +1,90 @@
+.rim-v30-friends-dialog{width:min(620px,calc(100vw - 24px));max-height:min(86dvh,780px)}
+.rim-v30-friends-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border,#e2ebe5)}
+.rim-v30-friends-heading{display:grid;gap:3px}.rim-v30-friends-heading b{font-size:19px}.rim-v30-friends-heading small{color:var(--muted,#728278)}
+.rim-v30-friends-body{padding:16px;gap:12px}
+.rim-v30-friends-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.rim-v30-friends-count{display:grid;justify-items:center;gap:3px;padding:10px;border:1px solid var(--border,#e1e9e3);border-radius:14px;background:var(--surface,#f7faf8)}
+.rim-v30-friends-count b{font-size:22px;color:var(--accent,#0b7451);font-variant-numeric:tabular-nums}.rim-v30-friends-count small{color:var(--muted,#738178);font-size:12px}
+.rim-v30-friends-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.rim-v30-friends-tab{padding:10px 5px;border:1px solid var(--border,#dce7df);border-radius:12px;font-size:13px;white-space:nowrap}
+.rim-v30-friends-tab.active{background:var(--accent,#0d7351);border-color:var(--accent,#0d7351);color:#fff}
+.rim-v30-friends-search{width:100%;padding:12px;border:1px solid var(--border,#dce7df);border-radius:12px;background:var(--surface,#f7faf8);color:inherit;font:inherit}
+.rim-v30-friends-list{display:grid;gap:9px;max-height:48dvh;overflow:auto;overscroll-behavior:contain}
+.rim-v30-friend-card{display:flex;align-items:center;gap:11px;padding:11px;border:1px solid var(--border,#e1e9e3);border-radius:14px;background:var(--panel,#fff);min-width:0}
+.rim-v30-friend-avatar{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:50%;background:var(--surface-2,#e6efe9);color:var(--accent,#0d7351);font-weight:800;font-size:18px}
+.rim-v30-friend-main{display:grid;gap:4px;flex:1;min-width:0}.rim-v30-friend-main small{color:var(--muted,#718078);font-size:12px}
+.rim-v30-friend-name{justify-self:start;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:0;text-align:start;cursor:pointer}
+.rim-v30-friend-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.rim-v30-friend-actions button{min-height:36px;padding:7px 12px;font-size:13px}
+.rim-v30-empty{padding:22px 12px;text-align:center;color:var(--muted,#728278);border:1px dashed var(--border,#dce7df);border-radius:14px;line-height:1.7}
+.rim-v30-open-friends{white-space:nowrap;margin-inline-start:auto}.rim-section-heading{gap:12px;flex-wrap:wrap}
+@media(max-width:560px){.rim-v30-friends-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.rim-v30-friend-card{align-items:flex-start;flex-wrap:wrap}.rim-v30-friend-main{min-width:calc(100% - 60px)}.rim-v30-friend-actions{width:100%;justify-content:flex-start;padding-inline-start:52px}.rim-v30-friend-actions button{flex:1}.rim-v30-friends-body{padding:12px}.rim-v30-friends-list{max-height:52dvh}}
+
+/* Full dark palette: the existing setting now changes the entire application. */
+html[data-theme="dark"]{
+ color-scheme:dark;
+ --ink:#e8f1ec;--text:#e8f1ec;--muted:#a8bbb0;--line:#30483c;--border:#30483c;
+ --bg:#0b1511;--panel:#14231c;--surface:#1a2d23;--surface-2:#263d31;--accent:#32b987;
+ --g:#32b987;--d:#153d2e;--mint:#1b382a;
+}
+html[data-theme="dark"] body{
+ background:radial-gradient(ellipse at 8% 0%,rgba(24,127,89,.12),transparent 30rem),linear-gradient(180deg,#0b1511 0%,#0e1b15 100%)!important;
+ color:#e8f1ec!important;
+}
+html[data-theme="dark"] .top,
+html[data-theme="dark"] .panel,
+html[data-theme="dark"] .post,
+html[data-theme="dark"] .tile,
+html[data-theme="dark"] .subhero,
+html[data-theme="dark"] .compose,
+html[data-theme="dark"] .stories,
+html[data-theme="dark"] .right .panel,
+html[data-theme="dark"] .side .panel,
+html[data-theme="dark"] .rim-profile-card,
+html[data-theme="dark"] .rim-setting-card,
+html[data-theme="dark"] .rim-v29-dialog,
+html[data-theme="dark"] .rim-v30-friend-card{
+ background:#14231c!important;color:#e8f1ec!important;border-color:#30483c!important;
+ box-shadow:0 12px 32px rgba(0,0,0,.22)!important;
+}
+html[data-theme="dark"] .top{background:rgba(16,30,23,.94)!important}
+html[data-theme="dark"] .navitem,
+html[data-theme="dark"] .feature,
+html[data-theme="dark"] .trend,
+html[data-theme="dark"] .groupitem,
+html[data-theme="dark"] .empty,
+html[data-theme="dark"] .chatrow,
+html[data-theme="dark"] .rim-comment-card,
+html[data-theme="dark"] .rim-notification,
+html[data-theme="dark"] .rim-inline-comments,
+html[data-theme="dark"] .rim-comment-compose{
+ background:#1a2d23!important;color:#e8f1ec!important;border-color:#30483c!important;
+}
+html[data-theme="dark"] .navitem.active,
+html[data-theme="dark"] .navitem:hover{background:#1b3c2d!important;color:#a5f0cf!important}
+html[data-theme="dark"] input,
+html[data-theme="dark"] textarea,
+html[data-theme="dark"] select,
+html[data-theme="dark"] .search,
+html[data-theme="dark"] .rim-comment-input,
+html[data-theme="dark"] .rim-v30-friends-search,
+html[data-theme="dark"] .rim-v29-dialog input,
+html[data-theme="dark"] .rim-v29-dialog textarea,
+html[data-theme="dark"] .rim-v29-dialog select{
+ background:#1a2d23!important;color:#e8f1ec!important;border-color:#3b5949!important;
+}
+html[data-theme="dark"] .ghost,
+html[data-theme="dark"] button.ghost{
+ color:#d8e9df!important;border-color:#3a5947!important;background:#20372b!important;
+}
+html[data-theme="dark"] .muted,
+html[data-theme="dark"] .filehint,
+html[data-theme="dark"] small{color:#afc1b6}
+html[data-theme="dark"] .bottom{
+ background:rgba(16,30,23,.97)!important;border-color:#30483c!important;
+}
+html[data-theme="dark"] .rim-v30-friends-count{background:#1a2d23!important;border-color:#30483c!important}
+html[data-theme="dark"] .rim-v30-friends-tab.active{background:#187b56!important;color:#fff!important}
+html[data-theme="dark"] .rim-v30-empty{background:#182b21!important;color:#c2d4c9!important;border-color:#3a5947!important}
+html[data-theme="dark"] .notice{background:#1c3025!important;color:#e2eee7!important;border-color:#3a5947!important}
+html[data-theme="dark"] .hero{box-shadow:0 18px 36px rgba(0,0,0,.28)}
+.rim-v30-friend-avatar-image{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
