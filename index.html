@@ -2602,7 +2602,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   function startCallDuration(){if(callDurationTimer)clearInterval(callDurationTimer);if(!callStartedAt)callStartedAt=Date.now();callDurationTimer=setInterval(()=>{if(callState!=='connected')return;const n=Math.floor((Date.now()-callStartedAt)/1000);callStatus('متصل · '+String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'));},1000);}
   function updateCallMediaButtons(){const muted=callLocal?.getAudioTracks().every(t=>!t.enabled)??false;const camOff=callLocal?.getVideoTracks().every(t=>!t.enabled)??false;$('rimCallMuteV66').textContent=muted?'تشغيل الميكروفون':'كتم الميكروفون';$('rimCallCameraV66').textContent=camOff?'تشغيل الكاميرا':'إيقاف الكاميرا';$('rimCallSpeakerV66').textContent=callSpeakerMuted?'تشغيل الصوت':'كتم الصوت';}
   async function removeCallChannel(){
-    if(callChannel){const old=callChannel;callChannel=null;callReady=false;try{await sb.removeChannel(old);}catch{}}
+    const old=callChannel;callChannel=null;callReady=false;
+    callChannelPromise=null;callChannelPromiseFor=null;
+    if(old){try{await sb.removeChannel(old);}catch{}}
   }
   async function closeCall(sendSignal=true,finalStatus=null){
     callAttemptSeq++;
@@ -2675,7 +2677,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   async function joinCallChannel(id){
     if(callReady&&callChannel&&callConversation===id)return true;
     if(callChannelPromise&&callChannelPromiseFor===id)return callChannelPromise;
-    if(callChannelPromise)await callChannelPromise.catch(()=>{});
+    if(callChannelPromise){
+      const previous=callChannel;callChannel=null;callReady=false;
+      callChannelPromise=null;callChannelPromiseFor=null;
+      if(previous)void sb.removeChannel(previous);
+    }
     if(callChannel){const old=callChannel;callChannel=null;callReady=false;void sb.removeChannel(old);}
     callConversation=id;
     const channel=sb.channel('rim-call:'+id,{config:{private:true}}).on('broadcast',{event:'signal'},handleSignal);
@@ -2800,10 +2806,17 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   installControls();
   $('rimCallAudioV50')?.addEventListener('click',()=>void startCall('audio'));
   $('rimCallVideoV50')?.addEventListener('click',()=>void startCall('video'));
+  $('rimChatMoreV50')?.setAttribute('aria-label','المزيد من خيارات المحادثة');
   $('rimChatMoreV50')?.addEventListener('click',event=>{
     event.preventDefault();
     if(!actions.open){try{actions.showModal();}catch(error){console.error('[chat] could not open actions',error);}}
   });
+  document.addEventListener('click',event=>{
+    const more=event.target.closest('#rimChatMoreV50');
+    if(!more||actions.open)return;
+    event.preventDefault();
+    try{actions.showModal();}catch(error){console.error('[chat] delegated actions open failed',error);}
+  },true);
   $('rimOpenSettingsFromActionsV66')?.addEventListener('click',()=>{actions.close();void rimV49OpenSettings();});
   $('rimOpenMembersFromActionsV66')?.addEventListener('click',()=>{actions.close();void showChatInfo();});
   $('rimCloseActionsV50')?.addEventListener('click',()=>actions.close());
@@ -3196,6 +3209,7 @@ function rimBindMessageInteractions(bubble,message){
     if(event.pointerType==='mouse'&&event.button!==0)return;
     if(event.target.closest('a,input,select,textarea,.rim-reaction-chip'))return;
     startX=event.clientX;startY=event.clientY;clear();
+    try{bubble.setPointerCapture(event.pointerId);}catch{}
     timer=setTimeout(()=>{timer=null;rimOpenMessageMenu(message,startX,startY);},420);
   },{passive:true});
   bubble.addEventListener('pointermove',event=>{
