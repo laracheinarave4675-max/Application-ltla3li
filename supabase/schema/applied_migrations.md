@@ -65,4 +65,4 @@ Generated from the live `rim-mauritania` project on 2026-12-02. This is a **vers
 | `20261202210040` | `restrict_report_moderator_predicate` |
 | `20261202213014` | `messenger_suite_v100_message_lifecycle_and_preferences` |
 | `20261202213718` | `messenger_suite_v100_respect_conversation_mute` |
-| `20261202215540` | `messenger_suite_v100_legacy_delete_compatibility` |
+| `20261202215542` | `messenger_suite_v100_legacy_delete_compatibility` |
