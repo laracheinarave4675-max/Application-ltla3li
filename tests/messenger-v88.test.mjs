@@ -75,8 +75,8 @@ test('chat options use one native modal path with no competing manual backdrop',
 test('PWA shell and assets are versioned to v88',()=>{
   const html=read('index.html');
   const sw=read('sw.js');
-  assert.ok(html.includes('name="app-version" content="88"'));
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v88'"));
+  assert.ok(html.includes('name="app-version" content="90"'));
+  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v90'"));
   assert.ok(html.includes('href="/messenger-v86.css"'));
   assert.ok(html.includes('src="/messenger-v86.js"'));
   assert.ok(sw.includes("'/messenger-v86.css'"));
@@ -96,5 +96,5 @@ test('video camera is reset and tracks are cleaned after the call ends',()=>{
   assert.ok(html.includes("callDialog.dataset.mode='notice'"));
   assert.ok(html.includes("$('rimLocalVideoV50').hidden=true"));
   assert.ok(html.includes("$('rimRemoteVideoV50').hidden=true"));
-  assert.ok(html.includes("callLocal.getTracks().forEach(t=>t.stop())"));
+  assert.ok(html.includes("callLocal.getTracks().forEach(track=>{try{track.stop();}catch{}})"));
 });
