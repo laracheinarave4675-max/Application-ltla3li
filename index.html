@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="81"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="82"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -1220,7 +1220,7 @@ function openDlg(id){$(id).showModal()}
 function generic(title,body){$('genericTitle').textContent=title;$('genericBody').textContent=body;openDlg('genericDialog')}
 function nav(){const links=[['home','⌂','الرئيسية'],['messages','▤','الرسائل'],['products','▣','المنتجات'],['places','⌖','الأماكن'],['services','⚒','الخدمات'],['groups','👥','المجموعات'],['library','📚','المكتبة'],['budget','🧾','ميزانيتي'],['profile','◉','حسابي'],['settings','⚙','الإعدادات']];$('sideNav').innerHTML='';links.forEach(p=>{const b=document.createElement('button');b.className='navitem';b.dataset.tab=p[0];b.innerHTML='<span class="ico">'+p[1]+'</span>'+p[2];b.onclick=()=>show(p[0]);$('sideNav').append(b)});bindTabs()}
 function bindTabs(){document.querySelectorAll('[data-tab]').forEach(b=>{b.onclick=()=>show(b.dataset.tab)})}
-function show(id){document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));if($(id))$(id).classList.add('active');document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));window.scrollTo({top:0,behavior:'smooth'});if(id==='messages')renderOutbox();if(id==='budget')renderExpenses();if(id==='library')renderPdfs()}
+function show(id){window.rimDismissTransientLayers?.('screen-navigation');document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));if($(id))$(id).classList.add('active');document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));window.scrollTo({top:0,behavior:'smooth'});if(id==='messages')renderOutbox();if(id==='budget')renderExpenses();if(id==='library')renderPdfs()}
 function safe(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderPosts(){const f=$('feed');f.innerHTML='';posts.forEach(p=>{const card=document.createElement('article');card.className='post';const top=document.createElement('div');top.className='posttop';const av=document.createElement('div');av.className='avatar';av.textContent=(p.name||'ر').slice(0,1);const meta=document.createElement('div');meta.className='postmeta';const b=document.createElement('b');b.textContent=p.name;const sm=document.createElement('small');sm.textContent=p.city+' · '+(p.time||'قبل قليل');meta.append(b,sm);const menu=document.createElement('button');menu.className='postmenu';menu.textContent='⋯';menu.onclick=()=>generic('خيارات المنشور','يمكن الإبلاغ عن المحتوى غير المناسب. فريق المراجعة غير مربوط بعد.');top.append(av,meta,menu);card.append(top);const txt=document.createElement('p');txt.className='posttext';txt.textContent=p.text;card.append(txt);if(p.image){const img=document.createElement('img');img.className='postpic';img.src=p.image;img.alt='صورة مرفقة';card.append(img)}const stats=document.createElement('div');stats.className='poststats';const l=document.createElement('span');l.textContent=p.likes+' إعجاب';const c=document.createElement('span');c.textContent=p.comments.length+' تعليق';stats.append(l,c);card.append(stats);const actions=document.createElement('div');actions.className='actions';const like=document.createElement('button');like.className=p.liked?'liked':'';like.textContent=p.liked?'♥ أعجبني':'♡ إعجاب';like.onclick=()=>{p.liked=!p.liked;p.likes+=p.liked?1:-1;write('posts',posts);renderPosts()};const comment=document.createElement('button');comment.textContent='◯ تعليق';comment.onclick=()=>openComments(p.id);const share=document.createElement('button');share.textContent='↗ مشاركة';share.onclick=()=>{const t='من اطلعلي: '+p.text;if(navigator.share)navigator.share({text:t}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('نُسخ نص المنشور')).catch(()=>toast(t));else toast(t)};const save=document.createElement('button');save.className=p.saved?'saved':'';save.textContent=p.saved?'★ محفوظ':'☆ حفظ';save.onclick=()=>{p.saved=!p.saved;write('posts',posts);renderPosts();toast(p.saved?'أضيف إلى المحفوظات':'أزيل من المحفوظات')};actions.append(like,comment,share,save);card.append(actions);f.append(card)});$('postCount').textContent=posts.length+' منشورات'}
 $('openPost').onclick=()=>{openDlg('postDialog');$('postText').value=$('draft').value;$('draft').value=''};$('bottomCreate').onclick=()=>{show('home');$('openPost').click()};$('draft').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('openPost').click()}};
@@ -1258,7 +1258,7 @@ document.querySelectorAll('[data-action="story"]').forEach(b=>b.onclick=()=>gene
 $('notifications').onclick=()=>generic('التنبيهات','لا توجد تنبيهات خادم في النسخة التجريبية.');
 function setNet(){ $('net').textContent=navigator.onLine?'● متصل':'● دون اتصال' }setNet();window.addEventListener('online',()=>{setNet();toast('عاد الاتصال. صندوق الصادر ما زال محلياً ولم يُرسل لغياب خادم المراسلة')});window.addEventListener('offline',()=>{setNet();toast('أنت دون اتصال. يمكنك كتابة منشورات ورسائل وحفظها محلياً')});
 nav();renderPosts();renderGroups();renderHomeGroups();renderProducts();renderPlaces();renderOutbox();renderExpenses();renderPdfs();syncProfile();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=68',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>window.location.reload())});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=82',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>window.location.reload())});
 })();
 </script><dialog id="rimAuthDialog" class="rim-auth-dialog"><div class="rim-auth-hero"><div class="rim-auth-mark">اطلعلي</div><div><b>أهلاً بك في اطلعلي</b><small>مجتمع موريتاني يجمع الناس والاهتمامات</small></div><button class="close" id="authClose" type="button" aria-label="إغلاق">×</button></div><div class="modalbody"><p class="filehint">اسم المستخدم يمكن أن يتكرر. رقم الهاتف لا يتكرر، وكلمة المرور خاصة بحسابك.</p><div class="rim-auth-tabs"><button type="button" id="authModeSignIn" class="active">تسجيل الدخول</button><button type="button" id="authModeSignUp">حساب جديد</button></div><div id="authSignupFields" hidden><label for="rimAuthName">الاسم الظاهر</label><input id="rimAuthName" autocomplete="name" placeholder="اسمك الذي يظهر للناس"><label for="rimAuthPhone">رقم الهاتف</label><input id="rimAuthPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+222XXXXXXXX"><label for="rimAuthCity">المدينة</label><select id="rimAuthCity"><option value="نواكشوط">نواكشوط</option><option value="نواذيبو">نواذيبو</option><option value="روصو">روصو</option><option value="كيفه">كيفه</option><option value="ألاك">ألاك</option><option value="النعمة">النعمة</option><option value="مدينة أخرى">مدينة أخرى</option></select><label for="rimAuthBirthDate">تاريخ الميلاد (خاص بحماية الحساب)</label><input id="rimAuthBirthDate" type="date" autocomplete="bday" required><label for="rimAuthGender">النوع (اختياري)</label><select id="rimAuthGender"><option value="prefer_not_to_say">أفضل عدم الإجابة</option><option value="female">أنثى</option><option value="male">ذكر</option><option value="other">آخر</option></select><p class="filehint">تاريخ الميلاد والبيانات الخاصة لا تظهر في ملفك العام.</p></div><div id="authLoginFields"><label for="rimAuthLoginPhone">رقم الهاتف</label><input id="rimAuthLoginPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+222XXXXXXXX"><label for="rimAuthPassword">كلمة المرور</label><input id="rimAuthPassword" type="password" autocomplete="current-password" placeholder="أدخل كلمة المرور"></div><div id="authSignupCredentials" hidden><label for="rimAuthNewUsername">اسم المستخدم</label><input id="rimAuthNewUsername" autocomplete="username" maxlength="32" placeholder="أي اسم تختاره ويمكن أن يتكرر"><label for="rimAuthNewPassword">كلمة المرور</label><input id="rimAuthNewPassword" type="password" autocomplete="new-password" placeholder="أنشئ كلمة مرور"></div><div id="rimAuthStatus" class="rim-auth-status" aria-live="polite"></div><div class="rim-auth-actions"><button class="primary" id="rimSignIn" type="button">دخول</button><button class="primary" id="rimSignUp" type="button" hidden>إنشاء الحساب</button><button class="ghost" id="rimSignOut" type="button" hidden>تسجيل الخروج</button></div><p class="rim-password-hint">لا نضع صيغة خاصة لاسم المستخدم ويمكن أن يتكرر. رقم الهاتف فريد، وكلمة المرور مطلوبة للدخول. لا تشارك كلمة مرورك مع أحد.</p></div></dialog>
 <script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
@@ -3073,6 +3073,7 @@ function rimCloseNewChatSearch(reason='close'){
   }
   try{document.getElementById('userSearchOpen')?.focus({preventScroll:true});}catch{}
 }
+window.rimCloseNewChatSearch=(reason='close')=>rimCloseNewChatSearch(reason);
 if(rimNewChatCloseButton){
   // Replace the generic data-close handler with a dedicated, touch-first close path.
   rimNewChatCloseButton.onclick=null;
@@ -3573,7 +3574,7 @@ const text=(el,value)=>{if(el)el.textContent=value==null?'':String(value)};
 const openAuth=()=>{const d=$('rimAuthDialog');if(d&&!d.open)d.showModal()};
 const openDialog=id=>{const d=$(id);if(d&&!d.open)d.showModal()};
 const fmt=value=>{try{return new Date(value).toLocaleString('ar-MR',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return ''}};
-const showTab=id=>{document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));window.scrollTo({top:0,behavior:'smooth'})};
+const showTab=id=>{window.rimDismissTransientLayers?.('screen-navigation');document.querySelectorAll('.screen').forEach(x=>x.classList.toggle('active',x.id===id));document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));window.scrollTo({top:0,behavior:'smooth'})};
 document.addEventListener('click',event=>{const button=event.target.closest('#profileBtn');if(!button)return;event.preventDefault();event.stopImmediatePropagation();showTab('profile');},true);
 function paintProfileAvatar(node,path,fallback){
  if(!node)return;node.replaceChildren();node.classList.toggle('has-photo',!!path);
@@ -4235,7 +4236,7 @@ let user=null,myProfile=null,publicId=null,publicData=null,publicPosts=[],public
 const toast=message=>{const el=$('toast');if(!el)return;el.textContent=message;el.style.display='block';clearTimeout(el._rimDictionaryTimer);el._rimDictionaryTimer=setTimeout(()=>el.style.display='none',3400)};
 const avatarUrl=path=>window.rimImageUrl?window.rimImageUrl('rim-avatars',path):'';
 const imageUrl=path=>path||'';
-function switchScreen(id){document.querySelectorAll('.screen').forEach(node=>node.classList.toggle('active',node.id===id));document.querySelectorAll('[data-tab]').forEach(node=>node.classList.toggle('active',node.dataset.tab===id));window.scrollTo({top:0,behavior:'smooth'})}
+function switchScreen(id){window.rimDismissTransientLayers?.('screen-navigation');document.querySelectorAll('.screen').forEach(node=>node.classList.toggle('active',node.id===id));document.querySelectorAll('[data-tab]').forEach(node=>node.classList.toggle('active',node.dataset.tab===id));window.scrollTo({top:0,behavior:'smooth'})}
 function paintAvatar(node,path,label){
  if(!node)return;node.replaceChildren();node.classList.toggle('has-photo',!!path);
  if(path){const img=document.createElement('img');img.className='rim-avatar-photo';img.alt='';img.loading='lazy';img.src=avatarUrl(path);img.onerror=()=>{node.classList.remove('has-photo');node.textContent=(label||'ر').slice(0,1)};node.append(img)}
@@ -4506,6 +4507,42 @@ html[data-theme="dark"] .rim-chat-audio-v66,html[data-theme="dark"] .rim-chat-fi
   if(error||!data){status.textContent='هذا الملف الشخصي غير متاح أو لا تملك صلاحية عرضه.';return;}
   name.textContent=data.display_name||'عضو اطلعلي';username.textContent=data.username?'@'+data.username:'';bio.textContent=data.bio||'لا توجد نبذة شخصية.';status.textContent='';
  },true);
+})();
+</script>
+
+<script id="rim-navigation-layer-fix-v82">
+(function(){
+'use strict';
+function closeOne(dialog,reason){
+ if(!dialog)return;
+ if(dialog.id==='newChatDialog'&&typeof window.rimCloseNewChatSearch==='function'){
+  window.rimCloseNewChatSearch(reason);return;
+ }
+ try{if(dialog.open)dialog.close(reason);else dialog.removeAttribute('open');}
+ catch{dialog.removeAttribute('open');}
+ dialog.removeAttribute('open');
+}
+window.rimDismissTransientLayers=function(reason='navigation'){
+ const search=document.getElementById('newChatDialog');
+ if(search?.open&&typeof window.rimCloseNewChatSearch==='function'){
+  window.rimCloseNewChatSearch(reason);
+ }
+ document.querySelectorAll('dialog[open]').forEach(dialog=>closeOne(dialog,reason));
+ // Recover from stale fallback layers left by older app builds.
+ document.getElementById('rimModalFallbackBackdropV77')?.remove();
+ window.__rimModalFallbackActive=null;
+ document.body?.style.removeProperty('overflow');
+ document.getElementById('rimMessageMenu')?.remove();
+ document.getElementById('rimStickerTrayV50')?.setAttribute('hidden','');
+};
+document.addEventListener('click',event=>{
+ const target=event.target?.closest?.(
+  '[data-tab],#profileBtn,#authOpen,#settingsMessages,#settingsNotifications,'+
+  '#settingsEditProfile,#openAccountSettings,#myOutbox,#mySaved'
+ );
+ if(!target)return;
+ window.rimDismissTransientLayers('navigation');
+},true);
 })();
 </script>
 </body></html>
