@@ -38,6 +38,124 @@
     });
   }
 
+  function installGroupButton() {
+    const heading = document.querySelector('#messages .rim-inbox-heading');
+    if (!heading || $('rimStartGroupV85')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'rimStartGroupV85';
+    button.className = 'rim-start-chat-v85 rim-start-group-v85';
+    button.textContent = '👥';
+    button.title = 'إنشاء مجموعة جديدة';
+    button.setAttribute('aria-label', 'إنشاء مجموعة جديدة');
+    const counter = $('chatTotal');
+    if (counter && counter.parentElement === heading) heading.insertBefore(button, counter);
+    else heading.append(button);
+    button.addEventListener('click', () => {
+      if (typeof window.createGroup === 'function') {
+        window.createGroup();
+      } else {
+        toast('تعذر فتح نموذج إنشاء المجموعة');
+      }
+    });
+  }
+
+  function installHeaderIcons() {
+    const icons = {
+      backChats: ['العودة إلى قائمة المحادثات', '<path d="M9 5 16 12 9 19"/>'],
+      rimCallAudioV50: ['مكالمة صوتية', '<path d="M5 4h3l2 5-2 1.8a15 15 0 0 0 5.2 5.2L15 14l5 2v3a2 2 0 0 1-2 2C10 21 3 14 3 6a2 2 0 0 1 2-2Z"/>'],
+      rimCallVideoV50: ['مكالمة فيديو', '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3z"/>'],
+      rimChatMoreV50: ['المزيد من خيارات المحادثة', '<circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>'],
+      chatDetails: ['أعضاء المحادثة', '<path d="M16 20v-1.5a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4V20"/><circle cx="9.5" cy="7" r="3.5"/><path d="M17 11a3.5 3.5 0 0 0 0-7M21 20v-1.5a4 4 0 0 0-3-3.87"/>'],
+      chatPrivacy: ['إعدادات المحادثة', '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>']
+    };
+    Object.entries(icons).forEach(([id, [label, paths]]) => {
+      const button = $(id);
+      if (!button) return;
+      button.replaceChildren();
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.innerHTML = paths;
+      button.append(svg);
+      button.setAttribute('aria-label', label);
+      button.title = label;
+    });
+  }
+
+  function installEmojiPicker() {
+    const composer = document.querySelector('#messages .rim-composer');
+    const input = $('messageDraft');
+    const view = $('chatView');
+    if (!composer || !input || !view || $('rimEmojiBtnV85')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'rimEmojiBtnV85';
+    button.className = 'rim-composer-action-v50';
+    button.textContent = '☺';
+    button.title = 'إدراج رمز تعبيري';
+    button.setAttribute('aria-label', 'إدراج رمز تعبيري');
+    button.setAttribute('aria-expanded', 'false');
+    composer.insertBefore(button, input);
+
+    const tray = document.createElement('div');
+    tray.id = 'rimEmojiTrayV85';
+    tray.hidden = true;
+    tray.setAttribute('role', 'group');
+    tray.setAttribute('aria-label', 'الرموز التعبيرية');
+    const emojis = ['😀','😂','🥰','😍','😊','😉','🤔','😮','😢','😭','😎','🥳','🤝','🙏','👍','👎','❤️','💚','🔥','🎉','✨','💯','👏','🙌','🤗','😴','✅','❓','⭐','🌹','☀️','🇲🇷','📍','💬','🎵','📷'];
+    emojis.forEach((emoji) => {
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.textContent = emoji;
+      choice.setAttribute('aria-label', 'إدراج ' + emoji);
+      choice.addEventListener('click', () => {
+        const start = input.selectionStart ?? input.value.length;
+        const end = input.selectionEnd ?? input.value.length;
+        input.setRangeText(emoji, start, end, 'end');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.focus();
+        tray.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+      });
+      tray.append(choice);
+    });
+    view.append(tray);
+    button.addEventListener('click', () => {
+      tray.hidden = !tray.hidden;
+      button.setAttribute('aria-expanded', String(!tray.hidden));
+      if (!tray.hidden) tray.querySelector('button')?.focus();
+    });
+    document.addEventListener('pointerdown', (event) => {
+      if (tray.hidden || tray.contains(event.target) || button.contains(event.target)) return;
+      tray.hidden = true;
+      button.setAttribute('aria-expanded', 'false');
+    }, true);
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !tray.hidden) {
+        tray.hidden = true;
+        button.setAttribute('aria-expanded', 'false');
+        button.focus();
+      }
+    });
+  }
+
+  function installComposerState() {
+    const composer = document.querySelector('#messages .rim-composer');
+    const input = $('messageDraft');
+    const file = $('messageFile');
+    if (!composer || !input || composer.dataset.rimV85State === '1') return;
+    composer.dataset.rimV85State = '1';
+    const sync = () => {
+      const hasContent = !!input.value.trim() || !!file?.files?.length;
+      composer.classList.toggle('is-empty-v85', !hasContent);
+      composer.classList.toggle('is-composing-v85', hasContent);
+    };
+    input.addEventListener('input', sync);
+    file?.addEventListener('change', sync);
+    sync();
+  }
+
   function installScrollButton() {
     const view = $('chatView');
     const body = $('chatBody');
@@ -245,6 +363,10 @@
 
   function init() {
     installComposeButton();
+    installGroupButton();
+    installHeaderIcons();
+    installEmojiPicker();
+    installComposerState();
     installScrollButton();
     installComposer();
     installMessageEnhancements();
