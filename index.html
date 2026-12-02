@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="75"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="76"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -2664,7 +2664,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callChannelPromise=null;callChannelPromiseFor=null;callChannelPromiseCancel=null;
     if(old){try{await sb.removeChannel(old);}catch{}}
   }
-  async function closeCall(sendSignal=true,finalStatus=null){
+  async function closeCall(sendSignal=true,finalStatus=null,options={}){
     callAttemptSeq++;
     const previousState=callState,sessionId=callSessionId,peer=callPeer,started=callStartedAt;
     if(callTimer){clearTimeout(callTimer);callTimer=null;}
@@ -2685,7 +2685,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callLocal=null;callRemote=null;callIceQueue=[];callPendingOffer=null;callPeer=null;callConversation=null;callType=null;callState='idle';callSessionId=null;callStartedAt=0;callMicMuted=false;callCameraDisabled=false;callSpeakerMuted=false;
     ['rimLocalVideoV50','rimRemoteVideoV50','rimRemoteAudioV50'].forEach(id=>{const n=$(id);if(n){n.pause?.();n.srcObject=null;}});
     if($('rimCallAvatarV70'))$('rimCallAvatarV70').hidden=false;
-    if(callDialog.open)callDialog.close();callButtons();await removeCallChannel();
+    if(options.keepOpen){
+      $('rimCallTitleV50').textContent=options.title||'حالة المكالمة';
+      callStatus(options.message||'انتهت المكالمة');
+      $('rimCallHangupV50').textContent='إغلاق';
+      $('rimCallHangupV50').disabled=false;
+      callButtons(false,false,true);
+      if(!callDialog.open)callDialog.showModal();
+      try{callDialog.focus({preventScroll:true});}catch{}
+    }else{
+      if(callDialog.open)callDialog.close();
+      $('rimCallHangupV50').textContent='إنهاء المكالمة';
+      callButtons();
+    }
+    await removeCallChannel();
   }
   async function setupPeerConnection(type){
     callPC=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
@@ -2704,8 +2717,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       if(callPC.connectionState==='connected'){callState='connected';startCallDuration();callStatus('متصل');callButtons(false,false,true);}
       if(callPC.connectionState==='disconnected')callStatus('الاتصال غير مستقر، نحاول استعادته…');
       if(callPC.connectionState==='failed'){
-        callStatus('تعذّر إنشاء اتصال ثابت بهذه الشبكة. أنهينا المحاولة بأمان.');
-        void closeCall(false,'failed');
+        void closeCall(false,'failed',{keepOpen:true,title:'تعذّر الاتصال',message:'تعذّر إنشاء اتصال ثابت بهذه الشبكة. تحقق من الإنترنت أو جرّب شبكة أخرى.'});
       }
     };
     $('rimLocalVideoV50').srcObject=type==='video'?callLocal:null;
@@ -2728,9 +2740,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       await callPC.setRemoteDescription(p.answer);await applyQueuedIce();callState='connecting';callStatus('تم قبول المكالمة، جارٍ ربط الصوت والصورة…');callButtons(false,false,true);
     }else if(p.kind==='candidate'&&p.candidate){
       const c=new RTCIceCandidate(p.candidate);if(callPC?.remoteDescription)await callPC.addIceCandidate(c);else callIceQueue.push(c);
-    }else if(p.kind==='reject'){callStatus('تم رفض المكالمة');await closeCall(false,'rejected');}
-    else if(p.kind==='busy'){callStatus('الطرف الآخر مشغول');await closeCall(false,'rejected');}
-    else if(p.kind==='hangup'){callStatus('أنهى الطرف الآخر المكالمة');await closeCall(false,'ended');}
+    }else if(p.kind==='reject'){
+      await closeCall(false,'rejected',{keepOpen:true,title:'تم رفض المكالمة',message:'رفض الطرف الآخر المكالمة.'});
+    }else if(p.kind==='busy'){
+      await closeCall(false,'rejected',{keepOpen:true,title:'الطرف الآخر مشغول',message:'الطرف الآخر مشغول الآن.'});
+    }else if(p.kind==='hangup'){
+      await closeCall(false,'ended',{keepOpen:true,title:'انتهت المكالمة',message:'أنهى الطرف الآخر المكالمة.'});
+    }
   }
   async function joinCallChannel(id){
     if(callReady&&callChannel&&callConversation===id)return true;
@@ -2776,6 +2792,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     const attempt=++callAttemptSeq,requestedConversation=activeConversation;
     callConversation=requestedConversation;callType=type;callState='outgoing';callStartedAt=0;callSessionId=null;
     $('rimCallTitleV50').textContent=type==='video'?'مكالمة فيديو صادرة':'مكالمة صوتية صادرة';
+    $('rimCallHangupV50').textContent='إنهاء المكالمة';$('rimCallHangupV50').disabled=false;
     $('rimCallAvatarV70').textContent=(peerTitle().trim().slice(0,1)||'ر');$('rimCallAvatarV70').hidden=false;
     callStatus('جارٍ تجهيز المكالمة…');callButtons(false,false,true);
     if(!callDialog.open)callDialog.showModal();
@@ -2791,7 +2808,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       if(created.error||!created.data?.id)throw new Error(created.error?.message||'تعذر إنشاء جلسة المكالمة');
       if(attempt!==callAttemptSeq||callState!=='outgoing'){await finalizeIncomingCall(created.data.id,'missed');return;}
       callSessionId=created.data.id;
-      callTimer=setTimeout(()=>{if(callState==='outgoing'){callStatus('لم يرد الطرف الآخر');void closeCall(true,'missed');}},35000);
+      callTimer=setTimeout(()=>{if(callState==='outgoing')void closeCall(true,'missed',{keepOpen:true,title:'لم يتم الرد',message:'لم يرد الطرف الآخر على المكالمة.'});},35000);
       await ready;
       if(attempt!==callAttemptSeq||callState!=='outgoing')return;
       callStatus('تم الرد — جارٍ تشغيل الميكروفون والكاميرا…');
@@ -2801,8 +2818,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       callStatus('يرن على الطرف الآخر…');
     }catch(error){
       if(attempt!==callAttemptSeq)return;
-      say('تعذر بدء المكالمة: '+(error?.message||'تحقق من الاتصال والأذونات'));
-      await closeCall(false,'failed');
+      const detail=error?.message||'تحقق من الاتصال والأذونات';
+      console.error('[call] start failed',error);
+      await closeCall(false,'failed',{keepOpen:true,title:'تعذّر بدء المكالمة',message:'لم نتمكن من بدء الاتصال: '+detail});
     }
   }
   async function acceptCall(){
@@ -2814,7 +2832,11 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       await setupPeerConnection(callType);callButtons(false,false,true);await callPC.setRemoteDescription(callPendingOffer);await applyQueuedIce();
       const answer=await callPC.createAnswer();await callPC.setLocalDescription(answer);await callSend('answer',{answer:callPC.localDescription});
       callState='connecting';callStatus('تم قبول المكالمة، جارٍ ربط الصوت والصورة…');callButtons(false,false,true);
-    }catch(error){say('تعذر قبول المكالمة: '+(error?.message||'تحقق من إذن الميكروفون والكاميرا'));await closeCall(true,'failed');}
+    }catch(error){
+      const detail=error?.message||'تحقق من إذن الميكروفون والكاميرا';
+      console.error('[call] accept failed',error);
+      await closeCall(false,'failed',{keepOpen:true,title:'تعذّر قبول المكالمة',message:'تعذّر تشغيل الميكروفون أو الكاميرا: '+detail});
+    }
   }
   function addToolbarControl(id,label,title,afterId){
     if($(id))return $(id);
@@ -2927,8 +2949,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     $('rimCallTitleV50').textContent=(callType==='video'?'مكالمة فيديو واردة من ':'مكالمة صوتية واردة من ')+defaultCaller;
     $('rimCallAvatarV70').textContent='ر';$('rimCallAvatarV70').hidden=false;
     callStatus('يتصل بك الآن');callButtons(true,true,false);$('rimCallAcceptV50').disabled=true;
+    $('rimCallHangupV50').textContent='إنهاء المكالمة';
     if(!callDialog.open)callDialog.showModal();
-    callTimer=setTimeout(()=>{if(callState==='incoming'&&callSessionId===incomingSession)void closeCall(false,'missed');},35000);
+    callTimer=setTimeout(()=>{if(callState==='incoming'&&callSessionId===incomingSession)void closeCall(false,'missed',{keepOpen:true,title:'مكالمة فائتة',message:'انتهت مهلة الرد على المكالمة الواردة.'});},35000);
     void sb.from('profiles').select('display_name').eq('id',row.caller_id).maybeSingle().then(profileResult=>{
       if(callSessionId!==incomingSession||callState!=='incoming')return;
       const callerName=profileResult.data?.display_name||defaultCaller;
@@ -2936,7 +2959,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       $('rimCallAvatarV70').textContent=(callerName.trim().slice(0,1)||'ر');
     }).catch(()=>{});
     try{const joined=await joinCallChannel(callConversation);if(joined&&callSessionId===incomingSession)await callSend('ready');}
-    catch(error){if(callSessionId===incomingSession){say('تعذر استقبال المكالمة: '+(error?.message||'قناة الاتصال غير متاحة'));await closeCall(false,'failed');}return;}
+    catch(error){if(callSessionId===incomingSession){console.error('[call] incoming setup failed',error);await closeCall(false,'failed',{keepOpen:true,title:'تعذّر استقبال المكالمة',message:'تعذّر تفعيل قناة الاتصال: '+(error?.message||'تحقق من الإنترنت')});}return;}
   }
   async function startCallInbox(userId){
     if(!userId)return;if(callInboxChannel&&callInboxUserId===userId)return;
@@ -3270,19 +3293,42 @@ function rimOpenMessageMenu(message,x,y){
 }
 function rimBindMessageInteractions(bubble,message){
   bubble.dataset.messageId=message.id;bubble.style.touchAction='pan-y';
-  let timer=null,startX=0,startY=0;
-  const clear=()=>{if(timer){clearTimeout(timer);timer=null;}};
+  let timer=null,startX=0,startY=0,pointerId=null;
+  const ignored=target=>target?.closest?.('a,input,select,textarea,.rim-reaction-chip,video,audio');
+  const clear=()=>{
+    if(timer){clearTimeout(timer);timer=null;}
+    if(pointerId!==null){
+      try{if(bubble.hasPointerCapture?.(pointerId))bubble.releasePointerCapture(pointerId);}catch{}
+      pointerId=null;
+    }
+  };
+  const begin=(x,y,id=null)=>{
+    if(timer)return;
+    startX=x;startY=y;pointerId=id;
+    timer=setTimeout(()=>{
+      timer=null;
+      rimOpenMessageMenu(message,startX,startY);
+    },420);
+  };
   bubble.addEventListener('pointerdown',event=>{
     if(event.pointerType==='mouse'&&event.button!==0)return;
-    if(event.target.closest('a,input,select,textarea,.rim-reaction-chip'))return;
-    startX=event.clientX;startY=event.clientY;clear();
+    if(ignored(event.target))return;
     try{bubble.setPointerCapture(event.pointerId);}catch{}
-    timer=setTimeout(()=>{timer=null;rimOpenMessageMenu(message,startX,startY);},420);
+    begin(event.clientX,event.clientY,event.pointerId);
+  },{passive:true});
+  bubble.addEventListener('touchstart',event=>{
+    if(timer||ignored(event.target))return;
+    const touch=event.changedTouches?.[0];
+    if(touch)begin(touch.clientX,touch.clientY,null);
   },{passive:true});
   bubble.addEventListener('pointermove',event=>{
     if(timer&&Math.hypot(event.clientX-startX,event.clientY-startY)>16)clear();
   },{passive:true});
-  ['pointerup','pointercancel','dragstart'].forEach(type=>bubble.addEventListener(type,clear,{passive:true}));
+  bubble.addEventListener('touchmove',event=>{
+    const touch=event.changedTouches?.[0];
+    if(timer&&touch&&Math.hypot(touch.clientX-startX,touch.clientY-startY)>16)clear();
+  },{passive:true});
+  ['pointerup','pointercancel','touchend','touchcancel','dragstart'].forEach(type=>bubble.addEventListener(type,clear,{passive:true}));
   bubble.addEventListener('contextmenu',event=>{
     event.preventDefault();
     rimOpenMessageMenu(message,event.clientX,event.clientY);
@@ -3301,6 +3347,47 @@ function rimRenderReactions(bubble,message,reactionRows){
 document.getElementById('userSearchOpen')?.addEventListener('click',()=>{
   if(typeof window.rimOpenNewConversation==='function') void window.rimOpenNewConversation();
 });
+
+/* v76: one native dialog at a time prevents stale modal screens covering calls. */
+(function rimInstallModalStackV76(){
+  const proto=window.HTMLDialogElement?.prototype;
+  if(!proto||proto.__rimModalStackV76)return;
+  const nativeShow=proto.showModal,nativeClose=proto.close;
+  Object.defineProperty(proto,'showModal',{configurable:true,writable:true,value:function(...args){
+    document.querySelectorAll('dialog[open]').forEach(other=>{
+      if(other===this)return;
+      try{other.close('superseded');}catch{other.removeAttribute('open');}
+    });
+    if(!this.isConnected)document.body.append(this);
+    if(this.open){try{this.close('reopened');}catch{this.removeAttribute('open');}}
+    try{
+      if(typeof nativeShow==='function')return nativeShow.apply(this,args);
+      throw new Error('showModal is unavailable');
+    }catch(error){
+      console.warn('[modal] native dialog fallback',error);
+      this.setAttribute('open','');
+      this.dataset.rimModalFallback='1';
+      this.style.setProperty('position','fixed','important');
+      this.style.setProperty('z-index','2147483600','important');
+      this.style.setProperty('display','flex','important');
+    }
+  }});
+  Object.defineProperty(proto,'close',{configurable:true,writable:true,value:function(...args){
+    try{
+      if(typeof nativeClose==='function')return nativeClose.apply(this,args);
+      this.removeAttribute('open');
+    }catch(error){this.removeAttribute('open');}
+    finally{
+      if(this.dataset.rimModalFallback==='1'){
+        delete this.dataset.rimModalFallback;
+        this.style.removeProperty('position');
+        this.style.removeProperty('z-index');
+        this.style.removeProperty('display');
+      }
+    }
+  }});
+  proto.__rimModalStackV76=true;
+})();
 </script>
 </script><script id="rim-community-features">
 (function(){
