@@ -38,4 +38,7 @@ test('database policy and trigger remain the server-side authority for moderatio
   assert.ok(snapshot.includes('CREATE OR REPLACE FUNCTION public.set_report_review_audit()'));
   assert.ok(snapshot.includes('NEW.reviewed_by := auth.uid()'));
   assert.ok(snapshot.includes('NEW.reviewed_at := now()'));
+  const migration = read('supabase/migrations/20261202210040_restrict_report_moderator_predicate.sql');
+  assert.ok(migration.includes('FROM PUBLIC, anon'));
+  assert.ok(migration.includes('TO authenticated, service_role'));
 });
