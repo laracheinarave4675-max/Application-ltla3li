@@ -626,25 +626,55 @@
   }
   async function renderMembers(body,token){
     if(isGroup()){
-      const groupId=window.rimActiveConversationGroupId;
-      const [members,roles]=await Promise.all([
+      const groupId=window.rimActiveConversationGroupId,uid=currentUser()?.id;
+      const [members,roles,tags]=await Promise.all([
         sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)')
           .eq('conversation_id',conversationId()).order('joined_at',{ascending:true}),
-        sb.from('group_members').select('user_id,role').eq('group_id',groupId)
+        sb.from('group_members').select('user_id,role').eq('group_id',groupId),
+        sb.from('group_member_tags').select('user_id,tag').eq('group_id',groupId)
       ]);
       if(token!==state.renderToken)return;
       if(members.error)throw members.error;
       if(roles.error)throw roles.error;
+      if(tags.error)throw tags.error;
       const roleMap=new Map((roles.data||[]).map(x=>[x.user_id,x.role]));
+      const tagMap=new Map((tags.data||[]).map(x=>[x.user_id,x.tag]));
+      const ownTag=tagMap.get(uid)||'';
+      addSection(body,'وسمي داخل هذه المجموعة');
+      const tagCard=el('section','rim-group-create-card-v102 rim-group-member-tag-editor-v103');
+      const tagInput=el('input','rim-suite-input');tagInput.type='text';tagInput.maxLength=48;
+      tagInput.value=ownTag;tagInput.placeholder='مثلاً: المنسق، ولي أمر، طالب...';
+      addField(tagCard,'وسم قصير يوضح دورك في هذه المجموعة',tagInput);
+      addButton(tagCard,'حفظ الوسم',async()=>{
+        const value=tagInput.value.trim();
+        if(!value){
+          const removed=await sb.from('group_member_tags').delete().eq('group_id',groupId).eq('user_id',uid);
+          if(removed.error)throw removed.error;
+          notify('أزيل وسمك من المجموعة.');
+        }else{
+          if(value.length<2||value.length>48){notify('يجب أن يكون الوسم بين حرفين و48 حرفاً.');return;}
+          const saved=await sb.from('group_member_tags').upsert({
+            group_id:groupId,user_id:uid,tag:value
+          },{onConflict:'group_id,user_id'});
+          if(saved.error)throw saved.error;
+          notify('تم تحديث وسمك في المجموعة.');
+        }
+        await renderPanel();
+      },{className:'rim-suite-primary'});
+      body.append(tagCard);
+      addSection(body,'أعضاء المجموعة');
       (members.data||[]).forEach(member=>{
         const profile=Array.isArray(member.profiles)?member.profiles[0]:member.profiles||{};
         const row=el('div','rim-suite-member-row');
         const avatar=el('span','rim-suite-member-avatar',profile.display_name?.slice(0,1)||'👤');
         const copy=el('div','rim-suite-member-copy');
-        copy.append(el('strong','',profile.display_name||'عضو اطلعلي'));
-        copy.append(el('small','',(roleMap.get(member.user_id)||'عضو')+' · '+(profile.city||'موريتانيا')));
+        const name=el('strong','',profile.display_name||'عضو اطلعلي');
+        const tag=tagMap.get(member.user_id);
+        if(tag)name.append(el('span','rim-group-member-tag-v103',tag));
+        copy.append(name);
+        copy.append(el('small','',(roleMap.get(member.user_id)==='owner'?'منشئ المجموعة':roleMap.get(member.user_id)==='moderator'?'مشرف':'عضو')+' · '+(profile.city||'موريتانيا')));
         row.append(avatar,copy);
-        if(member.user_id!==currentUser().id){
+        if(member.user_id!==uid){
           const dm=el('button','rim-suite-small-button','مراسلة');
           dm.type='button';dm.addEventListener('click',async()=>{
             await window.rimOpenDirectConversation?.(member.user_id,profile.display_name||'عضو',profile.avatar_path);
@@ -654,10 +684,11 @@
         }
         body.append(row);
       });
-      const group=state.group||await getGroup();
-      const ownRole=roleMap.get(currentUser()?.id);
-      if(group?.created_by===currentUser()?.id||ownRole==='owner'||ownRole==='moderator'){
-        addAction(body,'إدارة المجموعة','إدارة الأعضاء والأدوار وبيانات المجموعة','⚙',()=>navigate('admin'));
+      const group=await getGroup();
+      if(token!==state.renderToken)return;
+      const ownRole=roleMap.get(uid);
+      if(group?.created_by===uid||ownRole==='owner'||ownRole==='moderator'){
+        addAction(body,'إدارة المجموعة','طلبات الانضمام وروابط الدعوة وصلاحيات الأعضاء','⚙',()=>navigate('admin'));
       }
       addAction(body,'استفتاءات المجموعة','إنشاء استفتاء أو مراجعة النتائج','☑',()=>navigate('polls'));
       addAction(body,'فعاليات المجموعة','المواعيد واللقاءات القادمة','📅',()=>navigate('events'));
