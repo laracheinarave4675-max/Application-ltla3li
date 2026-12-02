@@ -14,6 +14,7 @@ const applicationFiles = [
   'scripts/chat-profile-preview-v90.js',
   'scripts/navigation-layer-fix-v90.js',
   'scripts/moderation-console-v93.js',
+  'messenger-suite-v100.js',
 ];
 
 // Source order follows the order in which the browser receives the classic scripts.

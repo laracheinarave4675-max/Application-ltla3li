@@ -45,7 +45,8 @@ test('all extracted application scripts parse as classic JavaScript', () => {
     'scripts/product-dictionary-runtime-v90.js',
     'scripts/chat-profile-preview-v90.js',
     'scripts/navigation-layer-fix-v90.js',
-    'scripts/moderation-console-v93.js'
+    'scripts/moderation-console-v93.js',
+    'messenger-suite-v100.js'
   ];
   for (const path of files) {
     const code = read(path);

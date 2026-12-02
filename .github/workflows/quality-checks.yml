@@ -6,6 +6,7 @@ on:
     branches:
       - codex/otlaaly-stability-hardening
       - codex/otlaaly-production-hardening
+      - codex/messenger-suite-v100
 
 permissions:
   contents: read
