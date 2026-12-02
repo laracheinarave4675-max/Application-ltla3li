@@ -182,3 +182,57 @@ html[data-theme="dark"] #rimMessageMenu .rim-message-menu-item{color:#eaf7ee!imp
   }
   #rimChatActionsV50[open]{width:calc(100vw - 22px)!important;max-width:none!important}
 }
+
+
+/* v87: accessible, reliably dismissible conversation-actions dialog */
+#rimChatActionsV50{
+  width:min(560px,calc(100vw - 28px))!important;
+  max-width:560px!important;max-height:min(88dvh,760px)!important;
+  overflow:auto!important;margin:auto!important;inset:0!important;
+  border:1px solid #355346!important;border-radius:22px!important;
+  background:#142b35!important;color:#f2fff7!important;
+  box-shadow:0 24px 80px rgba(0,0,0,.48)!important;
+}
+#rimChatActionsV50::backdrop{background:rgba(3,13,10,.72)!important;backdrop-filter:blur(4px)}
+#rimChatActionsV50 .rim-privacy-head{
+  min-height:66px!important;background:#193b37!important;
+  border-bottom:1px solid #42665b!important;
+}
+#rimChatActionsV50 .rim-privacy-head b{color:#f3fff7!important;font-size:19px!important;font-weight:850!important}
+#rimChatActionsV50 #rimCloseActionsV50{
+  display:grid!important;place-items:center!important;flex:none!important;
+  width:42px!important;height:42px!important;padding:0!important;
+  border:1px solid #a8c9b8!important;border-radius:13px!important;
+  background:#e8f6ee!important;color:#124b37!important;
+  font-size:27px!important;line-height:1!important;cursor:pointer!important;
+}
+#rimChatActionsV50 .rim-privacy-content{color:#edf8f1!important}
+#rimChatActionsV50 .rim-privacy-help{color:#c4d8ce!important;line-height:1.9!important}
+#rimChatActionsV50 .rim-privacy-option{color:#eafff1!important}
+#rimChatActionsV50 select{
+  min-height:48px!important;border:1px solid #577568!important;
+  border-radius:14px!important;background:#213b42!important;
+  color:#fff!important;font-size:15px!important;
+}
+#rimChatActionsV50 .rim-privacy-actions{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:10px!important;border-top:1px solid #426054!important;
+}
+#rimChatActionsV50 .rim-privacy-actions button{
+  min-height:54px!important;padding:10px 12px!important;
+  border:1px solid #168b67!important;border-radius:15px!important;
+  background:#087b59!important;color:#fff!important;
+  font-size:14px!important;font-weight:800!important;
+}
+#rimChatActionsV50 .rim-privacy-actions button.rim-danger-v50{
+  background:#fff0ee!important;color:#9e2722!important;border-color:#e8b6b1!important;
+}
+#rimChatActionsV50 #rimCloseActionsSecondaryV50{
+  background:#eaf4ee!important;color:#174c38!important;border-color:#b7d1c1!important;
+}
+#rimChatActionsV50:not([open]){display:none!important}
+@media(max-width:520px){
+  #rimChatActionsV50{width:calc(100vw - 24px)!important;max-height:84dvh!important;border-radius:20px!important}
+  #rimChatActionsV50 .rim-privacy-actions{gap:8px!important;padding:12px!important}
+  #rimChatActionsV50 .rim-privacy-actions button{min-height:50px!important;font-size:13px!important}
+}
