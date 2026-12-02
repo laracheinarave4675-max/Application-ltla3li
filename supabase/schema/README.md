@@ -47,7 +47,8 @@ The live project had these functions active at snapshot time:
 | `rim-register` | 12 | Disabled; validates request/origin and rate-limits internally |
 | `rim-username-auth` | 11 | Disabled; validates credentials/session internally |
 | `rim-recovery` | 3 | Disabled; validates recovery flow internally |
-| `rim-delete-account` | 4 | Disabled; validates bearer session and current password internally |\n| `rim-turn-credentials` | 1 | Enabled; requires a valid signed-in user JWT |
+| `rim-delete-account` | 4 | Disabled; validates bearer session and current password internally |
+| `rim-turn-credentials` | 1 | Enabled; requires a valid signed-in user JWT |
 
 Their source files are stored under `supabase/functions/`. For a new project, review each function's verification mode and origin allow-list before deployment. TURN remains optional; the endpoint returns `configured:false` until both TURN secrets are configured.
 
