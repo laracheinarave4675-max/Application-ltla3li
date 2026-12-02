@@ -3432,6 +3432,7 @@ async function rimForwardMessage(message,targetConversation){
     rimV49Toast('تمت إعادة توجيه الرسالة');void loadChats();
   }catch(error){rimV49Toast('تعذرت إعادة التوجيه: '+(error?.message||''));}
 }
+const rimReactionSet = ['👍','❤️','😂','😮','😢','🙏','🎉'];
 function rimOpenMessageMenu(message,x,y){
   rimRemoveMessageMenu();const menu=document.createElement('div');menu.id='rimMessageMenu';menu.className='rim-message-menu';menu.setAttribute('role','menu');
   const place=()=>{
