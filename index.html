@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="84"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="85"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -1082,7 +1082,7 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <link rel="stylesheet" href="/leaflet.css"><link rel="stylesheet" href="/offline-map-v52.css">
 <link rel="stylesheet" href="/users-v55.css">
 <link rel="stylesheet" href="/chat-v62.css">
-<link rel="stylesheet" href="/otlaaly-v67-mobile-header.css"><link rel="stylesheet" href="/otlaaly-v70-chat-polish.css">
+<link rel="stylesheet" href="/otlaaly-v67-mobile-header.css"><link rel="stylesheet" href="/otlaaly-v70-chat-polish.css"><link rel="stylesheet" href="/messenger-v85.css">
 </head><body><div class="app">
 <header class="top"><div class="brand"><div class="logo">ر</div><div>اطلعلي<span class="tagline">مجتمعنا في مكان واحد</span></div><button class="iconbtn user-search-top-button" id="userSearchOpen" type="button" aria-label="البحث عن المستخدمين" title="البحث عن المستخدمين"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></div><div class="top-actions"><button class="ghost language-toggle" id="languageToggle" type="button" aria-label="Passer au français">FR</button><button class="ghost" id="authOpen" style="padding:8px 12px;border-radius:18px;font-size:12px">دخول / حساب جديد</button><span class="net" id="net">● متصل</span><button class="iconbtn" id="notifications" aria-label="التنبيهات" title="التنبيهات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button><button class="iconbtn" id="profileBtn" aria-label="الملف الشخصي" title="الملف الشخصي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5"/></svg></button></div></header>
 <div class="layout">
@@ -3378,6 +3378,7 @@ function rimSetReply(message){
   document.getElementById('messageDraft')?.focus();
   rimRemoveMessageMenu();
 }
+window.rimSetReplyV85 = rimSetReply;
 
 document.addEventListener('click',event=>{
   const save=event.target.closest('#rimSaveChatPrivacy');
@@ -3403,6 +3404,7 @@ async function rimToggleReaction(messageId,emoji){
   else result=await sb.from('message_reactions').upsert({message_id:messageId,user_id:user.id,emoji},{onConflict:'message_id,user_id'});
   if(result.error)rimV49Toast('تعذر حفظ التفاعل: '+result.error.message);else await loadMessages();
 }
+window.rimToggleReactionV85 = rimToggleReaction;
 function rimRemoveMessageMenu(){document.getElementById('rimMessageMenu')?.remove();}
 function rimMenuButton(label,fn,extra=''){
   const b=document.createElement('button');b.type='button';b.className='rim-message-menu-item '+extra;b.textContent=label;b.addEventListener('click',async()=>{rimRemoveMessageMenu();await fn();});return b;
@@ -4620,4 +4622,4 @@ document.addEventListener('click',event=>{
 },true);
 })();
 </script>
-<script src="/otlaaly-recovery-v84.js" defer></script></body></html>
+<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script></body></html>
