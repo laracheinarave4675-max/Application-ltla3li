@@ -1029,7 +1029,7 @@
       notify(savedState.saved?'حُفظت الرسالة.':'أزيلت الرسالة من المحفوظات.');
       closeMessageMenuV101();
     });
-    messageMenuItemV101(more,savedState.pinned?'إدارة تثبيت الرسالة':'تثبيت الرسالة',()=>{
+    const pinButton=messageMenuItemV101(more,savedState.pinned?'إدارة تثبيت الرسالة':'تثبيت الرسالة',()=>{
       closeMessageMenuV101();openPanel('pinned',{message});
     });
 
@@ -1094,6 +1094,7 @@
       if(!menu.isConnected)return;
       savedState=result;
       saveButton.textContent=savedState.saved?'إزالة من المحفوظات':'حفظ الرسالة';
+      pinButton.textContent=savedState.pinned?'إدارة تثبيت الرسالة':'تثبيت الرسالة';
     }).catch(error=>console.warn('[messenger v101 saved state]',error));
     placeMessageMenuV101(menu,bubble,x,y);
   }
@@ -1250,7 +1251,9 @@
     }
     document.addEventListener('keydown',event=>{
       if(event.key!=='Escape')return;
-      if($('rimMessageMenu')){closeMessageMenuV101();return;}
+      if($('rimMessageMenu')||document.querySelector('#chatBody .bubble.rim-message-action-anchor-v101')){
+        closeMessageMenuV101();return;
+      }
       if($('rimChatActionsMenuV101')){closeChatMenuV101();return;}
       if(!panel.hidden){
         if(state.stack.length)goBack();else closePanel();
