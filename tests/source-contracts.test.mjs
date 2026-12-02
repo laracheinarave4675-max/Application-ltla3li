@@ -46,6 +46,7 @@ test('legal copy does not claim password recovery is unavailable', () => {
   const app = read('index.html');
   assert.ok(!privacy.includes('استعادة الحساب عند نسيان كلمة المرور غير متاحة حالياً'));
   assert.ok(!app.includes('فاستعادة الحساب غير متاحة حالياً'));
+  assert.ok(app.includes('احتفظ برموز الاسترداد التي تنشئها مسبقاً لاستعادة حسابك عند الحاجة'));
   assert.ok(privacy.includes('رمز استرداد أحادي الاستخدام'));
   assert.ok(privacy.includes('لا نتحقق حالياً من ملكية رقم الهاتف برسالة SMS'));
 });
@@ -53,9 +54,9 @@ test('legal copy does not claim password recovery is unavailable', () => {
 test('service worker cache and HTML app version are aligned', () => {
   const sw = read('sw.js');
   const html = read('index.html');
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v84'"));
+  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v90'"));
   assert.ok(sw.includes("'/otlaaly-maskable-icon.svg'"));
-  assert.ok(html.includes('name="app-version" content="84"'));
+  assert.ok(html.includes('name="app-version" content="90"'));
 });
 
 test('recovery UI JavaScript parses without syntax errors', () => {
