@@ -349,3 +349,12 @@
 - أُضيفت لوحة مراجعة البلاغات للمشرفين والمديرين فقط، اعتماداً على `app_metadata.role` وسياسات RLS الموجودة، وتحديث حالة البلاغ فقط.
 - أزيلت صلاحية استدعاء `public.is_report_moderator()` عن `anon` مع إبقائها لـ `authenticated` و`service_role`؛ تم التحقق مباشرة من أن صلاحية `anon=false` وأن صلاحية `authenticated=true`.
 - يظل اختبار حسابين على جهازين فعليين، واختبار المكالمة عبر شبكات مختلفة، مسؤولية مرحلة القبول الميداني.
+
+## 2 ديسمبر 2026 — إتمام النشر ومزامنة المصدر
+
+- دُمجت إصلاحات الإنتاج إلى فرع Render `codex/otlaaly-stability-hardening` عبر PR #3، ثم نُفّذ نشر يدوي ناجح إلى Render.
+- Render Deploy: `dep-dc88i7uq1p3s73cvjfc0`، الحالة `live`، commit `7e97680fe9bef3d8d9228a76c7b9137792acdf0f`.
+- دُمجت قاعدة الاستقرار إلى الفرع الافتراضي `main` عبر PR #1. عند التحقق، كان Git tree في `main` مطابقاً تماماً لفرع Render.
+- GitHub Actions على فرع Render: 67 اختباراً ناجحاً من 67.
+- نسخة PWA المنشورة: v93، وService Worker cache: `otlaaly-shell-v93`.
+- تبقى تهيئة مزود TURN، وتفعيل Leaked Password Protection، واختبارات الهاتفين الواقعية. لم تُجرَ تغييرات على Vercel أو عمليات شراء خدمات.
