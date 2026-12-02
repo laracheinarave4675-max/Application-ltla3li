@@ -465,7 +465,7 @@ function renderGroups(){
     join.onclick=async()=>{
       join.disabled=true;
       if(g.join_approval_required){
-        const result=await sb.from('group_join_requests').insert({group_id:g.id,user_id:user.id,status:'pending'});
+        const result=await sb.rpc('rim_request_group_join_v103',{target_group_id:g.id});
         if(result.error){join.disabled=false;toast('تعذر إرسال الطلب: '+result.error.message);return}
         toast('أُرسل طلبك إلى مشرفي المجموعة');
       }else{
