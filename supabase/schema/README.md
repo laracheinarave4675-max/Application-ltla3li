@@ -56,3 +56,7 @@ Required function secrets include `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, a
 ## Important exclusions
 
 This snapshot does not include user rows, Auth users/password hashes, Storage objects, Supabase-managed internals, organization settings, Auth leaked-password configuration, SMTP credentials, redirect URL settings, Edge Function secrets, DNS, or external TURN infrastructure. Those must be reconfigured and verified separately.
+
+## TURN credential endpoint added after this snapshot
+
+On 2026-12-02, `rim-turn-credentials` was added and deployed separately from the original four-function inventory. It requires a signed-in user JWT (`verify_jwt=true`) and rate-limits each user. It does not require any TURN secret to exist: without both `TURN_SERVER_URLS` and `TURN_SHARED_SECRET`, it returns `configured:false`. Configure both secrets only after provisioning a TURN server that uses the same shared-secret HMAC authentication. See `OPERATIONS_REQUIRED.md`.
