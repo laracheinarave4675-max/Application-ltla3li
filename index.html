@@ -2270,68 +2270,54 @@ loadMessages = async function(){
   const body=rimV49$('chatBody');
   if(rimRenderedConversationId!==requestedConversation){
     body.replaceChildren();
-    body.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
+    const loading=document.createElement('div');
+    loading.className='empty';loading.textContent='جارٍ تحميل الرسائل...';body.append(loading);
     rimRenderedConversationId=requestedConversation;
-  }else if(!body.children.length)body.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
+  }else if(!body.children.length){
+    const loading=document.createElement('div');
+    loading.className='empty';loading.textContent='جارٍ تحميل الرسائل...';body.append(loading);
+  }
+
   const [result,members,prefs]=await Promise.all([
     sb.from('messages').select('id,body,sender_id,created_at,attachment_path,attachment_type,reply_to_id,edited_at,audio_duration_seconds,call_session_id')
-      .eq('conversation_id',activeConversation).order('created_at',{ascending:false}).limit(rimOlderMessageLimit),
+      .eq('conversation_id',requestedConversation).order('created_at',{ascending:false}).limit(rimOlderMessageLimit),
     sb.from('conversation_members').select('user_id,profiles(display_name,avatar_path,city)')
-      .eq('conversation_id',activeConversation),
-    sb.from('conversation_preferences').select('show_read_receipts').eq('conversation_id',activeConversation).eq('user_id',user.id).maybeSingle()
+      .eq('conversation_id',requestedConversation),
+    sb.from('conversation_preferences').select('show_read_receipts').eq('conversation_id',requestedConversation).eq('user_id',user.id).maybeSingle()
   ]);
   if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
   if(result.error){body.textContent='تعذر تحميل الرسائل: '+result.error.message;return;}
+
   const rows=(result.data||[]).reverse();
-  window.rimV72VisibleMessageIds=new Set(rows.map(row=>row.id));
   const rowById=new Map(rows.map(row=>[row.id,row]));
-  const attachedRows=rows.filter(row=>row.attachment_path);
-  const sentIds=rows.filter(row=>row.sender_id===user.id).map(row=>row.id);
-  window.rimV61SentMessageIds=new Set(sentIds);
-  const signBatches=[];
-  for(let offset=0;offset<attachedRows.length;offset+=100)signBatches.push(attachedRows.slice(offset,offset+100));
-  const reactionsPromise=rows.length
-    ?sb.from('message_reactions').select('message_id,user_id,emoji').in('message_id',rows.map(row=>row.id))
-    :Promise.resolve({data:[],error:null});
-  const signedPromise=Promise.all(signBatches.map(async batch=>{
-    try{
-      const {data,error}=await sb.storage.from('rim-chat').createSignedUrls(batch.map(row=>row.attachment_path),3600);
-      if(error){console.warn('[chat] attachment signing failed',error.message);return [];}
-      return (data||[]).map((item,index)=>({path:batch[index]?.attachment_path,url:item?.signedUrl||null}));
-    }catch(error){console.warn('[chat] attachment signing failed',error?.message||error);return [];}
-  }));
-  const showReceipts=prefs.data?.show_read_receipts!==false;
-  const readsPromise=showReceipts&&sentIds.length
-    ?sb.from('message_reads').select('message_id,reader_id,read_at').in('message_id',sentIds)
-    :Promise.resolve({data:[],error:null});
-  const [reactionsResult,signedBatches,readsResult]=await Promise.all([reactionsPromise,signedPromise,readsPromise]);
-  if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
-  const reactionsByMessage=new Map();(reactionsResult.data||[]).forEach(reaction=>{if(!reactionsByMessage.has(reaction.message_id))reactionsByMessage.set(reaction.message_id,[]);reactionsByMessage.get(reaction.message_id).push(reaction);});
-  const signedMap=new Map();signedBatches.flat().forEach(item=>{if(item.path&&item.url)signedMap.set(item.path,item.url);});
-  const receiptMap=new Map();(readsResult.data||[]).forEach(read=>{if(!receiptMap.has(read.message_id))receiptMap.set(read.message_id,[]);receiptMap.get(read.message_id).push(read);});
   const others=(members.data||[]).filter(row=>row.user_id!==user.id);
   const profileMap=new Map((members.data||[]).map(row=>{
-    const profile=Array.isArray(row.profiles)?row.profiles[0]:row.profiles;
-    return [row.user_id,profile||{}];
+    const value=Array.isArray(row.profiles)?row.profiles[0]:row.profiles;
+    return [row.user_id,value||{}];
   }));
-  const incoming=rows.filter(row=>row.sender_id!==user.id).map(row=>({
-    message_id:row.id,reader_id:user.id,read_at:new Date().toISOString()
-  }));
-  if(showReceipts&&incoming.length&&navigator.onLine){
-    void sb.from('message_reads').upsert(incoming,{onConflict:'message_id,reader_id',ignoreDuplicates:true}).then(({error})=>{if(error)console.warn('[chat] read receipt update failed',error.message)});
+  const showReceipts=prefs.data?.show_read_receipts!==false;
+  const sentIds=rows.filter(row=>row.sender_id===user.id).map(row=>row.id);
+  const incomingIds=rows.filter(row=>row.sender_id!==user.id).map(row=>row.id);
+  window.rimV72VisibleMessageIds=new Set(rows.map(row=>row.id));
+  window.rimV61SentMessageIds=new Set(sentIds);
+  if(showReceipts&&incomingIds.length&&navigator.onLine){
+    const receiptRows=incomingIds.map(message_id=>({message_id,reader_id:user.id,read_at:new Date().toISOString()}));
+    void sb.from('message_reads').upsert(receiptRows,{onConflict:'message_id,reader_id',ignoreDuplicates:true})
+      .then(({error})=>{if(error)console.warn('[chat] read receipt update failed',error.message);});
   }
   if(navigator.onLine){
     void sb.from('conversation_read_state').upsert({
-      conversation_id:activeConversation,user_id:user.id,last_read_at:new Date().toISOString()
-    },{onConflict:'conversation_id,user_id'}).then(({error})=>{if(error)console.warn('[chat] read state update failed',error.message)});
+      conversation_id:requestedConversation,user_id:user.id,last_read_at:new Date().toISOString()
+    },{onConflict:'conversation_id,user_id'})
+      .then(({error})=>{if(error)console.warn('[chat] read state update failed',error.message);});
   }
-  if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
-  body.innerHTML='';
+
+  // Render message text and interaction targets before waiting for Storage and reactions.
+  const atBottom=body.scrollHeight-body.scrollTop-body.clientHeight<100;
+  body.replaceChildren();
   if(rows.length>=rimOlderMessageLimit){
     const older=document.createElement('button');
-    older.type='button';
-    older.className='rim-load-older-v71';
-    older.textContent='عرض رسائل أقدم';
+    older.type='button';older.className='rim-load-older-v71';older.textContent='عرض رسائل أقدم';
     older.addEventListener('click',async()=>{
       if(older.disabled)return;
       older.disabled=true;
@@ -2341,63 +2327,134 @@ loadMessages = async function(){
     });
     body.append(older);
   }
+
+  const bubbleById=new Map();
+  const mediaSlotById=new Map();
   for(const message of rows){
     const mine=message.sender_id===user.id;
     const bubble=document.createElement('div');
     bubble.className='bubble '+(mine?'mine':'');
-    if(message.reply_to_id&&rowById.has(message.reply_to_id)){const parent=rowById.get(message.reply_to_id);const quote=document.createElement('div');quote.className='rim-message-reply-quote';quote.textContent='رداً على: '+(parent.body||'مرفق').slice(0,110);bubble.append(quote);}
+    if(message.reply_to_id&&rowById.has(message.reply_to_id)){
+      const parent=rowById.get(message.reply_to_id);
+      const quote=document.createElement('div');quote.className='rim-message-reply-quote';
+      quote.textContent='رداً على: '+(parent.body||'مرفق').slice(0,110);bubble.append(quote);
+    }
     if(message.body){
-      const copy=document.createElement('div');copy.className='rim-message-copy';copy.textContent=message.body;bubble.append(copy);
+      const copy=document.createElement('div');copy.className='rim-message-copy';
+      copy.textContent=message.body;bubble.append(copy);
     }
     if(message.attachment_path){
-      const url=signedMap.get(message.attachment_path);
-      if(url){
-        if(message.attachment_type==='image'){
-          const img=document.createElement('img');img.className='rim-chat-image';img.loading='lazy';img.alt='صورة مرفقة';img.src=url;bubble.append(img);
-        }else if(message.attachment_type==='video'){
-          const video=document.createElement('video');video.className='rim-chat-video';video.controls=true;video.playsInline=true;video.preload='metadata';video.src=url;bubble.append(video);
-        }else if(message.attachment_type==='audio'){
-          const player=window.rimCreateVoicePlayerV70?.(url,message.audio_duration_seconds);
-          if(player)bubble.append(player);
-          else{const audio=document.createElement('audio');audio.controls=true;audio.preload='metadata';audio.src=url;bubble.append(audio);}
-        }else{
-          const link=document.createElement('a');link.className='rim-chat-file';link.href=url;link.target='_blank';link.rel='noopener noreferrer';link.download='';link.textContent='تنزيل الملف المرفق';bubble.append(link);
-        }
-      }else{
-        const note=document.createElement('small');note.textContent='تعذر تحميل المرفق';bubble.append(note);
-      }
+      const slot=document.createElement('div');
+      slot.className='rim-message-media-pending';slot.textContent='جارٍ تحميل المرفق…';
+      mediaSlotById.set(message.id,slot);bubble.append(slot);
     }
-    const stamp=document.createElement('small');stamp.className='rim-message-stamp';stamp.textContent=displayTime(message.created_at)+(message.edited_at?' · عُدّلت':'');bubble.append(stamp);
-    rimRenderReactions(bubble,message,reactionsByMessage.get(message.id));
+    const stamp=document.createElement('small');stamp.className='rim-message-stamp';
+    stamp.textContent=displayTime(message.created_at)+(message.edited_at?' · عُدّلت':'');
+    bubble.append(stamp);
     rimBindMessageInteractions(bubble,message);
+    bubbleById.set(message.id,bubble);
     body.append(bubble);
-    if(mine&&showReceipts){
-      const readers=receiptMap.get(message.id)||[];
-      if(readers.length){
-        const wrap=document.createElement('div');wrap.className='rim-read-avatars';wrap.setAttribute('aria-label','قرأ الرسالة');
-        readers.forEach(read=>{
-          const profile=profileMap.get(read.reader_id)||{};
-          const avatar=document.createElement('span');avatar.className='rim-read-avatar';avatar.title=profile.display_name||'قرأ الرسالة';
-          if(profile.avatar_path){
-            const img=document.createElement('img');img.alt='';img.loading='lazy';img.src=avatarUrl(profile.avatar_path);avatar.append(img);
-          }else avatar.textContent=(profile.display_name||'؟').slice(0,1);
-          wrap.append(avatar);
-        });
-        body.append(wrap);
-      }
-    }
   }
-  readOutbox().filter(item=>item.conversation_id===activeConversation&&item.sender_id===user.id).forEach(item=>{
-    const bubble=document.createElement('div');bubble.className='bubble mine';bubble.textContent=(item.body||'')+' · لم تُرسل بعد';body.append(bubble);
+  readOutbox().filter(item=>item.conversation_id===requestedConversation&&item.sender_id===user.id).forEach(item=>{
+    const bubble=document.createElement('div');bubble.className='bubble mine';
+    bubble.textContent=(item.body||'')+' · لم تُرسل بعد';body.append(bubble);
   });
   if(rimOlderScrollAnchor){
     const anchor=rimOlderScrollAnchor;rimOlderScrollAnchor=null;
     body.scrollTop=Math.max(0,body.scrollHeight-anchor.height+anchor.top);
-  }else body.scrollTop=body.scrollHeight;
+  }else if(atBottom||rimRenderedConversationId!==requestedConversation){
+    body.scrollTop=body.scrollHeight;
+  }else if(!body.scrollTop){
+    body.scrollTop=body.scrollHeight;
+  }
   plain(rimV49$('msgStatus'),navigator.onLine?'تحديث مباشر عند الاتصال بالإنترنت.':'دون اتصال — الرسائل النصية الجديدة تبقى على هذا الجهاز');
   plain(rimV49$('chatMeta'),activeIsGroup?(String((members.data||[]).length)+' أعضاء · مجموعة'):(profileMap.get(others[0]?.user_id)?.city||'محادثة خاصة'));
   void rimV49RefreshActivity();
   renderLiveOutbox();
+
+  // Expensive media signing, reactions and read avatars are hydrated after text is visible.
+  const attachedRows=rows.filter(row=>row.attachment_path);
+  const batches=[];
+  for(let offset=0;offset<attachedRows.length;offset+=100)batches.push(attachedRows.slice(offset,offset+100));
+  const reactionsPromise=rows.length
+    ?sb.from('message_reactions').select('message_id,user_id,emoji').in('message_id',rows.map(row=>row.id))
+    :Promise.resolve({data:[],error:null});
+  const signedPromise=Promise.all(batches.map(async batch=>{
+    try{
+      const {data,error}=await sb.storage.from('rim-chat').createSignedUrls(batch.map(row=>row.attachment_path),3600);
+      if(error){console.warn('[chat] attachment signing failed',error.message);return [];}
+      return (data||[]).map((item,index)=>({path:batch[index]?.attachment_path,url:item?.signedUrl||null}));
+    }catch(error){console.warn('[chat] attachment signing failed',error?.message||error);return [];}
+  }));
+  const readsPromise=showReceipts&&sentIds.length
+    ?sb.from('message_reads').select('message_id,reader_id,read_at').in('message_id',sentIds)
+    :Promise.resolve({data:[],error:null});
+  const [reactionsResult,signedBatches,readsResult]=await Promise.all([reactionsPromise,signedPromise,readsPromise]);
+  if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
+
+  const reactionsByMessage=new Map();
+  (reactionsResult.data||[]).forEach(reaction=>{
+    if(!reactionsByMessage.has(reaction.message_id))reactionsByMessage.set(reaction.message_id,[]);
+    reactionsByMessage.get(reaction.message_id).push(reaction);
+  });
+  const signedMap=new Map();
+  signedBatches.flat().forEach(item=>{if(item.path&&item.url)signedMap.set(item.path,item.url);});
+  const receiptMap=new Map();
+  (readsResult.data||[]).forEach(read=>{
+    if(!receiptMap.has(read.message_id))receiptMap.set(read.message_id,[]);
+    receiptMap.get(read.message_id).push(read);
+  });
+
+  for(const message of rows){
+    const bubble=bubbleById.get(message.id);
+    if(!bubble?.isConnected)continue;
+    if(message.attachment_path){
+      const slot=mediaSlotById.get(message.id);
+      if(slot?.isConnected){
+        const url=signedMap.get(message.attachment_path);
+        let mediaNode=null;
+        if(url){
+          if(message.attachment_type==='image'){
+            mediaNode=document.createElement('img');mediaNode.className='rim-chat-image';
+            mediaNode.loading='lazy';mediaNode.alt='صورة مرفقة';mediaNode.src=url;
+          }else if(message.attachment_type==='video'){
+            mediaNode=document.createElement('video');mediaNode.className='rim-chat-video';
+            mediaNode.controls=true;mediaNode.playsInline=true;mediaNode.preload='metadata';mediaNode.src=url;
+          }else if(message.attachment_type==='audio'){
+            mediaNode=window.rimCreateVoicePlayerV70?.(url,message.audio_duration_seconds)||null;
+            if(!mediaNode){mediaNode=document.createElement('audio');mediaNode.controls=true;mediaNode.preload='metadata';mediaNode.src=url;}
+          }else{
+            mediaNode=document.createElement('a');mediaNode.className='rim-chat-file';
+            mediaNode.href=url;mediaNode.target='_blank';mediaNode.rel='noopener noreferrer';
+            mediaNode.download='';mediaNode.textContent='تنزيل الملف المرفق';
+          }
+        }else{
+          mediaNode=document.createElement('small');mediaNode.textContent='تعذر تحميل المرفق';
+        }
+        slot.replaceWith(mediaNode);
+      }
+    }
+    rimRenderReactions(bubble,message,reactionsByMessage.get(message.id));
+    if(message.sender_id===user.id&&showReceipts){
+      const readers=receiptMap.get(message.id)||[];
+      if(readers.length){
+        const wrap=document.createElement('div');wrap.className='rim-read-avatars';
+        wrap.setAttribute('aria-label','قرأ الرسالة');
+        readers.forEach(read=>{
+          const profile=profileMap.get(read.reader_id)||{};
+          const avatar=document.createElement('span');avatar.className='rim-read-avatar';
+          avatar.title=profile.display_name||'قرأ الرسالة';
+          if(profile.avatar_path){
+            const img=document.createElement('img');img.alt='';img.loading='lazy';
+            img.src=avatarUrl(profile.avatar_path);avatar.append(img);
+          }else avatar.textContent=(profile.display_name||'؟').slice(0,1);
+          wrap.append(avatar);
+        });
+        bubble.after(wrap);
+      }
+    }
+  }
+  if(atBottom&&body.isConnected)body.scrollTop=body.scrollHeight;
 };
 
 const rimV49OpenConversationBase=openConversation;
