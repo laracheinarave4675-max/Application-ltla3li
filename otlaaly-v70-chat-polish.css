@@ -356,3 +356,54 @@ html[data-theme="dark"] .rim-message-media-pending{background:rgba(170,210,195,.
 #chatBody .bubble[data-message-id] img{
   -webkit-user-drag:none;user-select:none;
 }
+
+
+/* v79 ROOT FIX: showModal() already centers native dialogs.
+   inset:50% + translate(-50%,-50%) moved them off-screen a second time. */
+.rim-chat-privacy-dialog[open],
+#rimChatActionsV50.rim-chat-privacy-dialog[open],
+#rimChatPrivacyDialog.rim-chat-privacy-dialog[open],
+#newChatDialog[open]{
+  position:fixed!important;
+  inset:0!important;
+  margin:auto!important;
+  transform:none!important;
+  box-sizing:border-box!important;
+  max-width:calc(100vw - 24px)!important;
+  max-height:calc(100dvh - 24px)!important;
+  overflow:auto!important;
+  overscroll-behavior:contain!important;
+}
+#rimChatActionsV50.rim-chat-privacy-dialog[open]{
+  width:min(440px,calc(100vw - 24px))!important;
+  min-width:0!important;
+  height:max-content!important;
+  max-height:min(86dvh,760px)!important;
+  display:block!important;
+}
+#rimChatPrivacyDialog.rim-chat-privacy-dialog[open]{
+  width:min(440px,calc(100vw - 24px))!important;
+  height:max-content!important;
+  max-height:min(86dvh,760px)!important;
+  display:block!important;
+}
+#newChatDialog[open]{
+  width:min(540px,calc(100vw - 24px))!important;
+  height:max-content!important;
+  max-height:min(82dvh,720px)!important;
+  display:block!important;
+}
+@media(max-width:600px){
+  #rimChatActionsV50.rim-chat-privacy-dialog[open],
+  #rimChatPrivacyDialog.rim-chat-privacy-dialog[open],
+  #newChatDialog[open]{
+    width:calc(100vw - 20px)!important;
+    max-width:calc(100vw - 20px)!important;
+    max-height:calc(100dvh - 32px)!important;
+    border-radius:20px!important;
+  }
+  #rimChatActionsV50.rim-chat-privacy-dialog[open],
+  #rimChatPrivacyDialog.rim-chat-privacy-dialog[open]{
+    padding:0!important;
+  }
+}
