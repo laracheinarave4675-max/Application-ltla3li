@@ -46,10 +46,27 @@ test('the legacy long-press handler yields to v86 before registering duplicate l
 test('PWA v86 assets and application version are aligned', () => {
   const html = read('index.html');
   const worker = read('sw.js');
-  assert.ok(html.includes('name="app-version" content="86"'));
+  assert.ok(html.includes('name="app-version" content="87"'));
   assert.ok(html.includes('href="/messenger-v86.css"'));
   assert.ok(html.includes('src="/messenger-v86.js"'));
-  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v86'"));
+  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v87'"));
   assert.ok(worker.includes("'/messenger-v86.css'"));
   assert.ok(worker.includes("'/messenger-v86.js'"));
+});
+
+test('Messenger v87 never forces a closed dialog to remain displayed', () => {
+  const source = read('messenger-v86.js');
+  assert.ok(source.includes('if(dialog.open)return;'));
+  assert.ok(!source.includes("dialog.style.setProperty('display','block','important')"));
+  assert.ok(source.includes('Never force [open] or display:block'));
+  const html = read('index.html');
+  assert.ok(html.includes("actions.addEventListener('close'"));
+  assert.ok(html.includes("actions.addEventListener('cancel'"));
+  assert.ok(html.includes("event.target===actions&&actions.open"));
+});
+test('Messenger v87 gives the options dialog readable colors and touch-friendly close controls', () => {
+  const css = read('messenger-v86.css');
+  assert.ok(css.includes('#rimChatActionsV50 .rim-privacy-head b{color:#f3fff7!important'));
+  assert.ok(css.includes('#rimChatActionsV50 #rimCloseActionsV50'));
+  assert.ok(css.includes('max-height:84dvh'));
 });
