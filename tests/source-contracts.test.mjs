@@ -74,18 +74,19 @@ test('recovery backend stores only hashes and consumes codes once', () => {
   const handler = read('supabase/functions/rim-recovery/index.ts');
   const migration = read('supabase/migrations/20261202172000_add_account_recovery_codes.sql');
   assert.ok(handler.includes('account_recovery_codes'));
-  assert.ok(handler.includes('consume_account_recovery_code'));
+  assert.ok(handler.includes('codeHash'));
   assert.ok(handler.includes('updateUserById'));
-  assert.ok(handler.includes('code_hash: await hash'));
+  assert.ok(handler.includes('.is("used_at", null)'));
+  assert.ok(handler.includes('used_at: new Date().toISOString()'));
   assert.ok(migration.includes('ENABLE ROW LEVEL SECURITY'));
-  assert.ok(migration.includes('FOR UPDATE'));
-  assert.ok(migration.includes('used_at = now()'));
-  assert.ok(migration.includes('TO service_role'));
+  assert.ok(migration.includes('REVOKE ALL ON public.account_recovery_codes FROM anon, authenticated'));
+  assert.ok(migration.includes('GRANT ALL ON public.account_recovery_codes TO service_role'));
+  assert.ok(migration.includes('account_recovery_codes_user_hash_unique'));
 });
 
-test('recovery UI never asks for or sends the current password', () => {
+test('recovery UI reauthenticates before generating codes', () => {
   const ui = read('otlaaly-recovery-v84.js');
-  assert.ok(!ui.includes('currentPassword'));
-  assert.ok(!ui.includes('password: currentPassword'));
+  assert.ok(ui.includes('currentPassword'));
+  assert.ok(ui.includes('password: currentPassword.value'));
   assert.ok(ui.includes("action: 'generate'"));
 });
