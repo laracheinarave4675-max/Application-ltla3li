@@ -1,4 +1,4 @@
-/* Otla3li Messenger v86 — robust dynamic controls and long-press actions */
+/* Otla3li Messenger v87 — robust dynamic controls, gestures, and dismissible dialogs */
 (function(){
   'use strict';
   window.__otla3liMessengerV86Gestures = true;
@@ -66,20 +66,23 @@
   }
   function openActions(){
     const dialog=byId('rimChatActionsV50');
-    if(typeof window.rimOpenMoreActionsV86==='function'){
-      try{window.rimOpenMoreActionsV86();}catch(error){console.error('[messenger v86] open actions failed',error);}
-    }
     if(!dialog)return;
-    if(!dialog.open){
-      try{dialog.showModal();}catch(error){console.warn('[messenger v86] dialog fallback',error);dialog.setAttribute('open','');}
+    if(dialog.open)return;
+    if(typeof window.rimOpenMoreActionsV86==='function'){
+      try{window.rimOpenMoreActionsV86();}catch(error){console.error('[messenger v87] open actions failed',error);}
+    }else{
+      try{dialog.showModal();}catch(error){console.error('[messenger v87] native dialog open failed',error);}
     }
-    dialog.setAttribute('open','');
-    dialog.style.setProperty('display','block','important');
-    dialog.style.setProperty('position','fixed','important');
-    dialog.style.setProperty('inset','0','important');
-    dialog.style.setProperty('margin','auto','important');
-    dialog.style.setProperty('z-index','2147483600','important');
-    ensureVisible(dialog);
+    // Never force [open] or display:block: both can survive close() and trap
+    // the user behind an apparently unresponsive modal.
+    if(dialog.open){
+      dialog.style.removeProperty('display');
+      dialog.style.removeProperty('position');
+      dialog.style.removeProperty('inset');
+      dialog.style.removeProperty('margin');
+      dialog.style.removeProperty('z-index');
+      ensureVisible(dialog);
+    }
   }
   function toggleStickerTray(){
     const tray=byId('rimStickerTrayV50');
