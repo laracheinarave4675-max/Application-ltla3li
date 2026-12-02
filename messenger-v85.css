@@ -43,6 +43,7 @@
 #messages .rim-chat-tools #rimChatMoreV50 svg{width:22px;height:22px}
 #messages .rim-chat-tools #backChats{font-size:0!important}
 #messages .rim-chat-tools #backChats svg{width:20px;height:20px}
+#messages .rim-chat-tools #backChats::before{content:none!important}
 #messages .rim-composer{
   display:flex!important;align-items:center!important;flex-wrap:nowrap!important;
   gap:7px!important;padding:10px 12px calc(10px + env(safe-area-inset-bottom))!important;
