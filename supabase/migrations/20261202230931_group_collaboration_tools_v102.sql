@@ -530,9 +530,6 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'group_events') THEN
       ALTER PUBLICATION supabase_realtime ADD TABLE public.group_events;
     END IF;
-    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'group_event_responses') THEN
-      ALTER PUBLICATION supabase_realtime ADD TABLE public.group_event_responses;
-    END IF;
   END IF;
 END;
 $publication$;
@@ -715,3 +712,17 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION public.rim_group_event_response_counts_v102(uuid) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.rim_group_event_response_counts_v102(uuid) TO authenticated;
+
+DO $publication_responses$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_publication WHERE pubname = 'supabase_realtime')
+     AND NOT EXISTS (
+       SELECT 1 FROM pg_catalog.pg_publication_tables
+       WHERE pubname = 'supabase_realtime'
+         AND schemaname = 'public'
+         AND tablename = 'group_event_responses'
+     ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE public.group_event_responses;
+  END IF;
+END;
+$publication_responses$;
