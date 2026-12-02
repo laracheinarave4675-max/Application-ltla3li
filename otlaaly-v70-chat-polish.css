@@ -222,3 +222,10 @@ html[data-theme="dark"] #messages .rim-load-older-v71{
   }
 }
 html[data-theme="dark"] #rimChatActionsV50.rim-chat-privacy-dialog{background:#172332;color:#e8eef6}
+
+.rim-message-media-pending{
+  display:inline-flex;align-items:center;gap:7px;min-height:34px;max-width:100%;
+  padding:7px 11px;margin:5px 0;border-radius:12px;
+  background:rgba(90,120,110,.09);color:#687b74;font-size:11px;
+}
+html[data-theme="dark"] .rim-message-media-pending{background:rgba(170,210,195,.08);color:#b5c8c0}
