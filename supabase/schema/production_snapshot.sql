@@ -2607,3 +2607,7 @@ GRANT INSERT (reason, reporter_id, target_id, target_type)
   ON TABLE public.reports TO authenticated;
 GRANT UPDATE (status)
   ON TABLE public.reports TO authenticated;
+
+-- The moderator predicate is not callable by anonymous API clients.
+REVOKE ALL ON FUNCTION public.is_report_moderator() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_report_moderator() TO authenticated, service_role;
