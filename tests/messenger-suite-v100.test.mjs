@@ -23,6 +23,9 @@ test('messenger tools are rendered in an in-page side panel, not a modal dialog'
   assert.doesNotMatch(css, /::backdrop|dialog\s*\{/i);
   assert.ok(css.includes('.rim-messenger-panel[hidden]'));
   assert.ok(css.includes('@media(max-width:760px)'));
+  const profileScript = read('scripts/chat-profile-preview-v90.js');
+  assert.doesNotMatch(profileScript, /<dialog|showModal|rimPeerProfileDialog/);
+  assert.ok(profileScript.includes('rimOpenMessengerProfileV100'));
 });
 
 test('long press message action set includes reply, quick reactions, copy, forward, save, pin, hide and report', () => {
