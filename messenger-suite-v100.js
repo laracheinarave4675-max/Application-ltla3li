@@ -989,13 +989,19 @@
   async function renderGroupAdmin(body,token){
     const groupId=window.rimActiveConversationGroupId;
     if(!isGroup()||!groupId){addNotice(body,'إدارة الأعضاء متاحة داخل المجموعات فقط.','warning');return;}
-    const [group,membersResult]=await Promise.all([
+    const [group,membersResult,requestsResult,invitesResult]=await Promise.all([
       getGroup(),
       sb.from('group_members').select('user_id,role,joined_at,profiles(display_name,city,avatar_path)')
-        .eq('group_id',groupId).order('joined_at',{ascending:true})
+        .eq('group_id',groupId).order('joined_at',{ascending:true}),
+      sb.from('group_join_requests').select('user_id,requested_at,profiles(display_name,city,avatar_path)')
+        .eq('group_id',groupId).eq('status','pending').order('requested_at',{ascending:true}),
+      sb.from('group_invites').select('id,created_at,expires_at,max_uses,uses_count,revoked_at')
+        .eq('group_id',groupId).order('created_at',{ascending:false}).limit(20)
     ]);
     if(token!==state.renderToken)return;
     if(membersResult.error)throw membersResult.error;
+    if(requestsResult.error)throw requestsResult.error;
+    if(invitesResult.error)throw invitesResult.error;
     if(!group){addNotice(body,'تعذر تحميل بيانات المجموعة.','error');return;}
     const uid=currentUser()?.id;
     const ownRole=(membersResult.data||[]).find(row=>row.user_id===uid)?.role||null;
@@ -1003,7 +1009,121 @@
     const isModerator=ownRole==='moderator';
     if(!isOwner&&!isModerator){addNotice(body,'هذه الصفحة مخصصة لمنشئ المجموعة والمشرفين فقط.','warning');return;}
 
-    addNotice(body,isOwner?'لديك صلاحية إدارة المجموعة وتعيين المشرفين.':'يمكنك الإشراف على الأعضاء العاديين. تعيين المشرفين وتعديل بيانات المجموعة متاح للمنشئ فقط.');
+    addNotice(body,isOwner?'لديك صلاحية إدارة المجموعة وتعيين المشرفين.':'يمكنك الإشراف على الأعضاء العاديين ومراجعة طلبات الانضمام.');
+    addSection(body,'طلبات الانضمام');
+    const pending=requestsResult.data||[];
+    if(!pending.length)addNotice(body,'لا توجد طلبات انضمام معلّقة.');
+    pending.forEach(request=>{
+      const profile=Array.isArray(request.profiles)?request.profiles[0]:request.profiles||{};
+      const row=el('div','rim-group-admin-member-v102 rim-group-join-request-v103');
+      const copy=el('div','rim-group-admin-member-copy-v102');
+      copy.append(el('strong','',profile.display_name||'عضو اطلعلي'));
+      copy.append(el('small','',(profile.city||'موريتانيا')+' · '+timeLabel(request.requested_at)));
+      row.append(copy);
+      addButton(row,'قبول',async()=>{
+        const result=await sb.rpc('rim_review_group_join_request_v103',{
+          target_group_id:groupId,target_user_id:request.user_id,decision:'approve'
+        });
+        if(result.error)throw result.error;
+        notify('تمت الموافقة على طلب الانضمام.');
+        await window.rimReloadChatsV100?.();
+        await window.rimRefreshGroups?.();
+        await renderPanel();
+      },{className:'rim-suite-small-button'});
+      addButton(row,'رفض',async()=>{
+        const result=await sb.rpc('rim_review_group_join_request_v103',{
+          target_group_id:groupId,target_user_id:request.user_id,decision:'reject'
+        });
+        if(result.error)throw result.error;
+        notify('رُفض طلب الانضمام.');
+        await renderPanel();
+      },{className:'rim-suite-small-button danger'});
+      body.append(row);
+    });
+
+    addSection(body,'روابط الدعوة');
+    const inviteCard=el('section','rim-group-create-card-v102 rim-group-invite-create-v103');
+    const inviteMax=el('select','rim-suite-select');
+    [['10','10 استخدامات'],['50','50 استخداماً'],['100','100 استخدام'],['500','500 استخدام']].forEach(([value,label])=>{
+      const option=el('option','',label);option.value=value;inviteMax.append(option);
+    });
+    addField(inviteCard,'عدد مرات الاستخدام الأقصى',inviteMax);
+    const inviteExpiry=el('select','rim-suite-select');
+    [['86400000','يوم واحد'],['604800000','7 أيام'],['2592000000','30 يوماً'],['0','بدون انتهاء']].forEach(([value,label])=>{
+      const option=el('option','',label);option.value=value;inviteExpiry.append(option);
+    });
+    addField(inviteCard,'صلاحية الرابط',inviteExpiry);
+    addButton(inviteCard,'إنشاء رابط دعوة',async()=>{
+      const token=randomInviteTokenV103();
+      const tokenHash=await sha256HexV103(token);
+      const duration=Number(inviteExpiry.value);
+      const expiresAt=duration?new Date(Date.now()+duration).toISOString():null;
+      const saved=await sb.from('group_invites').insert({
+        group_id:groupId,created_by:uid,token_hash:tokenHash,
+        expires_at:expiresAt,max_uses:Number(inviteMax.value)
+      });
+      if(saved.error)throw saved.error;
+      const link=window.location.origin+window.location.pathname+'#group-invite='+token;
+      const linkRow=el('div','rim-group-invite-link-row-v103');
+      const input=el('input','rim-suite-input');input.type='text';input.readOnly=true;input.value=link;
+      const copy=el('button','rim-suite-small-button','نسخ الرابط');copy.type='button';
+      copy.addEventListener('click',async()=>{
+        try{await navigator.clipboard.writeText(link);notify('نُسخ رابط الدعوة.');}
+        catch{input.focus();input.select();notify('انسخ الرابط المحدد يدوياً.');}
+      });
+      linkRow.append(input,copy);inviteCard.append(linkRow);
+      notify('أُنشئ رابط الدعوة. شاركه مع من تريد.');
+      await window.rimReloadChatsV100?.();
+    },{className:'rim-suite-primary'});
+    body.append(inviteCard);
+
+    const invites=(invitesResult.data||[]).filter(invite=>!invite.revoked_at);
+    if(invites.length){
+      addSection(body,'الروابط النشطة');
+      invites.forEach(invite=>{
+        const row=el('div','rim-group-admin-member-v102 rim-group-invite-item-v103');
+        const copy=el('div','rim-group-admin-member-copy-v102');
+        copy.append(el('strong','',invite.uses_count+' / '+invite.max_uses+' استخدام'));
+        copy.append(el('small','',invite.expires_at?'ينتهي '+timeLabel(invite.expires_at):'لا ينتهي تلقائياً'));
+        row.append(copy);
+        addButton(row,'إلغاء الرابط',async()=>{
+          const result=await sb.from('group_invites').update({revoked_at:new Date().toISOString()}).eq('id',invite.id);
+          if(result.error)throw result.error;
+          notify('أُلغي رابط الدعوة.');
+          await renderPanel();
+        },{className:'rim-suite-small-button danger'});
+        body.append(row);
+      });
+    }
+
+    addSection(body,'إعدادات المجموعة');
+    if(isOwner){
+      const visibility=el('select','rim-suite-select');
+      [['public','عامة'],['private','خاصة · عبر رابط دعوة']].forEach(([value,label])=>{
+        const option=el('option','',label);option.value=value;option.selected=(group.visibility||'public')===value;visibility.append(option);
+      });
+      const approval=el('input','');approval.type='checkbox';approval.checked=!!group.join_approval_required;
+      const announcements=el('input','');announcements.type='checkbox';announcements.checked=!!group.announcement_only;
+      addField(body,'ظهور المجموعة',visibility);
+      addField(body,'مراجعة طلبات الانضمام قبل القبول',approval);
+      addField(body,'وضع الإعلانات: المشرفون فقط يرسلون',announcements);
+      addButton(body,'حفظ إعدادات المجموعة',async()=>{
+        const result=await sb.from('groups').update({
+          visibility:visibility.value,
+          join_approval_required:approval.checked,
+          announcement_only:announcements.checked
+        }).eq('id',groupId).eq('created_by',uid);
+        if(result.error)throw result.error;
+        state.group={...group,visibility:visibility.value,join_approval_required:approval.checked,announcement_only:announcements.checked};
+        notify('حُفظت إعدادات المجموعة.');
+        await window.rimRefreshGroups?.();
+        await renderPanel();
+      },{className:'rim-suite-primary'});
+      addNotice(body,'وضع الإعلانات يمنع الأعضاء العاديين من إرسال الرسائل، مع إبقاء القراءة والتفاعل متاحين. عند إيقافه تعود المحادثة للوضع العادي.');
+    }else{
+      addNotice(body,'إعدادات ظهور المجموعة والموافقة على الأعضاء ووضع الإعلانات متاحة للمنشئ فقط.');
+    }
+
     if(isOwner){
       addSection(body,'بيانات المجموعة');
       const name=el('input','rim-suite-input');name.type='text';name.maxLength=70;name.value=group.name||'';
@@ -1068,7 +1188,7 @@
       }
       body.append(row);
     });
-    addNotice(body,'لا يمكن إزالة منشئ المجموعة أو تغيير ملكيتها من هذه الصفحة. هذه القيود تحمي المجموعة من فقدان مالكها.');
+    addNotice(body,'يمكن للعضو ضبط وسمه الشخصي من قائمة الأعضاء. لا يمكن إزالة منشئ المجموعة أو تغيير ملكيتها من هذه الصفحة.');
   }
 
   async function renderPrivacy(body,token){
