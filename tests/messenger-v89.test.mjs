@@ -42,7 +42,7 @@ test('Unicode emoji dataset is complete from fully-qualified Unicode 17 records'
 test('picker consumes full dataset and keeps local recent/favorite storage',()=>{
  const source=read('messenger-emoji-v88.js');
  assert.ok(source.includes('window.RIM_EMOJI_DATA_V89'));
- assert.ok(source.includes('emojiRows.map(([emoji,label,category])'));
+ assert.ok(source.includes('emojiRows.map(([emoji,label,category,arabic])'));
  assert.ok(source.includes('otla3li:emoji-recent-v89'));
  assert.ok(source.includes('otla3li:emoji-favorites-v89'));
  const html=read('index.html'),sw=read('sw.js');
