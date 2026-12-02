@@ -39,7 +39,7 @@
   }
   function upgradeControls(){
     const heading=document.querySelector('#messages .rim-inbox-heading');
-    if(heading&&!byId('rimNewChatV86')){
+    if(heading&&!byId('rimNewChatV86')&&!byId('rimNewChatV85')){
       const button=document.createElement('button');
       button.id='rimNewChatV86';button.type='button';button.className='rim-new-chat-v85 rim-new-chat-v86';
       button.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
