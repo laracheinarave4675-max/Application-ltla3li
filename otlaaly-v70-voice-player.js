@@ -27,9 +27,11 @@
     const waveform=document.createElement('div');
     waveform.className='rim-voice-wave-v70';
     waveform.setAttribute('aria-hidden','true');
+    const waveBars=[];
     bars.forEach((height)=>{
       const bar=document.createElement('i');
       bar.style.height=height+'px';
+      waveBars.push(bar);
       waveform.append(bar);
     });
     const timeline=document.createElement('div');
@@ -61,6 +63,8 @@
       const pct=Math.max(0,Math.min(100,Number(value)||0));
       seek.style.setProperty('--rim-progress',pct+'%');
       seek.value=String(Math.round(pct*10));
+      const played=Math.floor((pct/100)*waveBars.length);
+      waveBars.forEach((bar,index)=>bar.classList.toggle('is-played',index<played));
     };
     const duration=()=>Number.isFinite(audio.duration)&&audio.duration>0?audio.duration:Number(knownDuration)||0;
     const refresh=()=>{
