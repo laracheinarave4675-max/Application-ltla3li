@@ -371,7 +371,7 @@
       const uid=currentUser()?.id;
       const result=savedState.saved
         ?await sb.from('saved_messages').delete().eq('message_id',message.id).eq('user_id',uid)
-        :await sb.from('saved_messages').upsert({message_id:message.id,user_id:uid},{onConflict:'message_id,user_id'});
+        :await sb.from('saved_messages').insert({message_id:message.id,user_id:uid});
       if(result.error)throw result.error;
       notify(savedState.saved?'أزيلت الرسالة من المحفوظات.':'حُفظت الرسالة.');
       await renderPanel();
@@ -402,9 +402,8 @@
       }
     }
     addAction(body,'إخفاء لدي فقط','تختفي من حسابك دون تغيير نسخة الآخرين','⌫',async()=>{
-      const result=await sb.from('message_hidden_for_users').upsert(
-        {message_id:message.id,user_id:currentUser().id},
-        {onConflict:'message_id,user_id'}
+      const result=await sb.from('message_hidden_for_users').insert(
+        {message_id:message.id,user_id:currentUser().id}
       );
       if(result.error)throw result.error;
       notify('أُخفيت الرسالة من حسابك فقط.');
