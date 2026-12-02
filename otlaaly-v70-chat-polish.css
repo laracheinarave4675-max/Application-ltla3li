@@ -147,3 +147,6 @@ html[data-theme="dark"] #messages .rim-chat-view .bubble.mine{
 html[data-theme="dark"] #messages .rim-voice-player-v70{background:#1c3b36;color:#e3f6ef;border-color:#31594f}
 html[data-theme="dark"] .rim-voice-timeline-v70 span{color:#bdd9cf}
 html[data-theme="dark"] .rim-voice-speed-v70{background:#244941;color:#e2f4ee;border-color:#416b60}
+
+.rim-voice-wave-v70 i.is-played{background:#087b63;opacity:1}
+#messages #chatAvatar[role="button"]{cursor:pointer;outline-offset:3px}
