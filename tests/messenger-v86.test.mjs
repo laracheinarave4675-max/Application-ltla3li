@@ -70,3 +70,50 @@ test('Messenger v87 gives the options dialog readable colors and touch-friendly 
   assert.ok(css.includes('#rimChatActionsV50 #rimCloseActionsV50'));
   assert.ok(css.includes('max-height:84dvh'));
 });
+
+test('Messenger v88 uses one native modal path for conversation options', () => {
+  const html = read('index.html');
+  const messenger = read('messenger-v86.js');
+  assert.ok(html.includes('const openMoreActions=()=>'));
+  assert.ok(html.includes('actions.showModal()'));
+  assert.ok(html.includes('actions.addEventListener(\'close\''));
+  assert.ok(html.includes('actions.addEventListener(\'cancel\''));
+  assert.ok(!html.includes('rimChatActionsBackdropV88'));
+  assert.ok(!html.includes('actions.show();'));
+  assert.ok(!html.includes('actions.style.setProperty(\'display\',\'block\',\'important\')'));
+  assert.ok(messenger.includes('window.rimOpenMoreActionsV86'));
+  assert.ok(messenger.includes('dialog.showModal()'));
+});
+
+test('Messenger v88 prepares local media before waiting for the other caller', () => {
+  const html = read('index.html');
+  const start = html.indexOf('async function startCall(type)');
+  const setup = html.indexOf('await setupPeerConnection(type);', start);
+  const wait = html.indexOf('waitForCallPeer(35000)', start);
+  const row = html.indexOf("from('call_sessions').insert", start);
+  assert.ok(start >= 0 && setup > start && wait > setup && row > wait);
+  assert.ok(html.includes("$('rimLocalVideoV50').srcObject=type==='video'?callLocal:null;"));
+  assert.ok(html.includes("await localVideo.play()"));
+  assert.ok(html.includes("callDialog.dataset.remoteVideo='connected'") || html.includes("callDialog.dataset.remoteVideo='waiting'"));
+});
+
+test('Messenger v88 distinguishes audio/video call surfaces and camera controls', () => {
+  const html = read('index.html');
+  const css = read('messenger-v86.css');
+  assert.ok(html.includes('rimCallModeV88'));
+  assert.ok(html.includes('rimCallRemotePlaceholderV88'));
+  assert.ok(html.includes('rimCallFlipV88'));
+  assert.ok(html.includes('window.RTCPeerConnection'));
+  assert.ok(html.includes("callDialog.dataset.mode=callType"));
+  assert.ok(css.includes('[data-mode="video"][data-remote-video="waiting"] #rimLocalVideoV50'));
+  assert.ok(css.includes('[data-mode="video"][data-remote-video="connected"] #rimRemoteVideoV50'));
+  assert.ok(css.includes('[data-mode="audio"] #rimCallRemotePlaceholderV88'));
+  assert.ok(css.includes('100dvh'));
+});
+
+test('call cleanup hides media after the call is ended or failed', () => {
+  const html = read('index.html');
+  assert.ok(html.includes("callDialog.dataset.mode='notice'"));
+  assert.ok(html.includes("$('rimLocalVideoV50').hidden=true"));
+  assert.ok(html.includes("$('rimRemoteVideoV50').hidden=true"));
+});
