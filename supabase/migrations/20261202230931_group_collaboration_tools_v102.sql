@@ -1,0 +1,456 @@
+-- Group collaboration v102: moderation, polls, and shared events.
+-- All member data is protected by membership-aware RLS.
+
+CREATE OR REPLACE FUNCTION private.is_group_member(target_group_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT (SELECT auth.uid()) IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM public.group_members gm
+       WHERE gm.group_id = target_group_id
+         AND gm.user_id = (SELECT auth.uid())
+     );
+$function$;
+
+CREATE OR REPLACE FUNCTION private.is_group_owner(target_group_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT (SELECT auth.uid()) IS NOT NULL
+     AND EXISTS (
+       SELECT 1 FROM public.groups g
+       WHERE g.id = target_group_id
+         AND g.created_by = (SELECT auth.uid())
+     );
+$function$;
+
+CREATE OR REPLACE FUNCTION private.is_group_admin(target_group_id uuid)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+  SELECT private.is_group_owner(target_group_id)
+      OR EXISTS (
+        SELECT 1 FROM public.group_members gm
+        WHERE gm.group_id = target_group_id
+          AND gm.user_id = (SELECT auth.uid())
+          AND gm.role IN ('owner','moderator')
+      );
+$function$;
+
+REVOKE ALL ON FUNCTION private.is_group_member(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.is_group_owner(uuid) FROM PUBLIC, anon;
+REVOKE ALL ON FUNCTION private.is_group_admin(uuid) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.is_group_member(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.is_group_owner(uuid) TO authenticated;
+GRANT EXECUTE ON FUNCTION private.is_group_admin(uuid) TO authenticated;
+
+-- Owners and moderators can moderate members; moderators can only remove regular members.
+DROP POLICY IF EXISTS group_members_read ON public.group_members;
+CREATE POLICY group_members_read_v102
+  ON public.group_members FOR SELECT TO authenticated
+  USING (
+    user_id = (SELECT auth.uid())
+    OR private.is_group_member(group_id)
+    OR private.is_group_owner(group_id)
+  );
+
+DROP POLICY IF EXISTS group_members_delete_owner_or_self ON public.group_members;
+CREATE POLICY group_members_delete_owner_moderator_or_self_v102
+  ON public.group_members FOR DELETE TO authenticated
+  USING (
+    (user_id = (SELECT auth.uid()) AND role <> 'owner')
+    OR (
+      user_id <> (SELECT auth.uid())
+      AND private.is_group_admin(group_id)
+      AND (
+        private.is_group_owner(group_id)
+        OR role = 'member'
+      )
+    )
+  );
+
+DROP POLICY IF EXISTS group_members_update_owner_roles_v102 ON public.group_members;
+CREATE POLICY group_members_update_owner_roles_v102
+  ON public.group_members FOR UPDATE TO authenticated
+  USING (
+    private.is_group_owner(group_id)
+    AND user_id <> (SELECT auth.uid())
+    AND role <> 'owner'
+  )
+  WITH CHECK (
+    private.is_group_owner(group_id)
+    AND user_id <> (SELECT auth.uid())
+    AND role IN ('member','moderator')
+  );
+
+CREATE OR REPLACE FUNCTION private.guard_group_member_update_v102()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.group_id IS DISTINCT FROM OLD.group_id
+     OR NEW.user_id IS DISTINCT FROM OLD.user_id
+     OR NEW.joined_at IS DISTINCT FROM OLD.joined_at THEN
+    RAISE EXCEPTION 'Group membership identity is immutable'
+      USING ERRCODE = '42501';
+  END IF;
+  IF NEW.role IS DISTINCT FROM OLD.role
+     AND NOT private.is_group_owner(OLD.group_id) THEN
+    RAISE EXCEPTION 'Only the group owner may change member roles'
+      USING ERRCODE = '42501';
+  END IF;
+  IF OLD.role = 'owner' OR NEW.role = 'owner' THEN
+    RAISE EXCEPTION 'Group ownership cannot be changed through member-role editing'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+DROP TRIGGER IF EXISTS group_members_guard_update_v102 ON public.group_members;
+CREATE TRIGGER group_members_guard_update_v102
+  BEFORE UPDATE ON public.group_members
+  FOR EACH ROW EXECUTE FUNCTION private.guard_group_member_update_v102();
+REVOKE ALL ON FUNCTION private.guard_group_member_update_v102() FROM PUBLIC, anon, authenticated, service_role;
+
+-- Keep the chat roster aligned when an administrator removes a group member.
+DROP POLICY IF EXISTS conversation_members_delete_group_admin_v102 ON public.conversation_members;
+CREATE POLICY conversation_members_delete_group_admin_v102
+  ON public.conversation_members FOR DELETE TO authenticated
+  USING (
+    user_id <> (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1
+      FROM public.conversations c
+      JOIN public.group_members target_member
+        ON target_member.group_id = c.group_id
+       AND target_member.user_id = conversation_members.user_id
+      WHERE c.id = conversation_members.conversation_id
+        AND c.is_group = true
+        AND c.group_id IS NOT NULL
+        AND private.is_group_admin(c.group_id)
+        AND (
+          private.is_group_owner(c.group_id)
+          OR target_member.role = 'member'
+        )
+    )
+  );
+
+-- The group owner may update the chat title, but cannot reassign the room.
+DROP POLICY IF EXISTS conversations_update_group_owner_v102 ON public.conversations;
+CREATE POLICY conversations_update_group_owner_v102
+  ON public.conversations FOR UPDATE TO authenticated
+  USING (group_id IS NOT NULL AND private.is_group_owner(group_id))
+  WITH CHECK (group_id IS NOT NULL AND private.is_group_owner(group_id));
+
+CREATE OR REPLACE FUNCTION private.guard_group_conversation_update_v102()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.created_by IS DISTINCT FROM OLD.created_by
+     OR NEW.is_group IS DISTINCT FROM OLD.is_group
+     OR NEW.group_id IS DISTINCT FROM OLD.group_id
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'Group conversation identity is immutable'
+      USING ERRCODE = '42501';
+  END IF;
+  IF OLD.group_id IS NULL OR NOT private.is_group_owner(OLD.group_id) THEN
+    RAISE EXCEPTION 'Only the group owner may rename this conversation'
+      USING ERRCODE = '42501';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+DROP TRIGGER IF EXISTS group_conversations_guard_update_v102 ON public.conversations;
+CREATE TRIGGER group_conversations_guard_update_v102
+  BEFORE UPDATE ON public.conversations
+  FOR EACH ROW
+  WHEN (OLD.group_id IS NOT NULL)
+  EXECUTE FUNCTION private.guard_group_conversation_update_v102();
+REVOKE ALL ON FUNCTION private.guard_group_conversation_update_v102() FROM PUBLIC, anon, authenticated, service_role;
+
+-- Groups that are private should still be visible to their existing members.
+DROP POLICY IF EXISTS groups_read_public ON public.groups;
+CREATE POLICY groups_read_public_v102
+  ON public.groups FOR SELECT TO authenticated
+  USING (
+    visibility = 'public'
+    OR created_by = (SELECT auth.uid())
+    OR private.is_group_member(id)
+  );
+
+CREATE TABLE IF NOT EXISTS public.group_polls (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  group_id uuid NOT NULL REFERENCES public.groups(id) ON DELETE CASCADE,
+  created_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  question text NOT NULL CHECK (char_length(question) BETWEEN 3 AND 180),
+  is_closed boolean NOT NULL DEFAULT false,
+  closes_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS group_polls_group_created_idx
+  ON public.group_polls(group_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS public.group_poll_options (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  poll_id uuid NOT NULL REFERENCES public.group_polls(id) ON DELETE CASCADE,
+  label text NOT NULL CHECK (char_length(label) BETWEEN 1 AND 100),
+  sort_order smallint NOT NULL DEFAULT 0,
+  CONSTRAINT group_poll_options_poll_id_id_unique UNIQUE (poll_id,id)
+);
+CREATE INDEX IF NOT EXISTS group_poll_options_poll_order_idx
+  ON public.group_poll_options(poll_id,sort_order,id);
+
+CREATE TABLE IF NOT EXISTS public.group_poll_votes (
+  poll_id uuid NOT NULL REFERENCES public.group_polls(id) ON DELETE CASCADE,
+  option_id uuid NOT NULL,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (poll_id,user_id),
+  CONSTRAINT group_poll_votes_option_belongs_to_poll_fk
+    FOREIGN KEY (poll_id,option_id)
+    REFERENCES public.group_poll_options(poll_id,id)
+    ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS group_poll_votes_option_idx
+  ON public.group_poll_votes(poll_id,option_id);
+
+ALTER TABLE public.group_polls ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.group_poll_options ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.group_poll_votes ENABLE ROW LEVEL SECURITY;
+
+REVOKE ALL ON TABLE public.group_polls FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE public.group_poll_options FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON TABLE public.group_poll_votes FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, UPDATE ON TABLE public.group_polls TO authenticated;
+GRANT SELECT ON TABLE public.group_poll_options TO authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.group_poll_votes TO authenticated;
+GRANT ALL ON TABLE public.group_polls TO service_role;
+GRANT ALL ON TABLE public.group_poll_options TO service_role;
+GRANT ALL ON TABLE public.group_poll_votes TO service_role;
+
+CREATE POLICY group_polls_read_members_v102
+  ON public.group_polls FOR SELECT TO authenticated
+  USING (private.is_group_member(group_id));
+CREATE POLICY group_polls_update_admin_v102
+  ON public.group_polls FOR UPDATE TO authenticated
+  USING (
+    private.is_group_member(group_id)
+    AND (created_by = (SELECT auth.uid()) OR private.is_group_admin(group_id))
+  )
+  WITH CHECK (
+    private.is_group_member(group_id)
+    AND (created_by = (SELECT auth.uid()) OR private.is_group_admin(group_id))
+  );
+
+CREATE POLICY group_poll_options_read_members_v102
+  ON public.group_poll_options FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.group_polls p
+      WHERE p.id = group_poll_options.poll_id
+        AND private.is_group_member(p.group_id)
+    )
+  );
+
+CREATE POLICY group_poll_votes_read_members_v102
+  ON public.group_poll_votes FOR SELECT TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.group_polls p
+      WHERE p.id = group_poll_votes.poll_id
+        AND private.is_group_member(p.group_id)
+    )
+  );
+CREATE POLICY group_poll_votes_insert_own_open_v102
+  ON public.group_poll_votes FOR INSERT TO authenticated
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.group_polls p
+      WHERE p.id = group_poll_votes.poll_id
+        AND private.is_group_member(p.group_id)
+        AND p.is_closed = false
+        AND (p.closes_at IS NULL OR p.closes_at > now())
+    )
+  );
+CREATE POLICY group_poll_votes_update_own_open_v102
+  ON public.group_poll_votes FOR UPDATE TO authenticated
+  USING (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.group_polls p
+      WHERE p.id = group_poll_votes.poll_id
+        AND private.is_group_member(p.group_id)
+        AND p.is_closed = false
+        AND (p.closes_at IS NULL OR p.closes_at > now())
+    )
+  )
+  WITH CHECK (
+    user_id = (SELECT auth.uid())
+    AND EXISTS (
+      SELECT 1 FROM public.group_polls p
+      WHERE p.id = group_poll_votes.poll_id
+        AND private.is_group_member(p.group_id)
+        AND p.is_closed = false
+        AND (p.closes_at IS NULL OR p.closes_at > now())
+    )
+  );
+
+-- A SECURITY DEFINER RPC is used only for atomic poll+options creation.
+-- It validates the authenticated caller and current group membership explicitly.
+CREATE OR REPLACE FUNCTION public.rim_create_group_poll_v102(
+  target_group_id uuid,
+  poll_question text,
+  poll_options text[]
+)
+RETURNS uuid
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $function$
+DECLARE
+  v_uid uuid := (SELECT auth.uid());
+  v_poll_id uuid := pg_catalog.gen_random_uuid();
+  v_option text;
+  v_order smallint := 0;
+BEGIN
+  IF v_uid IS NULL THEN
+    RAISE EXCEPTION 'Authentication required' USING ERRCODE = '42501';
+  END IF;
+  IF NOT private.is_group_member(target_group_id) THEN
+    RAISE EXCEPTION 'Only group members can create polls' USING ERRCODE = '42501';
+  END IF;
+  IF poll_question IS NULL OR pg_catalog.char_length(pg_catalog.btrim(poll_question)) NOT BETWEEN 3 AND 180 THEN
+    RAISE EXCEPTION 'Poll question must contain 3 to 180 characters' USING ERRCODE = '22023';
+  END IF;
+  IF poll_options IS NULL OR pg_catalog.array_length(poll_options,1) NOT BETWEEN 2 AND 6 THEN
+    RAISE EXCEPTION 'A poll must contain between 2 and 6 options' USING ERRCODE = '22023';
+  END IF;
+  IF EXISTS (
+    SELECT 1
+    FROM (
+      SELECT pg_catalog.lower(pg_catalog.btrim(option_text)) AS normalized
+      FROM pg_catalog.unnest(poll_options) AS option_text
+      GROUP BY 1 HAVING pg_catalog.count(*) > 1
+    ) duplicates
+  ) THEN
+    RAISE EXCEPTION 'Poll options must be unique' USING ERRCODE = '22023';
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM pg_catalog.unnest(poll_options) AS option_text
+    WHERE pg_catalog.char_length(pg_catalog.btrim(option_text)) NOT BETWEEN 1 AND 100
+  ) THEN
+    RAISE EXCEPTION 'Each poll option must contain 1 to 100 characters' USING ERRCODE = '22023';
+  END IF;
+
+  INSERT INTO public.group_polls(id,group_id,created_by,question)
+  VALUES (v_poll_id,target_group_id,v_uid,pg_catalog.btrim(poll_question));
+  FOR v_option IN
+    SELECT pg_catalog.btrim(option_text)
+    FROM pg_catalog.unnest(poll_options) AS option_text
+  LOOP
+    INSERT INTO public.group_poll_options(poll_id,label,sort_order)
+    VALUES (v_poll_id,v_option,v_order);
+    v_order := v_order + 1;
+  END LOOP;
+  RETURN v_poll_id;
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.rim_create_group_poll_v102(uuid,text,text[]) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.rim_create_group_poll_v102(uuid,text,text[]) TO authenticated;
+
+CREATE TABLE IF NOT EXISTS public.group_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  group_id uuid NOT NULL REFERENCES public.groups(id) ON DELETE CASCADE,
+  created_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  title text NOT NULL CHECK (char_length(title) BETWEEN 2 AND 120),
+  description text NOT NULL DEFAULT '' CHECK (char_length(description) <= 800),
+  location text NOT NULL DEFAULT '' CHECK (char_length(location) <= 180),
+  starts_at timestamptz NOT NULL,
+  status text NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','cancelled')),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS group_events_group_start_idx
+  ON public.group_events(group_id,starts_at ASC);
+ALTER TABLE public.group_events ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON TABLE public.group_events FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.group_events TO authenticated;
+GRANT ALL ON TABLE public.group_events TO service_role;
+
+CREATE POLICY group_events_read_members_v102
+  ON public.group_events FOR SELECT TO authenticated
+  USING (private.is_group_member(group_id));
+CREATE POLICY group_events_insert_members_v102
+  ON public.group_events FOR INSERT TO authenticated
+  WITH CHECK (
+    created_by = (SELECT auth.uid())
+    AND private.is_group_member(group_id)
+  );
+CREATE POLICY group_events_update_creator_admin_v102
+  ON public.group_events FOR UPDATE TO authenticated
+  USING (
+    private.is_group_member(group_id)
+    AND (created_by = (SELECT auth.uid()) OR private.is_group_admin(group_id))
+  )
+  WITH CHECK (
+    private.is_group_member(group_id)
+    AND (created_by = (SELECT auth.uid()) OR private.is_group_admin(group_id))
+  );
+
+CREATE OR REPLACE FUNCTION private.guard_group_event_update_v102()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY INVOKER
+SET search_path = ''
+AS $function$
+BEGIN
+  IF NEW.id IS DISTINCT FROM OLD.id
+     OR NEW.group_id IS DISTINCT FROM OLD.group_id
+     OR NEW.created_by IS DISTINCT FROM OLD.created_by
+     OR NEW.created_at IS DISTINCT FROM OLD.created_at THEN
+    RAISE EXCEPTION 'Group event identity is immutable'
+      USING ERRCODE = '42501';
+  END IF;
+  NEW.updated_at := pg_catalog.now();
+  RETURN NEW;
+END;
+$function$;
+DROP TRIGGER IF EXISTS group_events_guard_update_v102 ON public.group_events;
+CREATE TRIGGER group_events_guard_update_v102
+  BEFORE UPDATE ON public.group_events
+  FOR EACH ROW EXECUTE FUNCTION private.guard_group_event_update_v102();
+REVOKE ALL ON FUNCTION private.guard_group_event_update_v102() FROM PUBLIC, anon, authenticated, service_role;
+
+-- Realtime keeps polls, votes, and event changes in sync across open group chats.
+DO $publication$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_catalog.pg_publication WHERE pubname = 'supabase_realtime') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'group_polls') THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.group_polls;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'group_poll_votes') THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.group_poll_votes;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_publication_tables WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'group_events') THEN
+      ALTER PUBLICATION supabase_realtime ADD TABLE public.group_events;
+    END IF;
+  END IF;
+END;
+$publication$;
