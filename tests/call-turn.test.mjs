@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const read = path => readFileSync(resolve(root, path), 'utf8');
+
+test('TURN credentials are time-limited, user-bound and signed only on the server', () => {
+  const source = read('supabase/functions/rim-turn-credentials/index.ts');
+  assert.ok(source.includes('SUPABASE_SERVICE_ROLE_KEY'));
+  assert.ok(source.includes('supabase.auth.getUser(accessToken)'));
+  assert.ok(source.includes('TURN_SHARED_SECRET'));
+  assert.ok(source.includes('TURN_SERVER_URLS'));
+  assert.ok(source.includes('crypto.subtle.importKey'));
+  assert.ok(source.includes('hash: "SHA-1"'));
+  assert.ok(source.includes('`${expiresAt}:${userId}`'));
+  assert.ok(source.includes('consume_auth_rate_limit'));
+  assert.ok(source.includes('"Cache-Control": "no-store, max-age=0"'));
+  assert.ok(source.includes('configured: false'));
+  assert.ok(!source.includes('sb_secret_'));
+});
+
+test('the call client requests ephemeral TURN details and safely retains STUN fallback', () => {
+  const source = read('scripts/live-data-v90.js');
+  assert.ok(source.includes("sb.functions.invoke('rim-turn-credentials'"));
+  assert.ok(source.includes('iceServers:await loadCallIceServers()'));
+  assert.ok(source.includes("stun:stun.l.google.com:19302"));
+  assert.ok(source.includes("stun:stun1.l.google.com:19302"));
+  assert.ok(source.includes('return stun'));
+});
