@@ -3,13 +3,14 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
+import { readApplicationSource } from './helpers/read-application-source.mjs';
 import { Script } from 'node:vm';
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const read=path=>readFileSync(resolve(root,path),'utf8');
 
 test('outgoing audio/video calls acquire local media before waiting for the peer',()=>{
-  const html=read('index.html');
+  const html=readApplicationSource(root);
   const start=html.indexOf('async function startCall(type)');
   const end=html.indexOf('async function acceptCall()',start);
   assert.ok(start>=0&&end>start);
@@ -23,7 +24,7 @@ test('outgoing audio/video calls acquire local media before waiting for the peer
 });
 
 test('local camera preview is bound to a muted video element and actively played',()=>{
-  const html=read('index.html');
+  const html=readApplicationSource(root);
   const start=html.indexOf('async function setupPeerConnection(type)');
   const end=html.indexOf('async function applyQueuedIce()',start);
   const source=html.slice(start,end);
@@ -36,7 +37,7 @@ test('local camera preview is bound to a muted video element and actively played
 });
 
 test('audio and video calls have separate labels, status copy, and controls',()=>{
-  const html=read('index.html');
+  const html=readApplicationSource(root);
   for(const token of [
     'rimCallModeV88','rimCallRemotePlaceholderV88','rimCallHintV88',
     'rimCallFlipV88','فيديو · الكاميرا والميكروفون','صوت · الميكروفون',
@@ -46,7 +47,7 @@ test('audio and video calls have separate labels, status copy, and controls',()=
 });
 
 test('video tracks are distinguished from audio tracks before hiding the remote placeholder',()=>{
-  const html=read('index.html');
+  const html=readApplicationSource(root);
   const p=html.indexOf('callPC.ontrack=async event=>');
   const end=html.indexOf('callPC.onicecandidate=',p);
   const source=html.slice(p,end);
@@ -59,7 +60,7 @@ test('chat options use one native modal path with no competing manual backdrop',
   const js=read('messenger-v86.js');
   assert.ok(js.includes("const more=closest(event.target,'#rimChatMoreV50')"));
   assert.ok(js.includes("window.rimOpenMoreActionsV86"));
-  const html=read('index.html');
+  const html=readApplicationSource(root);
   assert.ok(html.includes('const openMoreActions=()=>'));
   assert.ok(html.includes('actions.showModal()'));
   assert.ok(html.includes('window.rimOpenMoreActionsV86=openMoreActions'));
@@ -73,10 +74,10 @@ test('chat options use one native modal path with no competing manual backdrop',
 
 
 test('PWA shell and assets are versioned to v88',()=>{
-  const html=read('index.html');
+  const html=readApplicationSource(root);
   const sw=read('sw.js');
-  assert.ok(html.includes('name="app-version" content="90"'));
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v90'"));
+  assert.ok(html.includes('name="app-version" content="91"'));
+  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v91'"));
   assert.ok(html.includes('href="/messenger-v86.css"'));
   assert.ok(html.includes('src="/messenger-v86.js"'));
   assert.ok(sw.includes("'/messenger-v86.css'"));
@@ -84,7 +85,7 @@ test('PWA shell and assets are versioned to v88',()=>{
 });
 
 test('video call renders local camera full-size while waiting and swaps to remote video on track',()=>{
-  const html=read('index.html');
+  const html=readApplicationSource(root);
   const css=read('messenger-v86.css');
   assert.ok(html.includes("callDialog.dataset.remoteVideo=type==='video'?'waiting':'none'"));
   assert.ok(html.includes("callDialog.dataset.remoteVideo='connected'"));
@@ -92,7 +93,7 @@ test('video call renders local camera full-size while waiting and swaps to remot
   assert.ok(css.includes('[data-mode="video"][data-remote-video="connected"] #rimRemoteVideoV50'));
 });
 test('video camera is reset and tracks are cleaned after the call ends',()=>{
-  const html=read('index.html');
+  const html=readApplicationSource(root);
   assert.ok(html.includes("callDialog.dataset.mode='notice'"));
   assert.ok(html.includes("$('rimLocalVideoV50').hidden=true"));
   assert.ok(html.includes("$('rimRemoteVideoV50').hidden=true"));
