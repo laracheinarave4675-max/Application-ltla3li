@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { Script } from 'node:vm';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+const read=p=>readFileSync(resolve(root,p),'utf8');
+test('v87 script parses and provides emoji, sticker, GIF tabs',()=>{const js=read('messenger-v87.js');assert.doesNotThrow(()=>new Script(js,{filename:'messenger-v87.js'}));for(const t of ['rimEmojiPickerV87','smileys','sticker','gif','rimSendStickerV86','rimGifFileV50'])assert.ok(js.includes(t));});
+test('v87 actions dialog can close by button, backdrop, and Escape',()=>{const js=read('messenger-v87.js');for(const t of ['function closeActions()','#rimCloseActionsV50,#rimCloseActionsSecondaryV50',"event.key==='Escape'",'event.target===actions'])assert.ok(js.includes(t));});
+test('v87 call screen and media preparation hooks are present',()=>{const html=read('index.html');for(const t of ['rimCallModeV87','rimCallHintV87','rimCallFlipV87',"callDialog.dataset.mode=type",'await setupPeerConnection(type);'])assert.ok(html.includes(t));});
+test('outgoing calls prepare media before waiting for the callee',()=>{const html=read('index.html');const a=html.indexOf('async function startCall(type)'),b=html.indexOf('await setupPeerConnection(type);',a),c=html.indexOf('await ready;',a);assert.ok(a>=0&&b>a&&c>b);});
+test('v87 styles are mobile responsive and accessible for call/picker screens',()=>{const css=read('messenger-v87.css');for(const t of ['.rim-picker-v87','grid-template-columns:repeat(7','100dvh','rimCallFlipV87','rimCallPulseV87'])assert.ok(css.includes(t));});
+test('PWA cache is aligned with app version 87',()=>{const html=read('index.html'),sw=read('sw.js');assert.ok(html.includes('name="app-version" content="87"'));assert.ok(html.includes('href="/messenger-v87.css"'));assert.ok(html.includes('src="/messenger-v87.js"'));assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v87'"));assert.ok(sw.includes("'/messenger-v87.css'")&&sw.includes("'/messenger-v87.js'"));});
