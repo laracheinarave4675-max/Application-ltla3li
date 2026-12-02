@@ -865,15 +865,341 @@
     b.addEventListener('click',()=>openPanel('pinned'));
     host.append(b);host.hidden=false;
   }
-  function install(){
-    // Replace the old native-dialog and floating-menu entry points.
-    window.rimOpenMoreActionsV86=()=>openPanel('home');
-    window.rimCloseMoreActionsV88=closePanel;
-    window.rimOpenMessageMenuV86=(id)=>{
-      const message=window.rimV78MessageById?.get(id);
-      if(!message)return false;
-      openPanel('message',{message});return true;
+
+  function closeMessageMenuV101(){
+    const menu=$('rimMessageMenu');
+    if(menu?._rimCloseOutsideV101)document.removeEventListener('pointerdown',menu._rimCloseOutsideV101,true);
+    const id=menu?.dataset.messageId;
+    if(id){
+      const bubble=[...document.querySelectorAll('#chatBody .bubble[data-message-id]')]
+        .find(node=>node.dataset.messageId===id);
+      bubble?.classList.remove('rim-message-action-anchor-v101');
+    }
+    menu?.remove();
+  }
+  function closeChatMenuV101(){
+    const menu=$('rimChatActionsMenuV101');
+    if(menu?._rimCloseOutsideV101)document.removeEventListener('pointerdown',menu._rimCloseOutsideV101,true);
+    menu?.remove();
+  }
+  function messageMenuItemV101(menu,label,action,kind=''){
+    const button=el('button','rim-message-menu-item '+kind,label);
+    button.type='button';
+    button.setAttribute('role','menuitem');
+    button.addEventListener('click',async event=>{
+      event.preventDefault();event.stopPropagation();
+      try{await action();}
+      catch(error){
+        console.error('[messenger v101 message menu]',error);
+        notify(error?.message||'تعذر تنفيذ الإجراء. حاول مجدداً.');
+      }
+    });
+    menu.append(button);
+    return button;
+  }
+  function placeMessageMenuV101(menu,bubble,x,y){
+    requestAnimationFrame(()=>{
+      if(!menu.isConnected)return;
+      const box=menu.getBoundingClientRect();
+      const width=box.width||290,height=box.height||300;
+      const anchor=bubble?.getBoundingClientRect();
+      const center=anchor?anchor.left+anchor.width/2:
+        (Number.isFinite(x)?x:window.innerWidth/2);
+      const left=Math.max(8,Math.min(center-width/2,window.innerWidth-width-8));
+      let top;
+      if(anchor){
+        const below=anchor.bottom+8,above=anchor.top-height-8;
+        if(below+height<=window.innerHeight-8)top=below;
+        else if(above>=8)top=above;
+        else top=Math.max(8,Math.min(anchor.top,window.innerHeight-height-8));
+      }else{
+        const preferred=Number.isFinite(y)?y-height/2:window.innerHeight/2-height/2;
+        top=Math.max(8,Math.min(preferred,window.innerHeight-height-8));
+      }
+      menu.style.left=left+'px';
+      menu.style.top=top+'px';
+    });
+  }
+  async function toggleMessageReactionV101(message,emoji){
+    if(typeof window.rimToggleReactionV85==='function'){
+      await window.rimToggleReactionV85(message.id,emoji);
+    }else{
+      const uid=currentUser()?.id;
+      const current=await sb.from('message_reactions').select('emoji')
+        .eq('message_id',message.id).eq('user_id',uid).maybeSingle();
+      if(current.error)throw current.error;
+      const result=current.data?.emoji===emoji
+        ?await sb.from('message_reactions').delete().eq('message_id',message.id).eq('user_id',uid)
+        :await sb.from('message_reactions').upsert(
+          {message_id:message.id,user_id:uid,emoji},{onConflict:'message_id,user_id'}
+        );
+      if(result.error)throw result.error;
+    }
+    closeMessageMenuV101();
+    await window.rimReloadMessagesV100?.();
+  }
+  function showMessageForwardPickerV101(menu,message,bubble,x,y){
+    menu.replaceChildren();
+    menu.append(el('strong','rim-message-menu-heading-v101','إعادة توجيه إلى'));
+    messageMenuItemV101(menu,'رجوع إلى خيارات الرسالة',()=>{
+      buildMessageMenuV101(menu,message,bubble,x,y);
+    });
+    const rows=[...document.querySelectorAll('#chatList .rim-chat-row')]
+      .filter(row=>row.dataset.conversationId!==conversationId());
+    if(!rows.length){
+      menu.append(el('p','rim-message-menu-note-v101','لا توجد محادثات أخرى لإعادة التوجيه إليها.'));
+    }
+    rows.slice(0,20).forEach(row=>{
+      const label=row.querySelector('.rim-chat-row-info b')?.textContent||'محادثة';
+      messageMenuItemV101(menu,label,async()=>{
+        const forwarded=await window.rimForwardMessageV100?.(message,row.dataset.conversationId);
+        if(forwarded!==false)closeMessageMenuV101();
+      });
+    });
+    placeMessageMenuV101(menu,bubble,x,y);
+  }
+  function buildMessageMenuV101(menu,message,bubble,x,y){
+    menu.replaceChildren();
+    menu.setAttribute('aria-label','خيارات الرسالة');
+    if(message.deleted_at){
+      menu.append(el('p','rim-message-menu-note-v101','تم حذف هذه الرسالة.'));
+      messageMenuItemV101(menu,'إغلاق',closeMessageMenuV101);
+      placeMessageMenuV101(menu,bubble,x,y);
+      return;
+    }
+
+    const reactions=el('div','rim-message-menu-reactions');
+    reactionChoices.slice(0,5).forEach(emoji=>{
+      const button=el('button','',emoji);
+      button.type='button';
+      button.setAttribute('aria-label','تفاعل '+emoji);
+      button.addEventListener('click',()=>void toggleMessageReactionV101(message,emoji));
+      reactions.append(button);
+    });
+    const moreReactions=el('button','rim-message-menu-reaction-more','＋');
+    moreReactions.type='button';
+    moreReactions.setAttribute('aria-label','المزيد من التفاعلات');
+    reactions.append(moreReactions);
+    const extraReactions=el('div','rim-message-menu-extra-reactions');
+    extraReactions.hidden=true;
+    reactionChoices.slice(5).forEach(emoji=>{
+      const button=el('button','',emoji);
+      button.type='button';
+      button.setAttribute('aria-label','تفاعل '+emoji);
+      button.addEventListener('click',()=>void toggleMessageReactionV101(message,emoji));
+      extraReactions.append(button);
+    });
+    moreReactions.addEventListener('click',()=>{
+      extraReactions.hidden=!extraReactions.hidden;
+      moreReactions.textContent=extraReactions.hidden?'＋':'−';
+    });
+    menu.append(reactions,extraReactions);
+
+    messageMenuItemV101(menu,'الرد على الرسالة',()=>{
+      if(typeof window.rimSetReplyV85==='function')window.rimSetReplyV85(message);
+      else notify('تعذر تهيئة الرد على هذه الرسالة.');
+      closeMessageMenuV101();
+    });
+    messageMenuItemV101(menu,'نسخ النص',async()=>{
+      if(!navigator.clipboard?.writeText)throw new Error('النسخ غير مدعوم في هذا المتصفح');
+      await navigator.clipboard.writeText(message.body||'');
+      notify('تم نسخ النص.');
+      closeMessageMenuV101();
+    });
+    messageMenuItemV101(menu,'إعادة توجيه',()=>{
+      showMessageForwardPickerV101(menu,message,bubble,x,y);
+    });
+
+    const more=el('div','rim-message-menu-more-v101');
+    more.hidden=true;
+    const moreButton=messageMenuItemV101(menu,'المزيد من الخيارات',()=>{
+      more.hidden=!more.hidden;
+      moreButton.textContent=more.hidden?'المزيد من الخيارات':'خيارات أقل';
+      if(!more.hidden)menu.scrollTop=menu.scrollHeight;
+    });
+
+    let savedState={saved:false,pinned:false};
+    const saveButton=messageMenuItemV101(more,'حفظ الرسالة',async()=>{
+      const uid=currentUser()?.id;
+      const result=savedState.saved
+        ?await sb.from('saved_messages').delete().eq('message_id',message.id).eq('user_id',uid)
+        :await sb.from('saved_messages').insert({message_id:message.id,user_id:uid});
+      if(result.error)throw result.error;
+      savedState.saved=!savedState.saved;
+      notify(savedState.saved?'حُفظت الرسالة.':'أزيلت الرسالة من المحفوظات.');
+      closeMessageMenuV101();
+    });
+    messageMenuItemV101(more,savedState.pinned?'إدارة تثبيت الرسالة':'تثبيت الرسالة',()=>{
+      closeMessageMenuV101();openPanel('pinned',{message});
+    });
+
+    const own=message.sender_id===currentUser()?.id;
+    const age=Date.now()-new Date(message.created_at).getTime();
+    if(own&&Number.isFinite(age)&&age>=0&&age<=15*60*1000){
+      messageMenuItemV101(more,'تعديل الرسالة',()=>{
+        closeMessageMenuV101();openPanel('edit',{message});
+      });
+    }
+    if(own&&Number.isFinite(age)&&age>=0&&age<=48*60*60*1000){
+      const confirmArea=el('div','rim-message-menu-confirm-v101');
+      confirmArea.hidden=true;
+      confirmArea.append(el('p','', 'سيُستبدل محتوى الرسالة بإشعار حذف لدى جميع المشاركين.'));
+      messageMenuItemV101(more,'حذف الرسالة لدى الجميع',()=>{
+        confirmArea.hidden=!confirmArea.hidden;
+      },'danger');
+      const confirmButton=el('button','rim-message-menu-confirm-button-v101','تأكيد الحذف');
+      confirmButton.type='button';
+      confirmButton.addEventListener('click',async()=>{
+        try{
+          const path=message.attachment_path;
+          const result=await sb.from('messages').update({
+            deleted_at:new Date().toISOString(),deleted_by:currentUser().id
+          }).eq('id',message.id).eq('sender_id',currentUser().id);
+          if(result.error)throw result.error;
+          if(path)await sb.storage.from('rim-chat').remove([path]);
+          notify('حُذفت الرسالة لدى الجميع.');
+          await window.rimReloadMessagesV100?.();
+          closeMessageMenuV101();
+        }catch(error){
+          console.error('[messenger v101 delete]',error);
+          notify(error?.message||'تعذر حذف الرسالة.');
+        }
+      });
+      const cancelButton=el('button','rim-message-menu-cancel-button-v101','إلغاء');
+      cancelButton.type='button';
+      cancelButton.addEventListener('click',()=>{confirmArea.hidden=true;});
+      const confirmActions=el('div','rim-message-menu-confirm-actions-v101');
+      confirmActions.append(confirmButton,cancelButton);
+      confirmArea.append(confirmActions);
+      more.append(confirmArea);
+    }
+    messageMenuItemV101(more,'إخفاء لدي فقط',async()=>{
+      const result=await sb.from('message_hidden_for_users').insert({
+        message_id:message.id,user_id:currentUser().id
+      });
+      if(result.error)throw result.error;
+      notify('أُخفيت الرسالة من حسابك فقط.');
+      await window.rimReloadMessagesV100?.();
+      closeMessageMenuV101();
+    },'danger');
+    if(!own){
+      messageMenuItemV101(more,'الإبلاغ عن الرسالة',()=>{
+        closeMessageMenuV101();
+        openPanel('report',{targetType:'message',targetId:message.id});
+      });
+    }
+    menu.append(more);
+
+    void getSavedState(message.id).then(result=>{
+      if(!menu.isConnected)return;
+      savedState=result;
+      saveButton.textContent=savedState.saved?'إزالة من المحفوظات':'حفظ الرسالة';
+    }).catch(error=>console.warn('[messenger v101 saved state]',error));
+    placeMessageMenuV101(menu,bubble,x,y);
+  }
+  function openMessagePopoverV101(id,x,y,providedMessage=null){
+    const message=window.rimV78MessageById?.get(id)||providedMessage;
+    if(!message?.id)return false;
+    const bubble=[...document.querySelectorAll('#chatBody .bubble[data-message-id]')]
+      .find(node=>node.dataset.messageId===String(id))||null;
+    const current=$('rimMessageMenu');
+    if(current?.dataset.messageId===String(id))return true;
+    closeMessageMenuV101();
+    closeChatMenuV101();
+    const menu=el('div','rim-message-menu');
+    menu.id='rimMessageMenu';
+    menu.dataset.messageId=String(id);
+    menu.setAttribute('role','menu');
+    if(bubble)bubble.classList.add('rim-message-action-anchor-v101');
+    buildMessageMenuV101(menu,message,bubble,x,y);
+    document.body.append(menu);
+    placeMessageMenuV101(menu,bubble,x,y);
+    const closeOutside=event=>{
+      if(!menu.isConnected){
+        document.removeEventListener('pointerdown',closeOutside,true);
+        return;
+      }
+      if(!menu.contains(event.target)){
+        closeMessageMenuV101();
+        document.removeEventListener('pointerdown',closeOutside,true);
+      }
     };
+    menu._rimCloseOutsideV101=closeOutside;
+    requestAnimationFrame(()=>document.addEventListener('pointerdown',closeOutside,true));
+    menu.addEventListener('keydown',event=>{
+      if(event.key==='Escape')closeMessageMenuV101();
+    });
+    return true;
+  }
+
+  function chatMenuItemV101(menu,label,icon,page){
+    const button=el('button','rim-chat-actions-item-v101');
+    button.type='button';
+    button.setAttribute('role','menuitem');
+    const mark=el('span','rim-chat-actions-icon-v101',icon||'•');
+    const text=el('span','rim-chat-actions-label-v101',label);
+    button.append(mark,text);
+    button.addEventListener('click',()=>{
+      closeChatMenuV101();
+      openPanel(page);
+    });
+    menu.append(button);
+    return button;
+  }
+  function openChatMenuV101(){
+    const anchor=$('rimChatMoreV50');
+    if(!anchor){openPanel('home');return false;}
+    if($('rimChatActionsMenuV101')){closeChatMenuV101();return true;}
+    closeMessageMenuV101();
+    const menu=el('div','rim-chat-actions-menu-v101');
+    menu.id='rimChatActionsMenuV101';
+    menu.setAttribute('role','menu');
+    menu.setAttribute('aria-label','خيارات المحادثة');
+    chatMenuItemV101(menu,'معلومات المحادثة','ⓘ','info');
+    chatMenuItemV101(menu,'البحث في المحادثة','⌕','search');
+    chatMenuItemV101(menu,'الوسائط والروابط والملفات','▧','media');
+    chatMenuItemV101(menu,'الرسائل المثبتة','📌','pinned');
+    chatMenuItemV101(menu,'الرسائل المحفوظة','☆','saved');
+    chatMenuItemV101(menu,'الخصوصية والإشعارات','🔔','privacy');
+    chatMenuItemV101(menu,'مظهر المحادثة','🎨','theme');
+    chatMenuItemV101(menu,'كل أدوات المحادثة','⋯','home');
+    document.body.append(menu);
+    const position=()=>{
+      if(!menu.isConnected)return;
+      const rect=menu.getBoundingClientRect();
+      const width=rect.width||270,height=rect.height||330;
+      const buttonRect=anchor.getBoundingClientRect();
+      const left=Math.max(8,Math.min(buttonRect.right-width,window.innerWidth-width-8));
+      const below=buttonRect.bottom+7,above=buttonRect.top-height-7;
+      const top=below+height<=window.innerHeight-8?below:
+        Math.max(8,above);
+      menu.style.left=left+'px';
+      menu.style.top=top+'px';
+    };
+    requestAnimationFrame(position);
+    const closeOutside=event=>{
+      if(!menu.isConnected){
+        document.removeEventListener('pointerdown',closeOutside,true);
+        return;
+      }
+      if(!menu.contains(event.target)&&event.target!==anchor&&!anchor.contains(event.target)){
+        closeChatMenuV101();
+        document.removeEventListener('pointerdown',closeOutside,true);
+      }
+    };
+    menu._rimCloseOutsideV101=closeOutside;
+    requestAnimationFrame(()=>document.addEventListener('pointerdown',closeOutside,true));
+    menu.addEventListener('keydown',event=>{
+      if(event.key==='Escape')closeChatMenuV101();
+    });
+    return true;
+  }
+
+  function install(){
+    // Keep long-press actions anchored to the message; conversation options use a compact menu.
+    window.rimOpenMoreActionsV86=()=>openChatMenuV101();
+    window.rimCloseMoreActionsV88=()=>{closeChatMenuV101();closePanel();};
+    window.rimOpenMessageMenuV86=(id,x,y)=>openMessagePopoverV101(id,x,y);
 
     document.addEventListener('click',event=>{
       const target=event.target?.nodeType===1?event.target:event.target?.parentElement;
@@ -895,6 +1221,7 @@
 
     const chatBody=$('chatBody');
     if(chatBody){
+      chatBody.addEventListener('scroll',closeMessageMenuV101,{passive:true});
       const observer=new MutationObserver(()=>{
         window.clearTimeout(chatBody._rimPinnedTimer);
         chatBody._rimPinnedTimer=window.setTimeout(()=>void renderPinnedBanner(),250);
@@ -914,6 +1241,7 @@
     };
     if(chatName){
       const observer=new MutationObserver(()=>{
+        closeMessageMenuV101();closeChatMenuV101();
         void renderPinnedBanner();
         void applyActiveConversationTheme();
       });
@@ -921,7 +1249,10 @@
       void applyActiveConversationTheme();
     }
     document.addEventListener('keydown',event=>{
-      if(event.key==='Escape'&&!panel.hidden){
+      if(event.key!=='Escape')return;
+      if($('rimMessageMenu')){closeMessageMenuV101();return;}
+      if($('rimChatActionsMenuV101')){closeChatMenuV101();return;}
+      if(!panel.hidden){
         if(state.stack.length)goBack();else closePanel();
       }
     });
@@ -943,6 +1274,8 @@
   window.rimOpenMessengerProfileV100=()=>openPanel('info');
   window.rimCloseMessengerPanelV100=closePanel;
   window.rimOpenMessageActionsV100=message=>{
-    if(message?.id)openPanel('message',{message});
+    if(message?.id)openMessagePopoverV101(message.id,null,null,message);
   };
+  window.rimCloseMessageMenuV101=closeMessageMenuV101;
+  window.rimOpenConversationMenuV101=openChatMenuV101;
 })();
