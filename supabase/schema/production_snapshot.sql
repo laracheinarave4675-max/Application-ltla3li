@@ -1589,7 +1589,7 @@ CREATE OR REPLACE FUNCTION public.rim_record_call_log(p_call_session_id uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
- SET search_path TO 'public', 'private'
+ SET search_path TO ''
 AS $function$
 declare
   v_call public.call_sessions%rowtype;
@@ -1627,7 +1627,6 @@ begin
 end;
 $function$
 ;
-
 CREATE OR REPLACE FUNCTION public.search_discoverable_profiles(p_query text)
  RETURNS TABLE(id uuid, display_name text, username text)
  LANGUAGE sql
