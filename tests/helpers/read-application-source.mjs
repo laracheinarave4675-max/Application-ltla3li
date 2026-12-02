@@ -13,6 +13,7 @@ const applicationFiles = [
   'scripts/product-dictionary-runtime-v90.js',
   'scripts/chat-profile-preview-v90.js',
   'scripts/navigation-layer-fix-v90.js',
+  'scripts/moderation-console-v93.js',
 ];
 
 // Source order follows the order in which the browser receives the classic scripts.
