@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="71"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="72"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -1689,12 +1689,34 @@ async function loadMessages(){
  plain($('msgStatus'),read.error?('تعذر تحديث القراءة: '+read.error.message):(navigator.onLine?'تم تحديث حالة القراءة':'دون اتصال — الرسائل الجديدة تبقى معلّقة على هذا الجهاز'));
  plain($('chatMeta'),activeIsGroup?(String((members.data||[]).length)+' أعضاء · مجموعة خاصة بالأعضاء'):(others[0]?.profiles?.city||'محادثة خاصة'));renderLiveOutbox();
 }
+let rimConversationOpenSeq=0;
+let rimActiveChatRefreshTimer=null;
 async function openConversation(id,title,options={}){
+ const openSeq=++rimConversationOpenSeq;
+ if(rimActiveChatRefreshTimer){clearTimeout(rimActiveChatRefreshTimer);rimActiveChatRefreshTimer=null;}
  activeConversation=id;activeTitle=title||'محادثة';activeGroupId=options.groupId||null;activeIsGroup=!!activeGroupId;
  plain($('chatName'),activeTitle);paintAvatar($('chatAvatar'),options.avatarPath,activeTitle);$('chatView').hidden=false;$('chatList').hidden=true;
- $('messageFile').value='';$('chatAttachmentPreview').hidden=true;$('chatAttachmentPreview').replaceChildren();await loadMessages();
- if(activeChannel){await sb.removeChannel(activeChannel);activeChannel=null}
- activeChannel=sb.channel('rim-chat-'+id).on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:'conversation_id=eq.'+id},()=>{loadMessages();loadChats()}).on('postgres_changes',{event:'UPDATE',schema:'public',table:'conversation_members',filter:'conversation_id=eq.'+id},()=>loadMessages()).on('postgres_changes',{event:'*',schema:'public',table:'message_reactions'},()=>loadMessages()).subscribe();
+ $('messageFile').value='';$('chatAttachmentPreview').hidden=true;$('chatAttachmentPreview').replaceChildren();
+ await loadMessages();
+ if(openSeq!==rimConversationOpenSeq||activeConversation!==id)return;
+ if(activeChannel){const previous=activeChannel;activeChannel=null;await sb.removeChannel(previous);}
+ if(openSeq!==rimConversationOpenSeq||activeConversation!==id)return;
+ const scheduleChatRefresh=(includeInbox=false)=>{
+   if(rimActiveChatRefreshTimer)clearTimeout(rimActiveChatRefreshTimer);
+   rimActiveChatRefreshTimer=setTimeout(()=>{
+     rimActiveChatRefreshTimer=null;
+     if(openSeq!==rimConversationOpenSeq||activeConversation!==id)return;
+     void loadMessages();
+     if(includeInbox)void loadChats();
+   },160);
+ };
+ activeChannel=sb.channel('rim-chat-'+id)
+   .on('postgres_changes',{event:'*',schema:'public',table:'messages',filter:'conversation_id=eq.'+id},()=>scheduleChatRefresh(true))
+   .on('postgres_changes',{event:'UPDATE',schema:'public',table:'conversation_members',filter:'conversation_id=eq.'+id},()=>scheduleChatRefresh(false))
+   .on('postgres_changes',{event:'*',schema:'public',table:'message_reactions'},payload=>{
+     const messageId=payload.new?.message_id||payload.old?.message_id;
+     if(messageId&&window.rimV72VisibleMessageIds?.has(messageId))scheduleChatRefresh(false);
+   }).subscribe();
 }
 async function startConversation(peer){
   if(!user||!peer||peer.id===user.id)return;
@@ -2217,10 +2239,18 @@ async function rimV49SendTextOrFile(){
 }
 let rimOlderMessageLimit=250;
 let rimOlderScrollAnchor=null;
+let rimMessageLoadRequest=0;
+let rimRenderedConversationId=null;
 loadMessages = async function(){
   if(!user||!activeConversation)return;
+  const requestedConversation=activeConversation;
+  const requestId=++rimMessageLoadRequest;
   const body=rimV49$('chatBody');
-  if(!body.children.length)body.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
+  if(rimRenderedConversationId!==requestedConversation){
+    body.replaceChildren();
+    body.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
+    rimRenderedConversationId=requestedConversation;
+  }else if(!body.children.length)body.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
   const [result,members,prefs]=await Promise.all([
     sb.from('messages').select('id,body,sender_id,created_at,attachment_path,attachment_type,reply_to_id,edited_at,audio_duration_seconds,call_session_id')
       .eq('conversation_id',activeConversation).order('created_at',{ascending:false}).limit(rimOlderMessageLimit),
@@ -2228,10 +2258,13 @@ loadMessages = async function(){
       .eq('conversation_id',activeConversation),
     sb.from('conversation_preferences').select('show_read_receipts').eq('conversation_id',activeConversation).eq('user_id',user.id).maybeSingle()
   ]);
+  if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
   if(result.error){body.textContent='تعذر تحميل الرسائل: '+result.error.message;return;}
   const rows=(result.data||[]).reverse();
+  window.rimV72VisibleMessageIds=new Set(rows.map(row=>row.id));
   const rowById=new Map(rows.map(row=>[row.id,row]));
   const reactionsResult=rows.length?await sb.from('message_reactions').select('message_id,user_id,emoji').in('message_id',rows.map(row=>row.id)):{data:[],error:null};
+  if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
   const reactionsByMessage=new Map();(reactionsResult.data||[]).forEach(reaction=>{if(!reactionsByMessage.has(reaction.message_id))reactionsByMessage.set(reaction.message_id,[]);reactionsByMessage.get(reaction.message_id).push(reaction);});
   const others=(members.data||[]).filter(row=>row.user_id!==user.id);
   const profileMap=new Map((members.data||[]).map(row=>{
@@ -2265,14 +2298,17 @@ loadMessages = async function(){
       });
     }catch(error){console.warn('[chat] attachment signing failed',error?.message||error);}
   }
+  if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
   let receiptMap=new Map();
   if(showReceipts&&sentIds.length){
     const reads=await sb.from('message_reads').select('message_id,reader_id,read_at').in('message_id',sentIds);
+    if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
     (reads.data||[]).forEach(read=>{
       if(!receiptMap.has(read.message_id))receiptMap.set(read.message_id,[]);
       receiptMap.get(read.message_id).push(read);
     });
   }
+  if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
   body.innerHTML='';
   if(rows.length>=rimOlderMessageLimit){
     const older=document.createElement('button');
