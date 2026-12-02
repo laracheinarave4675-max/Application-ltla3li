@@ -2715,7 +2715,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callLocal=null;callRemote=null;callIceQueue=[];callPendingOffer=null;callPeer=null;callConversation=null;callType=null;callState='idle';callSessionId=null;callStartedAt=0;callMicMuted=false;callCameraDisabled=false;callSpeakerMuted=false;
     ['rimLocalVideoV50','rimRemoteVideoV50','rimRemoteAudioV50'].forEach(id=>{const n=$(id);if(n){n.pause?.();n.srcObject=null;}});
     if($('rimCallAvatarV70'))$('rimCallAvatarV70').hidden=false;
-    callDialog.dataset.remoteVideo=callType==='video'?'waiting':'none';
+    callDialog.dataset.mode='notice';
+    callDialog.dataset.remoteVideo='none';
+    $('rimLocalVideoV50').hidden=true;
+    $('rimRemoteVideoV50').hidden=true;
+    $('rimRemoteAudioV50').hidden=true;
+    $('rimCallRemotePlaceholderV88').hidden=true;
     if(options.keepOpen){
       $('rimCallTitleV50').textContent=options.title||'حالة المكالمة';
       callStatus(options.message||'انتهت المكالمة');
