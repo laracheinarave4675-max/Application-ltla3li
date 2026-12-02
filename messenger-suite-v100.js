@@ -338,13 +338,19 @@
     reactionChoices.forEach(emoji=>{
       const b=el('button','rim-suite-reaction',emoji);b.type='button';b.setAttribute('aria-label','التفاعل '+emoji);
       b.addEventListener('click',async()=>{
-        const uid=currentUser()?.id;
-        const result=await sb.from('message_reactions').upsert(
-          {message_id:message.id,user_id:uid,emoji},
-          {onConflict:'message_id,user_id'}
-        );
-        if(result.error)throw result.error;
-        notify('تم حفظ التفاعل.');
+        if(typeof window.rimToggleReactionV85==='function'){
+          await window.rimToggleReactionV85(message.id,emoji);
+        }else{
+          const uid=currentUser()?.id;
+          const existing=await sb.from('message_reactions').select('emoji')
+            .eq('message_id',message.id).eq('user_id',uid).maybeSingle();
+          if(existing.error)throw existing.error;
+          const result=existing.data?.emoji===emoji
+            ?await sb.from('message_reactions').delete().eq('message_id',message.id).eq('user_id',uid)
+            :await sb.from('message_reactions').upsert({message_id:message.id,user_id:uid,emoji},{onConflict:'message_id,user_id'});
+          if(result.error)throw result.error;
+        }
+        notify('تم تحديث التفاعل.');
         await window.rimReloadMessagesV100?.();closePanel();
       });
       tray.append(b);
@@ -481,8 +487,10 @@
     });
   }
   async function renderPinned(body,token){
-    const pins=await sb.from('message_pins').select('message_id,pinned_at,expires_at')
-      .order('pinned_at',{ascending:false}).limit(100);
+    const pins=await sb.from('message_pins')
+      .select('message_id,pinned_at,expires_at,messages!inner(id,conversation_id,body,created_at,sender_id,deleted_at)')
+      .eq('messages.conversation_id',conversationId())
+      .order('pinned_at',{ascending:false}).limit(10);
     if(pins.error)throw pins.error;
     const active=(pins.data||[]).filter(pin=>!pin.expires_at||new Date(pin.expires_at).getTime()>Date.now());
     if(state.message){
@@ -516,19 +524,14 @@
         });
       }
     }
-    const ids=active.map(pin=>pin.message_id);
-    if(!ids.length){addNotice(body,'لا توجد رسائل مثبتة حالياً.');return;}
-    const messages=await sb.from('messages')
-      .select('id,conversation_id,body,created_at,sender_id,deleted_at')
-      .eq('conversation_id',conversationId()).in('id',ids)
-      .order('created_at',{ascending:false});
-    if(token!==state.renderToken)return;
-    if(messages.error)throw messages.error;
-    const pinMap=new Map(active.map(p=>[p.message_id,p]));
-    const local=messages.data||[];
+    if(!active.length){addNotice(body,'لا توجد رسائل مثبتة حالياً.');return;}
+    const local=active.map(pin=>({...pin,message:Array.isArray(pin.messages)?pin.messages[0]:pin.messages}))
+      .filter(pin=>pin.message?.conversation_id===conversationId())
+      .sort((a,b)=>new Date(b.pinned_at).getTime()-new Date(a.pinned_at).getTime());
     if(!local.length){addNotice(body,'لا توجد رسائل مثبتة في هذه المحادثة.');return;}
-    local.forEach(message=>{
-      const pin=pinMap.get(message.id);
+    local.forEach(record=>{
+      const message=record.message;
+      const pin=record;
       const row=el('div','rim-suite-pin-row');
       row.append(el('div','rim-suite-pin-icon','📌'));
       const copy=el('div','rim-suite-pin-copy');
@@ -839,17 +842,16 @@
     const host=$('rimPinnedBannerV100');
     if(!host||!conversationId())return;
     host.replaceChildren();host.hidden=true;
-    const pins=await sb.from('message_pins').select('message_id,expires_at,pinned_at')
-      .order('pinned_at',{ascending:false}).limit(100);
+    const pins=await sb.from('message_pins')
+      .select('message_id,expires_at,pinned_at,messages!inner(id,conversation_id,body,deleted_at,created_at)')
+      .eq('messages.conversation_id',conversationId())
+      .order('pinned_at',{ascending:false}).limit(10);
     if(pins.error)return;
-    const active=(pins.data||[]).filter(p=>!p.expires_at||new Date(p.expires_at).getTime()>Date.now());
+    const active=(pins.data||[]).filter(p=>!p.expires_at||new Date(p.expires_at).getTime()>Date.now())
+      .map(p=>({...p,message:Array.isArray(p.messages)?p.messages[0]:p.messages}))
+      .filter(p=>p.message?.conversation_id===conversationId());
     if(!active.length)return;
-    const ids=active.map(x=>x.message_id);
-    const messages=await sb.from('messages').select('id,conversation_id,body,deleted_at')
-      .eq('conversation_id',conversationId()).in('id',ids).order('created_at',{ascending:false});
-    if(messages.error||!messages.data?.length)return;
-    const pinMap=new Map(active.map(x=>[x.message_id,x]));
-    const item=messages.data[0],pin=pinMap.get(item.id);
+    const item=active[0].message,pin=active[0];
     const b=el('button','rim-pinned-banner-button');
     b.type='button';
     b.append(el('span','rim-pinned-banner-icon','📌'));
@@ -896,9 +898,21 @@
       observer.observe(chatBody,{childList:true});
     }
     const chatName=$('chatName');
+    const applyActiveConversationTheme=async()=>{
+      const conv=conversationId(),uid=currentUser()?.id;
+      if(!conv||!uid)return;
+      const result=await sb.from('conversation_preferences').select('theme_key')
+        .eq('conversation_id',conv).eq('user_id',uid).maybeSingle();
+      if(result.error)return;
+      applyTheme(result.data?.theme_key||'default');
+    };
     if(chatName){
-      const observer=new MutationObserver(()=>{void renderPinnedBanner();});
+      const observer=new MutationObserver(()=>{
+        void renderPinnedBanner();
+        void applyActiveConversationTheme();
+      });
       observer.observe(chatName,{childList:true,characterData:true,subtree:true});
+      void applyActiveConversationTheme();
     }
     document.addEventListener('keydown',event=>{
       if(event.key==='Escape'&&!panel.hidden){
