@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="70"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="71"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -2215,13 +2215,15 @@ async function rimV49SendTextOrFile(){
   }catch(error){rimV49Toast('لم تصل الرسالة: '+(error?.message||'حاول مجدداً'));}
   finally{if(button)button.disabled=false;}
 }
+let rimOlderMessageLimit=250;
+let rimOlderScrollAnchor=null;
 loadMessages = async function(){
   if(!user||!activeConversation)return;
   const body=rimV49$('chatBody');
   if(!body.children.length)body.innerHTML='<div class="empty">جارٍ تحميل الرسائل...</div>';
   const [result,members,prefs]=await Promise.all([
     sb.from('messages').select('id,body,sender_id,created_at,attachment_path,attachment_type,reply_to_id,edited_at,audio_duration_seconds,call_session_id')
-      .eq('conversation_id',activeConversation).order('created_at',{ascending:false}).limit(250),
+      .eq('conversation_id',activeConversation).order('created_at',{ascending:false}).limit(rimOlderMessageLimit),
     sb.from('conversation_members').select('user_id,profiles(display_name,avatar_path,city)')
       .eq('conversation_id',activeConversation),
     sb.from('conversation_preferences').select('show_read_receipts').eq('conversation_id',activeConversation).eq('user_id',user.id).maybeSingle()
@@ -2272,6 +2274,20 @@ loadMessages = async function(){
     });
   }
   body.innerHTML='';
+  if(rows.length>=rimOlderMessageLimit){
+    const older=document.createElement('button');
+    older.type='button';
+    older.className='rim-load-older-v71';
+    older.textContent='عرض رسائل أقدم';
+    older.addEventListener('click',async()=>{
+      if(older.disabled)return;
+      older.disabled=true;
+      rimOlderScrollAnchor={height:body.scrollHeight,top:body.scrollTop};
+      rimOlderMessageLimit+=100;
+      await loadMessages();
+    });
+    body.append(older);
+  }
   for(const message of rows){
     const mine=message.sender_id===user.id;
     const bubble=document.createElement('div');
@@ -2321,7 +2337,10 @@ loadMessages = async function(){
   readOutbox().filter(item=>item.conversation_id===activeConversation&&item.sender_id===user.id).forEach(item=>{
     const bubble=document.createElement('div');bubble.className='bubble mine';bubble.textContent=(item.body||'')+' · لم تُرسل بعد';body.append(bubble);
   });
-  body.scrollTop=body.scrollHeight;
+  if(rimOlderScrollAnchor){
+    const anchor=rimOlderScrollAnchor;rimOlderScrollAnchor=null;
+    body.scrollTop=Math.max(0,body.scrollHeight-anchor.height+anchor.top);
+  }else body.scrollTop=body.scrollHeight;
   plain(rimV49$('msgStatus'),navigator.onLine?'تحديث مباشر عند الاتصال بالإنترنت.':'دون اتصال — الرسائل النصية الجديدة تبقى على هذا الجهاز');
   plain(rimV49$('chatMeta'),activeIsGroup?(String((members.data||[]).length)+' أعضاء · مجموعة'):(profileMap.get(others[0]?.user_id)?.city||'محادثة خاصة'));
   void rimV49RefreshActivity();
@@ -2330,6 +2349,7 @@ loadMessages = async function(){
 
 const rimV49OpenConversationBase=openConversation;
 openConversation=async function(id,title,options={}){
+  if(activeConversation!==id){rimOlderMessageLimit=250;rimOlderScrollAnchor=null;}
   if(activeConversation&&activeConversation!==id){rimV49StopVoiceRecording();await rimV49ClearActivity(activeConversation);}
   await rimV49OpenConversationBase(id,title,options);
   if(rimV49SignalsChannel){await sb.removeChannel(rimV49SignalsChannel);rimV49SignalsChannel=null;}
@@ -2508,6 +2528,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   function waitForCallPeer(timeout=15000){return new Promise((resolve,reject)=>{peerReadyResolve=resolve;peerReadyReject=reject;peerReadyTimer=setTimeout(()=>{peerReadyResolve=null;peerReadyReject=null;reject(new Error('لم يتصل الطرف الآخر بعد'))},timeout);});}
   function clearPeerWait(){if(peerReadyTimer){clearTimeout(peerReadyTimer);peerReadyTimer=null;}peerReadyResolve=null;peerReadyReject=null;}
   async function updateCallSession(status,extra={}){if(!callSessionId)return;const result=await sb.from('call_sessions').update({status,...extra}).eq('id',callSessionId);if(result.error)console.warn('[call] session update failed',result.error.message);}
+  async function recordCallLog(sessionId){
+    if(!sessionId)return;
+    try{
+      const {error}=await sb.rpc('rim_record_call_log',{p_call_session_id:sessionId});
+      if(error)console.warn('[call] call history record failed',error.message);
+    }catch(error){console.warn('[call] call history record failed',error?.message||error);}
+  }
+  async function finalizeIncomingCall(sessionId,status){
+    const {error}=await sb.from('call_sessions').update({status,ended_at:new Date().toISOString(),ended_by:user?.id||null}).eq('id',sessionId);
+    if(error){console.warn('[call] incoming call finalization failed',error.message);return;}
+    await recordCallLog(sessionId);
+  }
   function startCallDuration(){if(callDurationTimer)clearInterval(callDurationTimer);if(!callStartedAt)callStartedAt=Date.now();callDurationTimer=setInterval(()=>{if(callState!=='connected')return;const n=Math.floor((Date.now()-callStartedAt)/1000);callStatus('متصل · '+String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'));},1000);}
   function updateCallMediaButtons(){const muted=callLocal?.getAudioTracks().every(t=>!t.enabled)??false;const camOff=callLocal?.getVideoTracks().every(t=>!t.enabled)??false;$('rimCallMuteV66').textContent=muted?'تشغيل الميكروفون':'كتم الميكروفون';$('rimCallCameraV66').textContent=camOff?'تشغيل الكاميرا':'إيقاف الكاميرا';$('rimCallSpeakerV66').textContent=callSpeakerMuted?'تشغيل الصوت':'كتم الصوت';}
   async function removeCallChannel(){
@@ -2518,7 +2550,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callTimer){clearTimeout(callTimer);callTimer=null;}
     clearPeerWait();
     if(sendSignal&&peer&&previousState!=='idle'){try{await callSend('hangup');}catch{}}
-    if(sessionId){const status=finalStatus||(previousState==='incoming'||previousState==='outgoing'?'missed':'ended');const seconds=started?Math.max(0,Math.floor((Date.now()-started)/1000)):0;const patch={status,ended_at:new Date().toISOString(),duration_seconds:Math.min(86400,seconds)};if(user?.id)patch.ended_by=user.id;await sb.from('call_sessions').update(patch).eq('id',sessionId).then(r=>{if(r.error)console.warn('[call] cleanup update failed',r.error.message);});}
+    if(sessionId){
+      const status=finalStatus||(previousState==='incoming'||previousState==='outgoing'?'missed':'ended');
+      const seconds=started?Math.max(0,Math.floor((Date.now()-started)/1000)):0;
+      const patch={status,ended_at:new Date().toISOString(),duration_seconds:Math.min(86400,seconds)};
+      if(user?.id)patch.ended_by=user.id;
+      const updated=await sb.from('call_sessions').update(patch).eq('id',sessionId);
+      if(updated.error)console.warn('[call] cleanup update failed',updated.error.message);
+      else await recordCallLog(sessionId);
+    }
     if(callDurationTimer){clearInterval(callDurationTimer);callDurationTimer=null;}
     if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;callPC.close();callPC=null;}
     if(callLocal)callLocal.getTracks().forEach(t=>t.stop());
@@ -2712,10 +2752,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&callState==='idle')stickerTray.hidden=true;});
   async function receiveIncomingCall(row){
     if(!user||!row||row.callee_id!==user.id||row.status!=='ringing')return;
-    if(Date.now()-new Date(row.created_at).getTime()>60000){void sb.from('call_sessions').update({status:'missed',ended_at:new Date().toISOString()}).eq('id',row.id);return;}
-    if(callState!=='idle'){
-      void sb.from('call_sessions').update({status:'rejected',ended_at:new Date().toISOString(),ended_by:user.id}).eq('id',row.id);return;
-    }
+    if(Date.now()-new Date(row.created_at).getTime()>60000){await finalizeIncomingCall(row.id,'missed');return;}
+    if(callSessionId===row.id)return;
+    if(callState!=='idle'){await finalizeIncomingCall(row.id,'rejected');return;}
     callSessionId=row.id;callConversation=row.conversation_id;callPeer=row.caller_id;callType=row.call_type==='video'?'video':'audio';callState='incoming';callStartedAt=0;
     const profile=await sb.from('profiles').select('display_name').eq('id',row.caller_id).maybeSingle().catch(()=>({data:null}));
     const callerName=profile.data?.display_name||'أحد جهات اتصالك';
@@ -2730,9 +2769,30 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(!userId)return;if(callInboxChannel&&callInboxUserId===userId)return;
     if(callInboxChannel){const old=callInboxChannel;callInboxChannel=null;try{await sb.removeChannel(old);}catch{}}
     callInboxUserId=userId;
+    let resolveInboxReady;
+    const inboxReady=new Promise(resolve=>{resolveInboxReady=resolve;});
+    let inboxSettled=false;
+    const inboxTimeout=setTimeout(()=>{if(!inboxSettled){inboxSettled=true;resolveInboxReady(false);}},9000);
     callInboxChannel=sb.channel('rim-call-inbox:'+userId,{config:{private:true}})
       .on('postgres_changes',{event:'INSERT',schema:'public',table:'call_sessions',filter:'callee_id=eq.'+userId},payload=>{void receiveIncomingCall(payload.new).catch(error=>{console.error('[call] incoming call failed',error);say('تعذر إظهار المكالمة الواردة');});})
-      .subscribe(status=>{if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status))console.warn('[call] inbox channel status',status);});
+      .subscribe(status=>{
+        if(status==='SUBSCRIBED'&&!inboxSettled){inboxSettled=true;clearTimeout(inboxTimeout);resolveInboxReady(true);}
+        else if(['CHANNEL_ERROR','TIMED_OUT','CLOSED'].includes(status)){
+          console.warn('[call] inbox channel status',status);
+          if(!inboxSettled){inboxSettled=true;clearTimeout(inboxTimeout);resolveInboxReady(false);}
+        }
+      });
+    if(!await inboxReady){
+      const failed=callInboxChannel;callInboxChannel=null;callInboxUserId=null;
+      if(failed)try{await sb.removeChannel(failed);}catch{}
+      return;
+    }
+    const recent=await sb.from('call_sessions').select('id,conversation_id,caller_id,callee_id,call_type,status,created_at')
+      .eq('callee_id',userId).eq('status','ringing')
+      .gte('created_at',new Date(Date.now()-60000).toISOString())
+      .order('created_at',{ascending:false}).limit(3);
+    if(recent.error)console.warn('[call] pending incoming call lookup failed',recent.error.message);
+    else for(const row of recent.data||[])await receiveIncomingCall(row);
   }
   async function stopCallInbox(){if(callInboxChannel){const old=callInboxChannel;callInboxChannel=null;try{await sb.removeChannel(old);}catch{}}callInboxUserId=null;if(callState!=='idle')await closeCall(false,'ended');}
   sb.auth.getSession().then(({data})=>{if(data.session?.user?.id)void startCallInbox(data.session.user.id);}).catch(error=>console.warn('[call] inbox init failed',error));
@@ -3003,7 +3063,9 @@ function rimOpenMessageMenu(message,x,y){
   menu.append(rimMenuButton('نسخ النص',async()=>{try{await navigator.clipboard.writeText(message.body||'');rimV49Toast('تم نسخ النص');}catch{rimV49Toast('تعذر النسخ في هذا المتصفح');}}));
   menu.append(rimMenuButton('إعادة توجيه',async()=>{rimForwardPicker(message,menu);}));
   if(message.sender_id===user?.id){
-    menu.append(rimMenuButton('تعديل الرسالة',async()=>{if(!message.body)return;const value=prompt('عدّل نص الرسالة',message.body);if(value===null)return;const body=value.trim();if(!body||body.length>5000){rimV49Toast('النص غير صالح أو تجاوز 5000 حرف');return;}const changed=await sb.from('messages').update({body,edited_at:new Date().toISOString()}).eq('id',message.id).eq('sender_id',user.id);if(changed.error)rimV49Toast('تعذر تعديل الرسالة: '+changed.error.message);else await loadMessages();}));
+    const createdAt=new Date(message.created_at).getTime();
+    const canEdit=Number.isFinite(createdAt)&&Date.now()>=createdAt&&Date.now()-createdAt<=15*60*1000;
+    if(canEdit)menu.append(rimMenuButton('تعديل الرسالة',async()=>{if(!message.body)return;const value=prompt('عدّل نص الرسالة',message.body);if(value===null)return;const body=value.trim();if(!body||body.length>5000){rimV49Toast('النص غير صالح أو تجاوز 5000 حرف');return;}const changed=await sb.from('messages').update({body,edited_at:new Date().toISOString()}).eq('id',message.id).eq('sender_id',user.id);if(changed.error)rimV49Toast('تعذر تعديل الرسالة: '+changed.error.message);else await loadMessages();}));
     menu.append(rimMenuButton('حذف الرسالة',async()=>{if(!confirm('هل تريد حذف هذه الرسالة؟'))return;const deleted=await sb.from('messages').delete().eq('id',message.id).eq('sender_id',user.id);if(deleted.error)rimV49Toast('تعذر حذف الرسالة: '+deleted.error.message);else{if(message.attachment_path)await sb.storage.from('rim-chat').remove([message.attachment_path]);await loadMessages();}} ,'danger'));
   }
   const reactions=document.createElement('div');reactions.className='rim-message-menu-reactions';rimReactionSet.forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.setAttribute('aria-label','تفاعل '+emoji);b.addEventListener('click',async()=>{rimRemoveMessageMenu();await rimToggleReaction(message.id,emoji);});reactions.append(b);});menu.append(reactions);
