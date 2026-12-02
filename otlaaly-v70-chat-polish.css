@@ -275,3 +275,49 @@ html[data-theme="dark"] .rim-message-media-pending{background:rgba(170,210,195,.
   #rimCallDialogV50 .rim-call-media-v50{flex:1 1 auto;min-height:0!important}
   #rimCallDialogV50 .rim-call-actions-v66{flex:0 0 auto}
 }
+
+
+/* v77: dialog fallbacks must be block panels, never flex rows. */
+.rim-chat-privacy-dialog[open]{
+  display:block!important;
+  position:fixed!important;
+  inset:50% auto auto 50%!important;
+  transform:translate(-50%,-50%)!important;
+  margin:0!important;
+  width:min(520px,calc(100vw - 28px))!important;
+  max-width:calc(100vw - 28px)!important;
+  max-height:min(86dvh,760px)!important;
+  overflow:auto!important;
+  overscroll-behavior:contain;
+  box-sizing:border-box!important;
+  padding:0!important;
+  z-index:2147483600!important;
+  isolation:isolate;
+}
+#rimChatActionsV50.rim-chat-privacy-dialog[open]{
+  width:min(440px,calc(100vw - 28px))!important;
+  max-height:min(86dvh,760px)!important;
+  display:block!important;
+}
+#rimChatActionsV50 .rim-privacy-head{
+  position:sticky;top:0;z-index:2;background:inherit;
+}
+#rimChatActionsV50 .rim-privacy-content{display:block!important;min-width:0}
+#rimChatActionsV50 .rim-privacy-actions-v66{display:grid!important;grid-template-columns:1fr 1fr;gap:9px}
+#rimChatActionsV50 .rim-privacy-actions-v66 button{min-width:0;white-space:normal}
+#rimChatPrivacyDialog.rim-chat-privacy-dialog[open]{display:block!important}
+#rimMessageMenu{
+  position:fixed!important;z-index:2147483600!important;
+  display:flex!important;flex-direction:column!important;
+  visibility:visible!important;pointer-events:auto!important;
+  max-height:min(76dvh,560px)!important;
+  overflow-y:auto!important;overscroll-behavior:contain;
+}
+#messages .bubble{
+  -webkit-touch-callout:none;
+  -webkit-user-select:none;
+  user-select:none;
+}
+#rimMessageMenu,#rimMessageMenu *{
+  -webkit-user-select:none;user-select:none;
+}
