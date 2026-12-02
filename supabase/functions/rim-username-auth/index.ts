@@ -5,6 +5,7 @@ const PUBLIC_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_P
 const ALLOWED_ORIGINS = new Set([
   "https://rim-social-mauritania-studio-37a2.vercel.app",
   "https://rim-social-mauritania.vercel.app",
+  "https://otla3li-community.onrender.com",
 ]);
 function originAllowed(origin: string): boolean {
   return ALLOWED_ORIGINS.has(origin) ||
