@@ -2900,11 +2900,28 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     event.preventDefault();
     if(!actions.open){try{actions.showModal();}catch(error){console.error('[chat] could not open actions',error);}}
   });
+  const openMoreActions=()=>{
+    if(actions.open)return;
+    try{actions.showModal();}
+    catch(error){
+      console.error('[chat] could not open actions',error);
+      actions.setAttribute('open','');
+      actions.style.setProperty('position','fixed','important');
+      actions.style.setProperty('z-index','2147483600','important');
+      actions.style.setProperty('display','block','important');
+    }
+  };
+  document.addEventListener('pointerup',event=>{
+    const more=event.target.closest('#rimChatMoreV50');
+    if(!more)return;
+    event.preventDefault();
+    openMoreActions();
+  },true);
   document.addEventListener('click',event=>{
     const more=event.target.closest('#rimChatMoreV50');
-    if(!more||actions.open)return;
+    if(!more)return;
     event.preventDefault();
-    try{actions.showModal();}catch(error){console.error('[chat] delegated actions open failed',error);}
+    openMoreActions();
   },true);
   $('rimOpenSettingsFromActionsV66')?.addEventListener('click',()=>{actions.close();void rimV49OpenSettings();});
   $('rimOpenMembersFromActionsV66')?.addEventListener('click',()=>{actions.close();void showChatInfo();});
@@ -3354,6 +3371,8 @@ document.getElementById('userSearchOpen')?.addEventListener('click',()=>{
   if(!proto||proto.__rimModalStackV76)return;
   const nativeShow=proto.showModal,nativeClose=proto.close;
   Object.defineProperty(proto,'showModal',{configurable:true,writable:true,value:function(...args){
+    document.getElementById('rimMessageMenu')?.remove();
+    document.getElementById('rimStickerTrayV50')?.setAttribute('hidden','');
     document.querySelectorAll('dialog[open]').forEach(other=>{
       if(other===this)return;
       try{other.close('superseded');}catch{other.removeAttribute('open');}
