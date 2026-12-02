@@ -156,10 +156,7 @@
     }
   },true);
 
-  document.addEventListener('pointerup',event=>{
-    if(closest(event.target,'#rimChatMoreV50'))openActions();
-  },true);
-
+  // One click-capture path opens the dialog. Avoid opening twice on pointerup + click.
   const findBubble=(target)=>closest(target,'#chatBody .bubble[data-message-id]');
   const ignored=(target)=>!!closest(target,'a,button,input,textarea,select,audio,video,[contenteditable="true"],.rim-reaction-chip');
   let activeGesture=null;
