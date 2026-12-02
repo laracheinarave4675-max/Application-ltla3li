@@ -407,3 +407,18 @@ html[data-theme="dark"] .rim-message-media-pending{background:rgba(170,210,195,.
     padding:0!important;
   }
 }
+
+
+/* v83: robust touch target for search close and all modal outside-dismiss behavior. */
+#newChatDialog [data-close="newChatDialog"]{
+  min-width:46px!important;min-height:46px!important;
+  width:46px!important;height:46px!important;
+  touch-action:manipulation!important;
+  -webkit-tap-highlight-color:transparent;
+  position:relative;z-index:5;
+  pointer-events:auto!important;
+}
+#newChatDialog::backdrop,
+dialog[open]::backdrop{
+  cursor:pointer;
+}
