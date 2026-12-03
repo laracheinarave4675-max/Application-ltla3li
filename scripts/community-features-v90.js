@@ -75,7 +75,7 @@ async function loadFeed(){
  const pageOnlyFeed=!savedMode&&(feedMode==='all'||feedMode==='pages');
  let query=sb.from('posts').select(pageOnlyFeed
   ?'id,body,image_path,city,created_at,visibility,page_id,group_id,page:pages!posts_page_id_fkey(id,name,handle,avatar_path,category),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id,actor_page_id),comments(id,actor_page_id),post_reposts(user_id,actor_page_id)'
-  :'id,author_id,body,image_path,city,created_at,visibility,page_id,group_id,profiles!posts_author_id_fkey(display_name,city,avatar_path,cover_path,username),page:pages!posts_page_id_fkey(id,name,handle,avatar_path,category),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id),comments(id),post_reposts(user_id)'
+  :'id,author_id,body,image_path,city,created_at,visibility,page_id,group_id,profiles!posts_author_id_fkey(display_name,city,avatar_path,cover_path,username),page:pages!posts_page_id_fkey(id,name,handle,avatar_path,category),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id,actor_page_id),comments(id,actor_page_id),post_reposts(user_id,actor_page_id)'
  ).eq('status','published').order('created_at',{ascending:false}).limit(60);
  if(savedMode)query=query.in('id',Array.from(savedIds));
  else if(feedMode==='mine')query=query.eq('author_id',user.id).is('page_id',null).is('group_id',null);
