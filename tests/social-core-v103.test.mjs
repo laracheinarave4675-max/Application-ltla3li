@@ -37,7 +37,10 @@ test('Post audience controls and group membership are passed to Supabase', () =>
 
 test('Home feed respects RLS and labels public Page posts', () => {
   assert.match(feed, /page:pages!posts_page_id_fkey/);
-  assert.match(feed, /visibility',\['public','friends','group'\]/);
+  assert.match(feed, /feedMode==='all'.*visibility','public'/);
+  assert.match(feed, /feedMode==='pages'/);
+  assert.match(feed, /feedMode==='friends'/);
+  assert.match(feed, /feedMode==='groups'/);
   assert.match(feed, /p\.page\?\.name/);
   assert.match(feed, /data-rimPageId/);
 });
