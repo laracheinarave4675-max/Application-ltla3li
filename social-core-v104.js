@@ -89,10 +89,11 @@ function setPageListTab(){
 }
 let activeList='discover';
 function pageCard(p){
- const card=el('article','rim-page-card'),cover=el('div','rim-page-card-cover');pageImage(cover,p.avatar_path,p.name.slice(0,1));
+ const card=el('article','rim-page-card'),cover=el('div','rim-page-card-cover');
  if(p.cover_path){cover.style.backgroundImage='linear-gradient(0deg,#10261b66,#10261b00),url("'+imageUrl(p.cover_path)+'")';cover.classList.add('has-cover')}
+ const avatar=el('div','rim-page-avatar');pageImage(avatar,p.avatar_path,p.name.slice(0,1));cover.append(avatar);
  const body=el('div','rim-page-card-body');
- body.append(el('h3','',p.name),el('div','rim-page-handle','@'+p.handle),el('p','',p.bio||p.category+' · صفحة عامة'),el('small','rim-page-card-meta',[p.category,p.city,p.follower_count+' متابع'].filter(Boolean).join(' · ')),button('عرض الصفحة','ghost',()=>openPage(p.id,'directory')));
+ body.append(el('h3','',p.name),el('div','rim-page-handle','@'+p.handle),el('p','',p.bio||p.category+' · صفحة عامة'),el('small','rim-page-card-meta',[p.category,p.city,(p.follower_count||0)+' متابع'].filter(Boolean).join(' · ')),button('عرض الصفحة','ghost',()=>openPage(p.id,'directory')));
  card.append(cover,body);return card;
 }
 async function loadPages(){
@@ -192,6 +193,14 @@ async function buildPageTeam(p,role){
   identity.append(avatar,el('span','',person.display_name||'عضو اطلعلي'),el('small','','@'+(person.username||'عضو')));
   row.append(identity,el('span','rim-page-role-chip',roleLabel(member.role)));
   if(isOwner&&member.role!=='owner'){
+   const editRole=el('select','rim-page-role-select');
+   [['admin','مدير · تحكم كامل'],['editor','محرر محتوى'],['moderator','مشرف مجتمع']].forEach(([v,l])=>editRole.add(new Option(l,v)));
+   editRole.value=member.role;
+   const saveRole=button('حفظ الدور','ghost',async()=>{saveRole.disabled=true;const result=await sb.from('page_members').update({role:editRole.value}).eq('page_id',p.id).eq('user_id',member.user_id);saveRole.disabled=false;if(result.error){toast('تعذر تغيير دور العضو: '+result.error.message);return}toast('تم تحديث دور عضو الفريق.');const refreshed=await buildPageTeam(p,role);panel.replaceWith(refreshed)});
+   row.append(editRole,saveRole);
+  }
+  const mayRemove=(isOwner&&member.role!=='owner')||(role==='admin'&&['editor','moderator'].includes(member.role));
+  if(mayRemove){
    const remove=button('إزالة','ghost',async()=>{if(!confirm('إزالة هذا العضو من فريق الصفحة؟'))return;const result=await sb.from('page_members').delete().eq('page_id',p.id).eq('user_id',member.user_id);if(result.error){toast('تعذر إزالة العضو: '+result.error.message);return}toast('تم تحديث فريق الصفحة.');const refreshed=await buildPageTeam(p,role);panel.replaceWith(refreshed)});
    row.append(remove);
   }
@@ -283,9 +292,14 @@ async function openPage(id,origin='directory'){
  }
  const timeline=el('div','rim-page-timeline');
  if(canPublish(activePageRole)){
-  const composer=el('div','panel rim-page-composer');composer.append(el('b','','النشر باسم '+page.name));const input=el('textarea','');input.id='rimPagePostBody';input.maxLength=5000;input.placeholder='اكتب منشورًا للمتابعين...';
-  const publish=button('نشر في الصفحة','primary',async()=>{const body=input.value.trim();if(!body)return toast('اكتب نص المنشور أولاً.');publish.disabled=true;const r=await sb.from('posts').insert({author_id:user.id,page_id:page.id,body,visibility:'public',city:page.city||profile?.city||null}).select('id').single();publish.disabled=false;if(r.error){toast('تعذر النشر: '+r.error.message);return}input.value='';toast('نُشر التحديث باسم الصفحة.');await loadPagePosts(page.id);window.dispatchEvent(new CustomEvent('rim:refresh-feed'))});
-  composer.append(input,publish);timeline.append(composer);
+  const composer=el('div','panel rim-page-composer');
+  composer.append(el('b','','النشر باسم '+page.name),el('p','filehint','يمكنك إضافة نص وصور وفيديو من محرر المنشورات نفسه.'));
+  composer.append(button('＋ إنشاء منشور للصفحة','primary',()=>{
+   setActivePublisher(page.id);
+   const open=$('openPost');
+   if(open)open.click();else toast('افتح زر إنشاء منشور من شريط التطبيق.');
+  }));
+  timeline.append(composer);
  }
  const tabs=el('div','rim-page-content-tabs');
  [['posts','المنشورات'],['photos','الصور والفيديو'],['about','حول الصفحة']].forEach(([v,l])=>{tabs.append(button(l,pageTab===v?'active':'',()=>{pageTab=v;renderPageTab(page) }))});
@@ -302,7 +316,7 @@ async function openPage(id,origin='directory'){
  const tabHost=el('div','rim-page-content-host');tabHost.id='rimPageContentHost';
  timeline.append(tabs,toolHost,tabHost);
  host.append(top,timeline);showScreen('pages');renderPageTab(page);
- if(origin==='profile')setActivePublisher(isAdmin(activePageRole)?id:activePublisherId);
+ if(origin==='profile'&&canPublish(activePageRole))setActivePublisher(id);
 }
 function scrollTool(){requestAnimationFrame(()=> $('rimPageToolHost')?.scrollIntoView({behavior:'smooth',block:'nearest'}))}
 async function renderPageTab(p){
@@ -354,4 +368,5 @@ sb.auth.onAuthStateChange((_event,session)=>setTimeout(async()=>{const previous=
 sb.auth.getSession().then(async({data})=>{user=data?.session?.user||null;if(user){await loadProfile();await loadManagedPages();await loadComposerGroups()}else{$('rimPageGrid')?.replaceChildren(el('div','empty','سجّل الدخول لاكتشاف الصفحات ومتابعتها.'));$('rimProfileManagedPages')?.replaceChildren(el('div','empty','سجّل الدخول لعرض صفحاتك وإدارتها.'))}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user){if($('pages')?.classList.contains('active'))loadPages();if($('profile')?.classList.contains('active'))loadManagedPages()}});
 window.rimSocialPagesRefresh=loadPages;window.rimSocialManagedPagesRefresh=loadManagedPages;
+window.addEventListener('rim:refresh-feed',()=>{if(activePage&&$('rimPageDetail')&&!$('rimPageDetail').hidden)void loadPagePosts(activePage.id)});
 })();
