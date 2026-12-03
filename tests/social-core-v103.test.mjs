@@ -9,6 +9,7 @@ const feed = read('../scripts/community-features-v90.js');
 const bootstrap = read('../scripts/supabase-bootstrap-v90.js');
 const migration = read('../supabase/migrations/20261203112547_social_pages_and_post_audience_v103.sql');
 const reposts = read('../supabase/migrations/20261203113115_social_feed_reposts_and_page_bootstrap_v103.sql');
+const pageIdentityPrivacy = read('../supabase/migrations/20261203114250_protect_page_creator_identity_v103.sql');
 const triggerAcl = read('../supabase/migrations/20261203113335_restrict_post_scope_trigger_execution_v103.sql');
 const policyConsolidation = read('../supabase/migrations/20261203113428_consolidate_social_post_write_policies_v103.sql');
 const sw = read('../sw.js');
@@ -37,6 +38,11 @@ test('Post audience controls and group membership are passed to Supabase', () =>
 
 test('Home feed respects RLS and labels public Page posts', () => {
   assert.match(feed, /page:pages!posts_page_id_fkey/);
+  assert.match(feed, /const pageOnlyFeed=!savedMode&&\(feedMode==='all'\|\|feedMode==='pages'\)/);
+  assert.match(feed, /pageOnlyFeed\s*\?\s*'id,body/);
+  assert.match(feed, /_canManagePage/);
+  assert.match(pages, /select\('id,name,handle,category,bio,city,avatar_path,created_at'\)/);
+  assert.doesNotMatch(pages, /select\('id,name,handle,category,bio,city,created_by/);
   assert.match(feed, /feedMode==='all'.*visibility','public'/);
   assert.match(feed, /feedMode==='pages'/);
   assert.match(feed, /feedMode==='friends'/);
