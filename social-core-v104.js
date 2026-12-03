@@ -369,4 +369,5 @@ sb.auth.getSession().then(async({data})=>{user=data?.session?.user||null;if(user
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user){if($('pages')?.classList.contains('active'))loadPages();if($('profile')?.classList.contains('active'))loadManagedPages()}});
 window.rimSocialPagesRefresh=loadPages;window.rimSocialManagedPagesRefresh=loadManagedPages;
 window.addEventListener('rim:refresh-feed',()=>{if(activePage&&$('rimPageDetail')&&!$('rimPageDetail').hidden)void loadPagePosts(activePage.id)});
+window.addEventListener('rim:publisher-changed',()=>{if(activePage&&$('rimPageDetail')&&!$('rimPageDetail').hidden)void loadPagePosts(activePage.id)});
 })();
