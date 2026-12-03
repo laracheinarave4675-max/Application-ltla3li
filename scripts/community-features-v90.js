@@ -203,6 +203,7 @@ async function applySession(session){
  }
  if(!changed)return;savedMode=false;await loadProfile();await Promise.all([loadFeed(),loadPlaces(),loadNotifications(false)]);await startCommunityRealtime();
 }
+window.addEventListener('rim:publisher-changed',()=>{if(user)void loadFeed()});
 sb.auth.onAuthStateChange((_event,session)=>{if(_event==='INITIAL_SESSION')return;setTimeout(()=>{void applySession(session).catch(error=>console.error('[auth] community session handler failed',error))},0)});
 sb.auth.getSession().then(({data})=>applySession(data.session));
 window.addEventListener('visibilitychange',()=>{if(!document.hidden&&user){loadFeed();loadPlaces();loadNotifications(false)}});
