@@ -28,5 +28,10 @@ jobs:
           node-version: '22'
       - name: Validate recovery script syntax
         run: python3 -m py_compile tools/recover_public_site.py
+      - name: Check social application script syntax
+        run: |
+          node --check social-core-v103.js
+          node --check scripts/community-features-v90.js
+          node --check scripts/supabase-bootstrap-v90.js
       - name: Run source contract tests
         run: node --test tests/*.test.mjs
