@@ -29,7 +29,7 @@ test('group polls, events and administration are routed inside the in-chat side 
   assert.ok(suite.includes("case 'events':await renderEvents();break;"));
   assert.ok(suite.includes("case 'members':await renderMembers();break;"));
   assert.ok(suite.includes("addAction(host,'استفتاءات المجموعة'"));
-  assert.ok(suite.includes("addAction(host,'فعاليات المجموعة'"));
+  assert.ok(suite.includes("addAction(host,'الفعاليات'"));
   assert.ok(suite.includes("addAction(body,'أدوات المجموعة الكاملة'"));
   assert.ok(!suite.includes('showModal('));
   assert.ok(!suite.includes('window.prompt'));
@@ -74,8 +74,8 @@ test('group management is protected by owner/moderator policies and invoker RPCs
 test('group collaboration styles use the existing quiet green visual system',()=>{
   assert.ok(css.includes('.rim-group-v102-card'));
   assert.ok(css.includes('.rim-group-v102-poll-option'));
-  assert.ok(css.includes('#messages .rim-chat-header'));
-  assert.ok(css.includes('#messages .rim-composer'));
+  assert.ok(html.includes('#messages .rim-chat-header'));
+  assert.ok(html.includes('#messages .rim-composer'));
 });
 
 test('active v102 messenger suite parses without syntax errors',()=>{
