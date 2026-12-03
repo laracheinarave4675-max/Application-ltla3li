@@ -11,12 +11,12 @@ const read = path => readFileSync(resolve(root, path), 'utf8');
 
 test('conversation details use an in-page side panel while message and chat menus stay contextual', () => {
   const html = read('index.html');
-  const suite = read('messenger-suite-v100.js');
-  const css = read('messenger-suite-v100.css');
+  const suite = read('messenger-suite-v102.js');
+  const css = read('messenger-suite-v102.css');
   assert.ok(html.includes('id="rimMessengerPanel"'));
   assert.ok(html.includes('id="rimPinnedBannerV100"'));
-  assert.ok(html.includes('/messenger-suite-v100.js'));
-  assert.ok(html.includes('/messenger-suite-v100.css'));
+  assert.ok(html.includes('/messenger-suite-v102.js'));
+  assert.ok(html.includes('/messenger-suite-v102.css'));
   assert.ok(suite.includes('window.rimOpenMoreActionsV86=()=>openChatMenuV101()'));
   assert.ok(suite.includes('window.rimOpenMessageMenuV86=(id,x,y)=>openMessagePopoverV101(id,x,y)'));
   assert.ok(suite.includes("menu.id='rimMessageMenu'"));
@@ -33,7 +33,7 @@ test('conversation details use an in-page side panel while message and chat menu
 });
 
 test('long press message action set includes reply, quick reactions, copy, forward, save, pin, hide and report', () => {
-  const suite = read('messenger-suite-v100.js');
+  const suite = read('messenger-suite-v102.js');
   const source = readApplicationSource(root);
   for (const marker of [
     "window.rimOpenMessageMenuV86=(id,x,y)=>openMessagePopoverV101(id,x,y)",
@@ -70,14 +70,14 @@ test('per-user hide/save tables and conversation-wide pins enforce RLS membershi
   assert.ok(migration.includes('pinned_by = (SELECT auth.uid())'));
   assert.ok(migration.includes('v_pin_count >= 4'));
   assert.ok(migration.includes('char_length(emoji) BETWEEN 1 AND 16'));
-  const suite = read('messenger-suite-v100.js');
+  const suite = read('messenger-suite-v102.js');
   assert.ok(suite.includes("sb.from('saved_messages').insert("));
   assert.ok(suite.includes("sb.from('message_hidden_for_users').insert("));
 });
 
 test('conversation preferences persist pin, archive, favorite, mute and theme separately per user', () => {
   const migration = read('supabase/migrations/20261202213014_messenger_suite_v100_message_lifecycle_and_preferences.sql');
-  const suite = read('messenger-suite-v100.js');
+  const suite = read('messenger-suite-v102.js');
   for (const column of ['archived_at','pinned_at','is_favorite','muted_until','theme_key']) {
     assert.ok(migration.includes(column));
     assert.ok(suite.includes(column));
