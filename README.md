@@ -124,4 +124,14 @@
 - تعديل اسم المجموعة ووصفها ومدينتها من قبل المنشئ فقط.
 - سياسات RLS ودوال الإحصاءات المجمعة، مع تحديث عضوية المجموعة وغرفة المحادثة في معاملات ذرية.
 
-لا تزال موافقات الانضمام للمجموعات الخاصة وروابط الدعوة ووسوم الأعضاء ونداء @all والغرف الفرعية ومكالمات المجموعات خارج نطاق v102.
+توسعت أدوات المجموعة في الإضافات التالية؛ وما زالت مكالمات المجموعات والتذكيرات المجدولة خارج نطاق هذا الإصدار.
+
+
+## Group Messenger Add-ons v102
+
+- Discoverable private groups with join requests and in-app invitations.
+- Per-group member tags, administrator announcements and topic-based side conversations.
+- Secure server-side join, leave, invitation acceptance, approval and topic-room creation with linked conversation membership synchronized.
+- Reuses the existing poll and event schema: single-choice anonymous aggregate polls with closing times, and event RSVPs with attendance counts.
+- `@all` alerts follow the 32-member admin restriction and can be muted per conversation.
+- Additive migration: `supabase/migrations/20261203072335_group_messenger_addons_v102.sql`.
