@@ -16,6 +16,7 @@ const pageIdentityPrivacy = read('../supabase/migrations/20261203114223_protect_
 const triggerAcl = read('../supabase/migrations/20261203113335_restrict_post_scope_trigger_execution_v103.sql');
 const policyConsolidation = read('../supabase/migrations/20261203113428_consolidate_social_post_write_policies_v103.sql');
 const pageTeam = read('../supabase/migrations/20261203121010_page_team_role_management_v104.sql');
+const pageInteractionIndexes = read('../supabase/migrations/20261203121805_index_page_identity_foreign_keys_v104.sql');
 const pageInteractions = read('../supabase/migrations/20261203121640_page_identity_interactions_v104.sql');
 const sw = read('../sw.js');
 
@@ -110,6 +111,9 @@ test('Likes, comments and reposts can belong to a managed Page identity', () => 
   assert.match(pageInteractions, /ADD COLUMN actor_page_id uuid REFERENCES public\.pages/);
   assert.match(pageInteractions, /post_likes_actor_once_v104/);
   assert.match(pageInteractions, /post_reposts_actor_once_v104/);
+  assert.match(pageInteractionIndexes, /pages_featured_post_v104_fk_idx/);
+  assert.match(pageInteractionIndexes, /post_likes_actor_page_v104_fk_idx/);
+  assert.match(pageInteractionIndexes, /post_reposts_actor_page_v104_fk_idx/);
   assert.match(pageInteractions, /private\.can_publish_page\(actor_page_id\)/);
   assert.match(feed, /post_likes\(user_id,actor_page_id\)/);
   assert.match(feed, /post_reposts\(user_id,actor_page_id\)/);
