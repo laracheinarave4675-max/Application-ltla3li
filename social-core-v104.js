@@ -230,10 +230,10 @@ async function pagePostCard(p,page,role){
  const card=el('article','rim-page-post');if(p.id===page.featured_post_id){const pin=el('div','rim-page-pinned-label','📌 منشور مثبت');card.append(pin)}
  card.append(el('div','rim-page-post-meta',page.name+' · '+dateText(p.created_at)));
  if(p.body)card.append(el('p','',p.body));
- (p.post_media||[]).forEach(media=>{
+ for(const media of (p.post_media||[])){
   if(media.media_type==='image'){const img=el('img','rim-page-post-image');img.alt='صورة منشور';img.loading='lazy';window.rimSetPostMedia?.(img,media.media_path);card.append(img)}
   else if(media.media_type==='video'){const video=el('video','rim-page-post-video');video.controls=true;video.playsInline=true;video.preload='metadata';const signed=await sb.storage.from('rim-posts').createSignedUrl(media.media_path,3600);if(signed.data?.signedUrl)video.src=signed.data.signedUrl;card.append(video)}
- });
+ }
  const likes=p.post_likes||[],comments=p.comments||[],reposts=p.post_reposts||[],actorPageId=window.rimGetActivePublisher?.().pageId||null,liked=likes.some(x=>x.user_id===user.id&&(x.actor_page_id||null)===(actorPageId||null)),reposted=reposts.some(x=>x.user_id===user.id&&(x.actor_page_id||null)===(actorPageId||null));
  const counts=el('div','rim-page-post-stats');counts.append(el('span','',likes.length.toLocaleString('ar-MR')+' إعجاب'),el('span','',comments.length.toLocaleString('ar-MR')+' تعليق'),el('span','',reposts.length.toLocaleString('ar-MR')+' إعادة نشر'));card.append(counts);
  const actions=el('div','rim-page-post-actions');
