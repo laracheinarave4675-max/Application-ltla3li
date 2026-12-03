@@ -74,16 +74,21 @@ async function loadFeed(){
  let query=sb.from('posts').select('id,author_id,body,image_path,city,created_at,visibility,page_id,group_id,profiles!posts_author_id_fkey(display_name,city,avatar_path,cover_path,username),page:pages!posts_page_id_fkey(id,name,handle,avatar_path,category),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id),comments(id),post_reposts(user_id)').eq('status','published').order('created_at',{ascending:false}).limit(60);
  if(savedMode)query=query.in('id',Array.from(savedIds));
  else if(feedMode==='mine')query=query.eq('author_id',user.id);
- else query=query.in('visibility',['public','friends','group']);
- if(feedMode==='pages')query=query.not('page_id','is',null);
- if(feedMode==='groups')query=query.not('group_id','is',null);
+ else if(feedMode==='all')query=query.eq('visibility','public').not('page_id','is',null);
+ else if(feedMode==='pages'){
+  const followed=await sb.from('page_followers').select('page_id').eq('user_id',user.id).limit(500);
+  if(followed.error){appendEmpty('تعذر تحميل الصفحات التي تتابعها: '+followed.error.message,'إعادة المحاولة',loadFeed);return}
+  const pageIds=[...new Set((followed.data||[]).map(x=>x.page_id))];
+  if(!pageIds.length){feedRows=[];renderFeed();return}
+  query=query.eq('visibility','public').in('page_id',pageIds);
+ }else if(feedMode==='groups')query=query.eq('visibility','group').not('group_id','is',null);
  else if(feedMode==='friends'){
   const relation=await sb.from('friend_requests').select('sender_id,recipient_id,status').or('sender_id.eq.'+user.id+',recipient_id.eq.'+user.id).limit(300);
   if(relation.error){appendEmpty('تعذر تحميل قائمة الأصدقاء: '+relation.error.message,'إعادة المحاولة',loadFeed);return}
   const friends=[...new Set((relation.data||[]).filter(x=>x.status==='accepted').map(x=>x.sender_id===user.id?x.recipient_id:x.sender_id))];
   if(!friends.length){feedRows=[];renderFeed();return}
-  query=query.in('author_id',[user.id,...friends]);
- }
+  query=query.in('visibility',['public','friends']).is('page_id',null).is('group_id',null).in('author_id',[user.id,...friends]);
+ }else query=query.eq('visibility','public').not('page_id','is',null);
  const blocked=await sb.from('user_blocks').select('blocked_id').eq('blocker_id',user.id);
  if(!blocked.error){const ids=(blocked.data||[]).map(x=>x.blocked_id).filter(Boolean);if(ids.length)query=query.not('author_id','in','('+ids.join(',')+')')}
  const {data,error}=await query;
