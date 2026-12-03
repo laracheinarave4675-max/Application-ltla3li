@@ -54,7 +54,7 @@ function renderFeed(){
   top.append(authorWrap,menu);card.append(top);
   const body=document.createElement('p');body.className='posttext';body.textContent=p.body||'';card.append(body);
   renderPostAttachments(p,card);
-  const stats=document.createElement('div');stats.className='poststats';const likeCount=document.createElement('span');likeCount.textContent=likes.length.toLocaleString('ar-MR')+' إعجاب';const commentCount=document.createElement('span');commentCount.textContent=comments.length.toLocaleString('ar-MR')+' تعليق';stats.append(likeCount,commentCount);card.append(stats);
+  const stats=document.createElement('div');stats.className='poststats';const likeCount=document.createElement('span');likeCount.textContent=likes.length.toLocaleString('ar-MR')+' إعجاب';const commentCount=document.createElement('span');commentCount.textContent=comments.length.toLocaleString('ar-MR')+' تعليق';const repostCount= document.createElement('span');repostCount.textContent=reposts.length.toLocaleString('ar-MR')+' إعادة نشر';stats.append(likeCount,commentCount,repostCount);card.append(stats);
   const actions=document.createElement('div');actions.className='actions';
   const like=document.createElement('button');like.className=liked?'liked':'';like.textContent=liked?'♥ أعجبك':'♡ إعجاب';
   like.onclick=async()=>{like.disabled=true;const r=liked?await sb.from('post_likes').delete().eq('post_id',p.id).eq('user_id',user.id):await sb.from('post_likes').insert({post_id:p.id,user_id:user.id});if(r.error){toast('تعذر تسجيل الإعجاب: '+r.error.message);like.disabled=false;return}await loadFeed()};
