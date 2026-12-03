@@ -77,7 +77,7 @@ async function loadFeed(){
   :'id,author_id,body,image_path,city,created_at,visibility,page_id,group_id,profiles!posts_author_id_fkey(display_name,city,avatar_path,cover_path,username),page:pages!posts_page_id_fkey(id,name,handle,avatar_path,category),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id),comments(id),post_reposts(user_id)'
  ).eq('status','published').order('created_at',{ascending:false}).limit(60);
  if(savedMode)query=query.in('id',Array.from(savedIds));
- else if(feedMode==='mine')query=query.eq('author_id',user.id);
+ else if(feedMode==='mine')query=query.eq('author_id',user.id).is('page_id',null).is('group_id',null);
  else if(feedMode==='all')query=query.eq('visibility','public').not('page_id','is',null);
  else if(feedMode==='pages'){
   const followed=await sb.from('page_followers').select('page_id').eq('user_id',user.id).limit(500);
@@ -105,6 +105,7 @@ async function loadFeed(){
  if(error){appendEmpty('تعذر تحميل المنشورات حالياً: '+error.message,'إعادة المحاولة',loadFeed);return}
  feedRows=data||[];feedRows.forEach(p=>{p._canManagePage=!!p.page_id&&managedPageIds.has(p.page_id)});renderFeed();
 }
+window.rimOpenPostComments=async postId=>{activePostId=postId;await loadComments(postId);openDialog('commentDialog')};
 async function loadComments(postId){
  const host=$('commentList');host.innerHTML='<div class="empty">جارٍ تحميل التعليقات...</div>';
  const {data,error}=await sb.from('comments').select('id,author_id,body,created_at,author:profiles!comments_author_id_fkey(display_name)').eq('post_id',postId).order('created_at',{ascending:true}).limit(100);
