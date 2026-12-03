@@ -134,4 +134,4 @@
 - Secure server-side join, leave, invitation acceptance, approval and topic-room creation with linked conversation membership synchronized.
 - Reuses the existing poll and event schema: single-choice anonymous aggregate polls with closing times, and event RSVPs with attendance counts.
 - `@all` alerts follow the 32-member admin restriction and can be muted per conversation.
-- Additive migration: `supabase/migrations/20261203072335_group_messenger_addons_v102.sql`.
+- Additive migration: `supabase/migrations/20261203072335_group_messenger_addons_v102.sql`. It reuses the existing production poll/event schema without duplicate tables.
