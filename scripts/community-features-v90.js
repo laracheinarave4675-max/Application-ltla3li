@@ -131,7 +131,7 @@ $('submitPlace').onclick=async()=>{
  const {error}=await sb.from('places').insert({submitted_by:user.id,name,category,city,address_text:address_text||null,phone:phone||null,description:description||null,verification_status:'pending'});button.disabled=false;
  if(error){toast('تعذر إرسال الاقتراح: '+error.message);return}$('placeDialog').close();toast('وصل اقتراحك وسيظهر لك بانتظار المراجعة');await loadPlaces();
 };
-function notificationText(n){const actor=n.actor?.display_name||'عضو اطلعلي';const items={like:actor+' أعجب بمنشورك',comment:actor+' علّق على منشورك',friend_request:actor+' أرسل إليك طلب صداقة',friend_accepted:actor+' قبل طلب الصداقة',message:actor+' أرسل إليك رسالة'};return items[n.kind]||'لديك نشاط جديد في اطلعلي'}
+function notificationText(n){const actor=n.actor?.display_name||'عضو اطلعلي';const items={like:actor+' أعجب بمنشورك',comment:actor+' علّق على منشورك',friend_request:actor+' أرسل إليك طلب صداقة',friend_accepted:actor+' قبل طلب الصداقة',message:actor+' أرسل إليك رسالة',group_invite:actor+' دعاك للانضمام إلى مجموعة',group_announcement:actor+' نشر إعلاناً في إحدى مجموعاتك',group_mention:actor+' نادى جميع أعضاء المجموعة',group_join_request:actor+' طلب الانضمام إلى إحدى مجموعاتك'};return items[n.kind]||'لديك نشاط جديد في اطلعلي'}
 function updateNotificationBadge(rows){
  const button=$('notifications');if(!button)return;let badge=$('rimNotificationCount');if(!badge){badge=document.createElement('span');badge.id='rimNotificationCount';button.append(badge)}
  const unread=(rows||[]).filter(n=>!n.read_at).length;badge.hidden=!unread;badge.textContent=unread>99?'99+':String(unread);
@@ -145,9 +145,9 @@ async function loadNotifications(isOpen){
  if(!rows.length){host.innerHTML='<div class="empty">لا توجد إشعارات بعد. ستظهر هنا التفاعلات الجديدة مع حسابك.</div>';return}
  rows.forEach(n=>{
   const row=document.createElement('button');row.type='button';row.className='rim-notification'+(!n.read_at?' unread':'');
-  const icon=document.createElement('span');icon.className='rim-notification-icon';icon.textContent=({like:'♥',comment:'💬',friend_request:'👤',friend_accepted:'🤝',message:'✉️'})[n.kind]||'🔔';
+  const icon=document.createElement('span');icon.className='rim-notification-icon';icon.textContent=({like:'♥',comment:'💬',friend_request:'👤',friend_accepted:'🤝',message:'✉️',group_invite:'👥',group_announcement:'📣',group_mention:'@',group_join_request:'📥'})[n.kind]||'🔔';
   const copy=document.createElement('span');copy.className='rim-notification-copy';const msg=document.createElement('span');msg.textContent=notificationText(n);const stamp=document.createElement('small');stamp.textContent=fmt(n.created_at);copy.append(msg,stamp);row.append(icon,copy);
-  row.onclick=async()=>{if(!n.read_at)await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('id',n.id).eq('recipient_id',user.id);$('notificationDialog').close();if(n.kind==='message')showTab('messages');else if(n.kind==='friend_request'||n.kind==='friend_accepted'){showTab('profile');window.dispatchEvent(new Event('rim:open-friend-center'))}else showTab('home');await loadNotifications(false)};
+  row.onclick=async()=>{if(!n.read_at)await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('id',n.id).eq('recipient_id',user.id);$('notificationDialog').close();if(n.kind==='message')showTab('messages');else if(n.kind==='friend_request'||n.kind==='friend_accepted'){showTab('profile');window.dispatchEvent(new Event('rim:open-friend-center'))}else if(n.kind==='group_invite'||n.kind==='group_announcement'||n.kind==='group_mention'||n.kind==='group_join_request'){showTab('groups');if(n.kind==='group_join_request')void window.rimOpenGroupById?.(n.entity_id,'requests');else if(n.kind==='group_announcement')void window.rimOpenGroupById?.(n.entity_id,'announcements');else if(n.kind==='group_mention')void window.rimOpenGroupById?.(n.entity_id)}else showTab('home');await loadNotifications(false)};
   host.append(row);
  });
 }
