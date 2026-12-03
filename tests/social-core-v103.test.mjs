@@ -48,7 +48,7 @@ test('Home feed respects RLS and labels public Page posts', () => {
   assert.match(feed, /const pageOnlyFeed=!savedMode&&\(feedMode==='all'\|\|feedMode==='pages'\)/);
   assert.match(feed, /pageOnlyFeed\s*\?\s*'id,body/);
   assert.match(feed, /_canManagePage/);
-  assert.match(pages, /select\('id,name,handle,category,bio,city,avatar_path,created_at'\)/);
+  assert.match(pages, /from\('pages'\)\.select\('id,name,handle,category,bio,city,avatar_path,cover_path,created_at/);
   assert.doesNotMatch(pages, /select\('id,name,handle,category,bio,city,created_by/);
   assert.match(feed, /feedMode==='all'.*visibility','public'/);
   assert.match(feed, /feedMode==='pages'/);
@@ -59,7 +59,7 @@ test('Home feed respects RLS and labels public Page posts', () => {
 });
 
 test('Reposts are persisted and the viewer may undo their own repost', () => {
-  assert.match(feed, /post_reposts\(user_id\)/);
+  assert.match(feed, /post_reposts\(user_id,actor_page_id\)/);
   assert.match(feed, /from\('post_reposts'\)\.insert/);
   assert.match(feed, /from\('post_reposts'\)\.delete/);
   assert.match(reposts, /post_reposts_user_once/);
