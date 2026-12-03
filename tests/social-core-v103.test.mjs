@@ -4,6 +4,9 @@ import { readFileSync } from 'node:fs';
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../index.html');
+
+const socialV104 = read('../social-core-v104.js');
+const socialCssV104 = read('../social-core-v104.css');
 const pages = read('../social-core-v103.js');
 const feed = read('../scripts/community-features-v90.js');
 const bootstrap = read('../scripts/supabase-bootstrap-v90.js');
@@ -76,4 +79,51 @@ test('Service worker serves the current social feature assets', () => {
   assert.match(sw, /otlaaly-shell-v103/);
   assert.match(sw, /social-core-v103\.js/);
   assert.match(sw, /social-core-v103\.css/);
+});
+
+test('Personal profile owns the Page management hub and removes Page creation from discovery', () => {
+  const profileStart = html.indexOf('<section class="screen" id="profile">');
+  const publicProfileStart = html.indexOf('<section class="screen" id="publicProfile">');
+  const profileMarkup = html.slice(profileStart, publicProfileStart);
+  const discoveryStart = html.indexOf('<section class="screen" id="pages">');
+  const discoveryEnd = html.indexOf('<section class="screen" id="profile">');
+  const discoveryMarkup = html.slice(discoveryStart, discoveryEnd);
+  assert.match(profileMarkup, /id="rimProfilePages"/);
+  assert.match(profileMarkup, /id="rimPageCreateForm"/);
+  assert.match(profileMarkup, /id="rimProfilePublisherSelect"/);
+  assert.doesNotMatch(discoveryMarkup, /id="rimPageCreateForm"/);
+  assert.match(html, /social-core-v104\.js\?v=104/);
+  assert.match(html, /social-core-v104\.css\?v=104/);
+});
+
+test('Page identity switching and role capabilities are implemented', () => {
+  assert.match(socialV104, /window\.rimGetActivePublisher/);
+  assert.match(socialV104, /setActivePublisher/);
+  assert.match(socialV104, /const isAdmin=role=>role==='owner'\|\|role==='admin'/);
+  assert.match(socialV104, /const canPublish=role=>\['owner','admin','editor'\]/);
+  assert.match(socialV104, /page_members/);
+  assert.match(socialV104, /buildPageTeam/);
+  assert.match(socialV104, /buildPageSettings/);
+  assert.match(socialV104, /buildPageInsights/);
+  assert.match(socialV104, /featured_post_id/);
+  assert.match(socialV104, /createSignedUrl/);
+  assert.ok(socialCssV104.length > 5000);
+});
+
+test('Composer routes a post through the selected personal or Page identity', () => {
+  assert.match(bootstrap, /rimGetActivePublisher/);
+  assert.match(bootstrap, /page_id:publisher\.pageId/);
+  assert.match(bootstrap, /visibility:audience/);
+  assert.match(bootstrap, /publisher\.role/);
+  assert.match(feed, /feedMode==='mine'.*is\('page_id',null\)/);
+  assert.match(feed, /rimOpenPostComments/);
+});
+
+test('PWA cache uses v104 identity assets', () => {
+  const worker = read('../sw.js');
+  const registration = read('../scripts/legacy-local-shell-v90.js');
+  assert.match(worker, /otlaaly-shell-v104/);
+  assert.match(worker, /social-core-v104\.js/);
+  assert.match(worker, /social-core-v104\.css/);
+  assert.match(registration, /sw\.js\?v=104/);
 });
