@@ -223,13 +223,12 @@ async function pagePostCard(p,page,role){
  if(p.body)card.append(el('p','',p.body));
  (p.post_media||[]).forEach(media=>{
   if(media.media_type==='image'){const img=el('img','rim-page-post-image');img.alt='صورة منشور';img.loading='lazy';window.rimSetPostMedia?.(img,media.media_path);card.append(img)}
-  else if(media.media_type==='video'){const video=el('video','rim-page-post-video');video.controls=true;video.playsInline=true;video.preload='metadata';video.src=window.rimGetPostMediaUrl?.(media.media_path)||'';card.append(video)}
+  else if(media.media_type==='video'){const video=el('video','rim-page-post-video');video.controls=true;video.playsInline=true;video.preload='metadata';const signed=await sb.storage.from('rim-posts').createSignedUrl(media.media_path,3600);if(signed.data?.signedUrl)video.src=signed.data.signedUrl;card.append(video)}
  });
  const likes=p.post_likes||[],comments=p.comments||[],reposts=p.post_reposts||[],liked=likes.some(x=>x.user_id===user.id),reposted=reposts.some(x=>x.user_id===user.id);
  const counts=el('div','rim-page-post-stats');counts.append(el('span','',likes.length.toLocaleString('ar-MR')+' إعجاب'),el('span','',comments.length.toLocaleString('ar-MR')+' تعليق'),el('span','',reposts.length.toLocaleString('ar-MR')+' إعادة نشر'));card.append(counts);
  const actions=el('div','rim-page-post-actions');
- actions.append(button(liked?'♥ أعجبك':'♡ إعجاب','ghost',async e=>{}));
- const likeBtn=actions.lastChild;likeBtn.onclick=async()=>{likeBtn.disabled=true;const result=liked?await sb.from('post_likes').delete().eq('post_id',p.id).eq('user_id',user.id):await sb.from('post_likes').insert({post_id:p.id,user_id:user.id});likeBtn.disabled=false;if(result.error){toast('تعذر تسجيل الإعجاب.');return}loadPagePosts(page.id)};
+ const likeBtn=button(liked?'♥ أعجبك':'♡ إعجاب','ghost',async()=>{likeBtn.disabled=true;const result=liked?await sb.from('post_likes').delete().eq('post_id',p.id).eq('user_id',user.id):await sb.from('post_likes').insert({post_id:p.id,user_id:user.id});likeBtn.disabled=false;if(result.error){toast('تعذر تسجيل الإعجاب.');return}loadPagePosts(page.id)});actions.append(likeBtn);
  actions.append(button('◯ تعليق','ghost',()=>{if(window.rimOpenPostComments)window.rimOpenPostComments(p.id);else toast('افتح المنشور من الموجز لعرض التعليقات.')}));
  actions.append(button(reposted?'↻ أعدت النشر':'↻ إعادة نشر','ghost',async()=>{const result=reposted?await sb.from('post_reposts').delete().eq('post_id',p.id).eq('user_id',user.id):await sb.from('post_reposts').insert({post_id:p.id,user_id:user.id});if(result.error){toast('تعذر تحديث إعادة النشر.');return}loadPagePosts(page.id)}));
  actions.append(button('↗ مشاركة','ghost',async()=>{const data={text:'من صفحة '+page.name+': '+(p.body||'')};try{if(navigator.share)await navigator.share(data);else{await navigator.clipboard.writeText(data.text);toast('تم نسخ نص المنشور')}}catch{}}));
@@ -309,8 +308,8 @@ function scrollTool(){requestAnimationFrame(()=> $('rimPageToolHost')?.scrollInt
 async function renderPageTab(p){
  const host=$('rimPageContentHost');if(!host)return;host.replaceChildren();
  if(pageTab==='about'){host.append(pageAboutView(p));return}
- if(pageTab==='photos'){await loadPagePosts(p.id,'photos');const posts=$('rimPagePosts');if(posts)host.append(...posts.childNodes);return}
- const posts=el('div','rim-page-posts');posts.id='rimPagePosts';host.append(posts);await loadPagePosts(p.id);
+ const posts=el('div','rim-page-posts');posts.id='rimPagePosts';host.append(posts);
+ await loadPagePosts(p.id,pageTab==='photos'?'photos':'all');
 }
 async function createPage(e){
  e.preventDefault();if(!user)return toast('سجّل الدخول أولاً لإنشاء صفحة.');
