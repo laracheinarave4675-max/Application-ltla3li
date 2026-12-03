@@ -42,7 +42,7 @@ test('Home feed respects RLS and labels public Page posts', () => {
   assert.match(feed, /feedMode==='friends'/);
   assert.match(feed, /feedMode==='groups'/);
   assert.match(feed, /p\.page\?\.name/);
-  assert.match(feed, /dataset\\.rimPageId/);
+  assert.match(feed, /dataset\.rimPageId/);
 });
 
 test('Reposts are persisted and the viewer may undo their own repost', () => {
