@@ -107,3 +107,12 @@ html[data-theme="dark"] .rim-page-role-chip{background:#20392c;color:#a6dfba}
  .rim-page-role-chip{margin-inline-start:auto}
  .rim-page-post-actions button{min-width:31%;padding:7px 4px}
 }
+
+.rim-page-role-select{min-width:130px;max-width:180px;padding:7px 9px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);color:var(--ink);font:inherit;font-size:10px}
+.rim-page-team-row .ghost{font-size:10px;padding:7px 9px}
+.rim-page-team-row{flex-wrap:wrap}
+.rim-page-team-person{min-width:135px}
+.rim-page-form-grid input:focus,.rim-page-form-grid textarea:focus,.rim-page-form-grid select:focus,.rim-page-invite input:focus,.rim-page-invite select:focus{border-color:#8fc8a3;outline:2px solid #8fc8a322}
+.rim-page-cta{margin-inline-start:4px}
+.rim-page-detail-actions .primary{white-space:nowrap}
+.rim-page-content-host .empty{margin-top:10px}
