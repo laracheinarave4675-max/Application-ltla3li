@@ -16,6 +16,7 @@ const pageIdentityPrivacy = read('../supabase/migrations/20261203114223_protect_
 const triggerAcl = read('../supabase/migrations/20261203113335_restrict_post_scope_trigger_execution_v103.sql');
 const policyConsolidation = read('../supabase/migrations/20261203113428_consolidate_social_post_write_policies_v103.sql');
 const pageTeam = read('../supabase/migrations/20261203121010_page_team_role_management_v104.sql');
+const pageInteractions = read('../supabase/migrations/20261203121640_page_identity_interactions_v104.sql');
 const sw = read('../sw.js');
 
 test('Pages directory, detail and creation form are wired into the app shell', () => {
@@ -103,6 +104,18 @@ test('Personal profile owns the Page management hub and removes Page creation fr
   assert.doesNotMatch(discoveryMarkup, /id="rimPageCreateForm"/);
   assert.match(html, /social-core-v104\.js\?v=104/);
   assert.match(html, /social-core-v104\.css\?v=104/);
+});
+
+test('Likes, comments and reposts can belong to a managed Page identity', () => {
+  assert.match(pageInteractions, /ADD COLUMN actor_page_id uuid REFERENCES public\.pages/);
+  assert.match(pageInteractions, /post_likes_actor_once_v104/);
+  assert.match(pageInteractions, /post_reposts_actor_once_v104/);
+  assert.match(pageInteractions, /private\.can_publish_page\(actor_page_id\)/);
+  assert.match(feed, /post_likes\(user_id,actor_page_id\)/);
+  assert.match(feed, /post_reposts\(user_id,actor_page_id\)/);
+  assert.match(feed, /actor_page_id:activeActorPageId\(\)/);
+  assert.match(feed, /pages!comments_actor_page_id_fkey/);
+  assert.match(socialV104, /actor_page_id:actorPageId/);
 });
 
 test('Page identity switching and role capabilities are implemented', () => {
