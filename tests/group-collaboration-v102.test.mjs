@@ -17,8 +17,8 @@ const integrity=read('supabase/migrations/20261202231533_group_poll_option_integ
 
 test('v102 app and service-worker versions are aligned',()=>{
   const sw=read('sw.js');
-  assert.ok(html.includes('name="app-version" content="103"'));
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v103'"));
+  assert.ok(html.includes('name="app-version" content="104"'));
+  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v104'"));
   assert.ok(html.includes('src="/messenger-suite-v102.js"'));
   assert.ok(html.includes('href="/messenger-suite-v102.css"'));
   assert.ok(sw.includes("'/messenger-suite-v102.css','/messenger-suite-v102.js'"));
