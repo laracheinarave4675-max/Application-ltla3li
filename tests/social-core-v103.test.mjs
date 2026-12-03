@@ -7,7 +7,7 @@ const html = read('../index.html');
 
 const socialV104 = read('../social-core-v104.js');
 const socialCssV104 = read('../social-core-v104.css');
-const pages = read('../social-core-v103.js');
+const pages = read('../social-core-v104.js');
 const feed = read('../scripts/community-features-v90.js');
 const bootstrap = read('../scripts/supabase-bootstrap-v90.js');
 const migration = read('../supabase/migrations/20261203112547_social_pages_and_post_audience_v103.sql');
@@ -15,13 +15,14 @@ const reposts = read('../supabase/migrations/20261203113115_social_feed_reposts_
 const pageIdentityPrivacy = read('../supabase/migrations/20261203114223_protect_page_creator_identity_v103.sql');
 const triggerAcl = read('../supabase/migrations/20261203113335_restrict_post_scope_trigger_execution_v103.sql');
 const policyConsolidation = read('../supabase/migrations/20261203113428_consolidate_social_post_write_policies_v103.sql');
+const pageTeam = read('../supabase/migrations/20261203121010_page_team_role_management_v104.sql');
 const sw = read('../sw.js');
 
 test('Pages directory, detail and creation form are wired into the app shell', () => {
   assert.match(html, /id="pages"/);
   assert.match(html, /id="rimPageCreateForm"/);
   assert.match(html, /data-page-list="following"/);
-  assert.match(html, /social-core-v103\.js\?v=103/);
+  assert.match(html, /social-core-v104\.js\?v=104/);
   assert.match(pages, /from\('pages'\)/);
   assert.match(pages, /from\('page_followers'\)/);
   assert.match(pages, /from\('page_members'\)/);
@@ -33,7 +34,8 @@ test('Post audience controls and group membership are passed to Supabase', () =>
   for (const audience of ['public', 'friends', 'group', 'only_me']) {
     assert.match(html, new RegExp('value="' + audience + '"'));
   }
-  assert.match(bootstrap, /visibility:\$\('postVisibility'\)/);
+  assert.match(bootstrap, /visibility:audience/);
+  assert.match(bootstrap, /page_id:publisher\.pageId/);
   assert.match(bootstrap, /group_id:/);
   assert.match(bootstrap, /اختر المجموعة التي سينشر فيها المنشور/);
   assert.match(pages, /from\('group_members'\)/);
@@ -76,9 +78,16 @@ test('Database migration protects Page roles and post audiences', () => {
 });
 
 test('Service worker serves the current social feature assets', () => {
-  assert.match(sw, /otlaaly-shell-v103/);
-  assert.match(sw, /social-core-v103\.js/);
-  assert.match(sw, /social-core-v103\.css/);
+  assert.match(sw, /otlaaly-shell-v104/);
+  assert.match(sw, /social-core-v104\.js/);
+  assert.match(sw, /social-core-v104\.css/);
+});
+
+test('Page team management keeps the owner safe and gives admins limited removal rights', () => {
+  assert.match(socialV104, /const mayRemove=\(isOwner&&member\.role!=='owner'\)\|\|\(role==='admin'&&\['editor','moderator'\]\.includes\(member\.role\)\)/);
+  assert.match(socialV104, /sb\.from\('page_members'\)\.update\(\{role:editRole\.value\}\)/);
+  assert.match(pageTeam, /role IN\('editor','moderator'\)/);
+  assert.match(pageTeam, /role<>'owner'/);
 });
 
 test('Personal profile owns the Page management hub and removes Page creation from discovery', () => {
