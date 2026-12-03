@@ -52,8 +52,8 @@ test('chat options hide group-only and individual-only actions correctly',()=>{
 });
 test('app assets and service worker are versioned at v102',()=>{
  const html=readApplicationSource(root),sw=read('sw.js');
- assert.ok(html.includes('name="app-version" content="103"'));
- assert.ok(sw.includes("otlaaly-shell-v103"));
+ assert.ok(html.includes('name="app-version" content="104"'));
+ assert.ok(sw.includes("otlaaly-shell-v104"));
 });
 
 test('rejection sends its signal without waiting for the server, then cleans up the channel',()=>{
