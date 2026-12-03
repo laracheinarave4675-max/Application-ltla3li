@@ -14,8 +14,8 @@ test('Messenger v85 assets are loaded by the PWA shell', () => {
   const worker = read('sw.js');
   assert.ok(html.includes('href="/messenger-v85.css"'));
   assert.ok(html.includes('src="/messenger-v85.js"'));
-  assert.ok(html.includes('name="app-version" content="93"'));
-  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v93'"));
+  assert.ok(html.includes('name="app-version" content="94"'));
+  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v94'"));
   assert.ok(worker.includes("'/messenger-v85.css'"));
   assert.ok(worker.includes("'/messenger-v85.js'"));
 });

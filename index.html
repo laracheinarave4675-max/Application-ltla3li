@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="93"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="94"><meta name="description" content="اطلعلي — تواصل ومجتمع موريتاني: منشورات ورسائل ومجموعات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;600;700;800;900&display=swap');
@@ -1152,9 +1152,8 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <button class="active" data-tab="home" aria-label="الرئيسية"><span class="navico"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><small>الرئيسية</small></button>
 <button data-tab="messages" aria-label="الرسائل"><span class="navico"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></span><small>الرسائل</small></button>
 <button class="create" id="bottomCreate" aria-label="إنشاء منشور"><span class="navico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
-<button data-tab="products" aria-label="المنتجات"><span class="navico"><svg viewBox="0 0 24 24"><path d="M3 8h18l-1.5 12h-15z"/><path d="M5 8 7 3h10l2 5M3 12h18M9 12v2m6-2v2"/></svg></span><small>المنتجات</small></button>
-<button data-tab="places" aria-label="الأماكن"><span class="navico"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg></span><small>الأماكن</small></button>
-<button data-tab="services" aria-label="الخدمات"><span class="navico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><small>الخدمات</small></button>
+<button data-tab="groups" aria-label="المجتمعات"><span class="navico"><svg viewBox="0 0 24 24"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zM8 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3z"/><path d="M2 19c.4-2.4 2.2-3.5 4.5-3.5S11 16.6 11.4 19M12.6 19c.4-2.4 2.2-3.5 4.5-3.5S21 16.6 21.4 19"/></svg></span><small>المجتمعات</small></button>
+<button data-tab="profile" aria-label="حسابي"><span class="navico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5"/></svg></span><small>حسابي</small></button>
 </nav>
 <div class="footer">اطلعلي © 2026 · منصة قيد التطوير · المدفوعات غير مفعّلة</div><div class="toast" id="toast"></div></div>
 <dialog id="postDialog"><div class="modalhead"><b>إنشاء منشور</b><button class="close" data-close="postDialog">×</button></div><div class="modalbody"><textarea id="postText" maxlength="5000" placeholder="شارك فكرة أو سؤالاً أو تجربة..."></textarea><label for="postImage">إضافة صور أو فيديو (اختياري)</label><input type="file" id="postImage" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"><div class="rim-image-preview rim-post-media-preview" id="postImagePreview" hidden></div><p class="filehint">يمكن إضافة حتى 4 صور وفيديو واحد (MP4 أو WebM) مدته 45 ثانية كحد أقصى وحجمه 25 ميغابايت. يمكنك النشر بالنص وحده أو بالوسائط وحدها.</p><small class="rim-upload-status" id="postMediaStatus" aria-live="polite"></small></div><div class="modalfoot"><button class="primary" id="publishPost">نشر الآن</button><button class="ghost" data-close="postDialog">إلغاء</button></div></dialog>
@@ -1239,4 +1238,6 @@ html[data-theme="dark"] .rim-chat-audio-v66,html[data-theme="dark"] .rim-chat-fi
 <script src="/scripts/chat-profile-preview-v90.js"></script>
 
 <script id="rim-navigation-layer-fix-v82" src="/scripts/navigation-layer-fix-v90.js"></script>
-<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><script src="/scripts/moderation-console-v93.js"></script></body></html>
+<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><link rel="stylesheet" href="/identity-v94.css">
+<script src="/identity-v94.js"></script>
+<script src="/scripts/moderation-console-v93.js"></script></body></html>

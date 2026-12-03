@@ -1,0 +1,126 @@
+/* اطلعلي v94 — هوية بصرية واحدة للأزرار والشريط والخلاصة */
+:root{
+  --ot-green:#087653;
+  --ot-green-deep:#064b3b;
+  --ot-green-soft:#e7f6ee;
+  --ot-ink:#173028;
+  --ot-muted:#66786f;
+  --ot-line:#dce8e1;
+  --ot-bg:#f4f8f5;
+  --ot-danger:#b3261e;
+  --ot-radius:14px;
+  --g:var(--ot-green);
+  --d:var(--ot-green-deep);
+}
+html,body{background:var(--ot-bg);color:var(--ot-ink)}
+button.primary,a.primary,.modalfoot .primary,#publishPost,#sendMessage,#rimSignIn,#rimSignUp{
+  background:linear-gradient(180deg,#0c9a6e,#087653)!important;
+  color:#fff!important;
+  border:0!important;
+  border-radius:var(--ot-radius)!important;
+  min-height:44px;
+  padding:10px 16px!important;
+  font-weight:800!important;
+  box-shadow:0 8px 18px rgba(8,118,83,.18);
+}
+button.ghost,a.ghost{
+  background:#fff!important;
+  color:var(--ot-green-deep)!important;
+  border:1px solid var(--ot-line)!important;
+  border-radius:var(--ot-radius)!important;
+  min-height:40px;
+  padding:8px 14px!important;
+  font-weight:700!important;
+}
+button.primary:hover,a.primary:hover{filter:brightness(1.05)}
+button.primary:active,button.ghost:active{transform:translateY(1px)}
+button:focus-visible,a:focus-visible,.bottom button:focus-visible{
+  outline:2px solid var(--ot-green);
+  outline-offset:2px;
+}
+.iconbtn{
+  border-radius:14px!important;
+  border:1px solid var(--ot-line)!important;
+  background:#fff!important;
+  color:var(--ot-green-deep)!important;
+}
+.hero{
+  min-height:0!important;
+  padding:16px 18px!important;
+  border-radius:20px!important;
+  background:linear-gradient(135deg,#0c9a6e 0%,#064b3b 100%)!important;
+  color:#fff!important;
+}
+.hero h1{font-size:22px!important;margin:4px 0!important}
+.hero p{color:rgba(255,255,255,.88)!important}
+.hero .eyebrow{color:#d8f5e8!important}
+.hero-cta{
+  background:#fff!important;
+  color:var(--ot-green-deep)!important;
+  border:0!important;
+  border-radius:999px!important;
+  min-height:40px;
+  padding:8px 14px!important;
+  font-weight:800!important;
+}
+.hero-mark{background:rgba(255,255,255,.12)!important;color:#fff!important}
+.compose{
+  border:1px solid var(--ot-line)!important;
+  border-radius:18px!important;
+  background:#fff!important;
+  box-shadow:0 8px 22px rgba(16,48,34,.05);
+}
+.compose input{border:0!important;background:transparent!important;min-height:44px}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 4px}
+.quick button{
+  border:1px solid var(--ot-line)!important;
+  background:#fff!important;
+  color:var(--ot-ink)!important;
+  border-radius:999px!important;
+  min-height:36px;
+  padding:6px 12px!important;
+  font-weight:700!important;
+  font-size:12px!important;
+}
+.quick button:hover,.navitem.active,.navitem:hover{background:var(--ot-green-soft)!important;color:var(--ot-green-deep)!important}
+.post,.panel{border-radius:18px}
+.actions{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.actions button,.postmenu{
+  border:0!important;
+  background:transparent!important;
+  color:var(--ot-muted)!important;
+  border-radius:12px!important;
+  min-height:40px;
+  font-weight:800!important;
+  font-size:12px!important;
+}
+.actions button:hover{background:var(--ot-green-soft)!important;color:var(--ot-green-deep)!important}
+.actions button.liked,.actions button.saved{color:var(--ot-green)!important}
+.bottom{
+  background:rgba(255,255,255,.96)!important;
+  border-top:1px solid var(--ot-line)!important;
+}
+.bottom button{color:#6d7f76!important;font-weight:800!important}
+.bottom button.active{color:var(--ot-green)!important;background:transparent!important}
+.bottom button.create,.bottom button.create:hover{
+  background:linear-gradient(180deg,#12a87a,#087653)!important;
+  color:#fff!important;
+  box-shadow:0 8px 18px rgba(8,118,83,.28)!important;
+}
+.rim-reply-banner{background:var(--ot-green-soft)!important;border-inline-start-color:var(--ot-green)!important;color:var(--ot-green-deep)!important}
+.rim-message-reply-quote{border-inline-start-color:#7dbea4!important;background:rgba(8,118,83,.08)!important;color:#3d6454!important}
+.rim-reaction-chip.mine{border-color:var(--ot-green)!important;background:var(--ot-green-soft)!important}
+.rim-call-actions-v50 button,.rim-call-actions-v66 button{background:var(--ot-green)!important}
+html[data-theme="dark"] .rim-chat-filters button.active{background:#146b4a!important}
+html[data-theme="dark"] body{background:#0d1612;color:#e7f3ec}
+html[data-theme="dark"] button.ghost,html[data-theme="dark"] .iconbtn,html[data-theme="dark"] .quick button,html[data-theme="dark"] .compose{
+  background:#14241c!important;color:#e7f3ec!important;border-color:#2c463a!important
+}
+html[data-theme="dark"] .bottom{background:rgba(12,22,17,.96)!important;border-color:#2c463a!important}
+html[data-theme="dark"] .bottom button{color:#9eb2a6!important}
+html[data-theme="dark"] .bottom button.active{color:#7ddec0!important}
+@media(max-width:420px){
+  .actions{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .actions button{font-size:11px!important;padding:6px 2px!important}
+  .hero h1{font-size:20px!important}
+}

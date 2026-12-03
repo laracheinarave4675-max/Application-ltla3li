@@ -40,7 +40,7 @@ test('sticker sending reuses the existing in-app message route; GIF uses local f
 
 test('PWA loads and caches the expression picker on app version 88',()=>{
  const html=readApplicationSource(root),sw=read('sw.js');
- assert.ok(html.includes('name="app-version" content="93"'));
+ assert.ok(html.includes('name="app-version" content="94"'));
  assert.ok(html.includes('href="/messenger-emoji-v88.css"'));
  assert.ok(html.includes('src="/messenger-emoji-v88.js"'));
  assert.ok(sw.includes("'/messenger-emoji-v88.css'"));
