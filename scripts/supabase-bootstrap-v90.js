@@ -176,6 +176,7 @@ window.__otla3liMessengerV86Gestures = true;
   const textBody=$('postText').value.trim(),files=postSelectedFiles.slice();
   if(!textBody&&!files.length){toast('اكتب منشوراً أو أرفق صورة أو فيديو.');return}
   if(textBody.length>5000){toast('الحد الأقصى للمنشور 5000 حرف.');return}
+  if(($('postVisibility')?.value||'public')==='group'&&!$('postGroup')?.value){toast('اختر المجموعة التي سينشر فيها المنشور.');return}
   if(files.length>5||files.filter(x=>x.type.startsWith('video/')).length>1){toast('يمكن إضافة 4 صور وفيديو واحد كحد أقصى.');return}
   const button=$('publishPost');button.disabled=true;const status=$('postMediaStatus');if(status)status.textContent='جارٍ تجهيز المنشور...';
   const postId=crypto.randomUUID(),uploadedPaths=[],mediaRows=[];let postCreated=false;
@@ -202,7 +203,7 @@ window.__otla3liMessengerV86Gestures = true;
    const post=await sb.from('posts').insert({
     id:postId,author_id:user.id,body:textBody,image_path:legacyImage,
     primary_media_path:primary?.media_path||null,primary_media_type:primary?.media_type||null,
-    city:profile?.city||'نواكشوط',visibility:'public'
+    city:profile?.city||'نواكشوط',visibility:$('postVisibility')?.value||'public',group_id:(($('postVisibility')?.value||'public')==='group'?($('postGroup')?.value||null):null)
    }).select('id').single();
    if(post.error)throw post.error;postCreated=true;
    if(mediaRows.length){const saved=await sb.from('post_media').insert(mediaRows);if(saved.error)throw saved.error}

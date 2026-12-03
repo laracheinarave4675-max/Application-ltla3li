@@ -47,10 +47,10 @@ test('the legacy long-press handler yields to v86 before registering duplicate l
 test('PWA v86 assets and application version are aligned', () => {
   const html = readApplicationSource(root);
   const worker = read('sw.js');
-  assert.ok(html.includes('name="app-version" content="102"'));
+  assert.ok(html.includes('name="app-version" content="103"'));
   assert.ok(html.includes('href="/messenger-v86.css"'));
   assert.ok(html.includes('src="/messenger-v86.js"'));
-  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v102'"));
+  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v103'"));
   assert.ok(worker.includes("'/messenger-v86.css'"));
   assert.ok(worker.includes("'/messenger-v86.js'"));
 });
