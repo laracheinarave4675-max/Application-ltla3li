@@ -10,13 +10,13 @@ function pageCard(p){const card=el('article','rim-page-card'),cover=el('div','ri
 async function loadPages(){
  const host=$('rimPageGrid');if(!host||!user)return;host.replaceChildren(el('div','empty','جارٍ تحميل الصفحات...'));
  let ids=null;if(activeList!=='discover'){const table=activeList==='following'?'page_followers':'page_members';const rel=await sb.from(table).select('page_id').eq('user_id',user.id);if(rel.error){host.replaceChildren(el('div','empty','تعذر تحميل الصفحات: '+rel.error.message));return}ids=[...new Set((rel.data||[]).map(x=>x.page_id))];if(!ids.length){host.replaceChildren(el('div','empty',activeList==='following'?'لم تتابع أي صفحة بعد. اكتشف الصفحات العامة.':'لم تنشئ أي صفحة بعد. أنشئ صفحتك الأولى.'));return}}
- let q=sb.from('pages').select('id,name,handle,category,bio,city,avatar_path,created_by,created_at').eq('status','published').order('created_at',{ascending:false}).limit(100);if(ids)q=q.in('id',ids);
+ let q=sb.from('pages').select('id,name,handle,category,bio,city,avatar_path,created_at').eq('status','published').order('created_at',{ascending:false}).limit(100);if(ids)q=q.in('id',ids);
  const {data,error}=await q;if(error){host.replaceChildren(el('div','empty','تعذر تحميل الصفحات: '+error.message));return}
  const search=($('rimPageSearch')?.value||'').trim().toLowerCase(),rows=(data||[]).filter(p=>[p.name,p.handle,p.category,p.bio,p.city].filter(Boolean).join(' ').toLowerCase().includes(search));host.replaceChildren();
  if(!rows.length){host.append(el('div','empty','لا توجد صفحات مطابقة هنا بعد.'));return}rows.forEach(p=>host.append(pageCard(p)));
 }
 async function openPage(id){
- const host=$('rimPageDetail');if(!user)return;const {data:p,error}=await sb.from('pages').select('id,name,handle,category,bio,city,created_by,status').eq('id',id).single();if(error||!p){toast('تعذر العثور على الصفحة');return}
+ const host=$('rimPageDetail');if(!user)return;const {data:p,error}=await sb.from('pages').select('id,name,handle,category,bio,city,status').eq('id',id).single();if(error||!p){toast('تعذر العثور على الصفحة');return}
  activePage=p;$('rimPageDirectory').hidden=true;host.hidden=false;host.replaceChildren();
  const top=el('div','rim-page-detail-head'),back=button('← العودة إلى الصفحات','ghost',()=>{host.hidden=true;$('rimPageDirectory').hidden=false;activePage=null;loadPages()});
  const cover=el('div','rim-page-detail-cover'),identity=el('div','rim-page-detail-identity'),avatar=el('div','rim-page-avatar rim-page-detail-avatar',p.name.slice(0,1)),info=el('div','rim-page-detail-info');info.append(el('h2','',p.name),el('div','rim-page-handle','@'+p.handle),el('small','rim-page-card-meta',[p.category,p.city].filter(Boolean).join(' · ')));identity.append(avatar,info);
