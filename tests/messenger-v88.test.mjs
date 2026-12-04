@@ -76,8 +76,8 @@ test('chat options use one native modal path with no competing manual backdrop',
 test('PWA shell and assets are versioned to v88',()=>{
   const html=readApplicationSource(root);
   const sw=read('sw.js');
-  assert.ok(html.includes('name="app-version" content="95"'));
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v95'"));
+  assert.ok(html.includes('name="app-version" content="98"'));
+  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v98'"));
   assert.ok(html.includes('href="/messenger-v86.css"'));
   assert.ok(html.includes('src="/messenger-v86.js"'));
   assert.ok(sw.includes("'/messenger-v86.css'"));

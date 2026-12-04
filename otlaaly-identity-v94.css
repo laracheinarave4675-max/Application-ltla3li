@@ -65,3 +65,48 @@ html body .rim-feed-filters button,html body .rim-feed-filters button:nth-child(
 html body .rim-feed-filters button.active{color:var(--o-ink)!important}
 html body .rim-feed-filters button.active:after{content:"";position:absolute;bottom:0;left:50%;width:44px;height:3px;margin-left:-22px;border-radius:3px 3px 0 0;background:var(--o-gold)}
 html body .rim-feed-filters+.feed,html body .rim-feed-filters+#feed{border-top:0;border-radius:0 0 16px 16px}
+
+html body .post .actions button.reposted{color:var(--o-brand)!important}
+
+/* v97: شريط تنقل بخمسة عناصر + شاشتا الاستكشاف والمزيد */
+html body #bottomNav{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+html body .rim-explore-search{margin:4px 0 10px}
+html body .rim-explore-search input{width:100%;min-height:46px;padding:0 18px;border:1px solid var(--o-line);border-radius:999px;background:var(--o-surface);color:var(--o-ink);font-size:15px;box-sizing:border-box}
+html body .rim-explore-search input:focus{border-color:var(--o-brand);outline:2px solid var(--o-gold-soft)}
+html body .rim-explore-tabs{display:flex;background:var(--o-surface);border:1px solid var(--o-line);border-radius:16px 16px 0 0}
+html body .rim-explore-tabs button{flex:1;position:relative;min-height:46px;border:0;background:transparent;color:var(--o-muted);font-size:14px;font-weight:600}
+html body .rim-explore-tabs button.active{color:var(--o-ink)}
+html body .rim-explore-tabs button.active:after{content:"";position:absolute;bottom:0;left:50%;width:44px;height:3px;margin-left:-22px;border-radius:3px 3px 0 0;background:var(--o-gold)}
+html body .rim-explore-results{background:var(--o-surface);border:1px solid var(--o-line);border-top:0;border-radius:0 0 16px 16px;min-height:120px;overflow:hidden}
+html body .rim-explore-results .empty{border:0;background:transparent;padding:28px 18px;text-align:center;color:var(--o-muted)}
+html body .rim-explore-post{padding:14px 16px;border-bottom:1px solid var(--o-line)}
+html body .rim-explore-post:last-child{border-bottom:0}
+html body .rim-explore-person{display:flex;align-items:center;gap:12px;cursor:pointer}
+html body .rim-explore-results>.rim-explore-person{padding:12px 16px;border-bottom:1px solid var(--o-line)}
+html body .rim-explore-meta{display:flex;flex-direction:column;gap:2px}
+html body .rim-explore-meta b{font-size:15px}
+html body .rim-explore-meta small{font-size:13px;color:var(--o-muted)}
+html body .rim-explore-post .posttext{margin:8px 0 0;font-size:16px;line-height:1.75}
+html body .rim-more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+html body .rim-more-grid button{display:flex;align-items:center;gap:12px;min-height:64px;padding:0 16px;border:1px solid var(--o-line);border-radius:16px;background:var(--o-surface);color:var(--o-ink);font-size:15px;text-align:start}
+html body .rim-more-grid button:hover{border-color:var(--o-brand);background:var(--o-brand-soft)}
+html body .rim-more-grid .ico{font-size:22px}
+
+/* v98: الصفحات */
+html body .rim-pg-panel{background:var(--o-surface);border:1px solid var(--o-line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+html body .rim-pg-panel[hidden],html body #pgList[hidden],html body #pgNew[hidden]{display:none!important}
+html body .rim-pg-field{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600;color:var(--o-ink)}
+html body .rim-pg-field input,html body .rim-pg-field textarea,html body .rim-pg-compose textarea{width:100%;box-sizing:border-box;padding:10px 14px;border:1px solid var(--o-line);border-radius:12px;background:var(--o-surface);color:var(--o-ink);font-size:15px}
+html body .rim-pg-field input:focus,html body .rim-pg-field textarea:focus,html body .rim-pg-compose textarea:focus{border-color:var(--o-brand);outline:2px solid var(--o-gold-soft)}
+html body .rim-pg-status{min-height:18px;margin:0;font-size:13px;color:var(--o-danger)}
+html body .rim-pg-head{display:flex;align-items:center;gap:14px}
+html body .rim-pg-avatar{width:64px;height:64px;font-size:26px}
+html body .rim-pg-info h3{margin:0;font-size:20px}
+html body .rim-pg-info small{font-size:13px;color:var(--o-muted)}
+html body .rim-pg-bio{margin:0;line-height:1.8}
+html body .rim-pg-stats{margin:0;font-size:14px;color:var(--o-muted);font-weight:600}
+html body .rim-pg-actions{display:flex;flex-wrap:wrap;gap:10px}
+html body .rim-pg-link{display:inline-flex;align-items:center;text-decoration:none}
+html body .rim-pg-compose{display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+html body .rim-pg-posts{border:1px solid var(--o-line);border-radius:16px;overflow:hidden}
+html body .rim-pg-time{display:block;font-size:13px;color:var(--o-muted)}

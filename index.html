@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ar" dir="rtl"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="95"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="98"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap');
@@ -1103,7 +1103,7 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <small class="muted" id="msgStatus">تحديث مباشر عند الاتصال بالإنترنت.</small></div></div>
 <div class="rim-outbox-card"><div class="head"><h2>صندوق الصادر</h2><span class="muted" id="pendingCount">0 رسالة</span></div><div id="outbox" class="panel"></div></div>
 <div class="notice">يمكنك إرسال النصوص عند الاتصال. تحفظ الرسائل النصية الجديدة مؤقتاً عند انقطاع الإنترنت؛ أما الصور فتحتاج اتصالاً لرفعها بأمان.</div></section>
-<section class="screen" id="products"><div class="subhero"><h2>🛍️ سوق اطلعلي</h2><p class="muted">إعلانات منتجات محلية من الحسابات المسجلة. لا يتضمن السوق دفعاً إلكترونياً أو ضماناً للبائعين.</p><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="addProduct">＋ أضف منتجاً</button><button class="ghost" id="showProductFavorites" type="button">☆ منتجاتي المحفوظة</button></div></div><input class="search" id="productSearch" placeholder="ابحث عن منتج أو متجر أو مدينة..."><div class="filters" id="productFilters"><button class="active" data-filter="الكل">الكل</button><button data-filter="غذاء">الأغذية</button><button data-filter="ملابس">الملابس</button><button data-filter="إلكترونيات">الإلكترونيات</button><button data-filter="منزل">المنزل</button></div><div class="grid" id="productGrid"></div><div class="notice">لا توجد مدفوعات أو عمليات شراء حقيقية. لا تحول المال بناءً على هذه البيانات التجريبية.</div></section>
+<section class="screen" id="products"><div class="subhero"><h2>🛍️ سوق اطلعلي</h2><p class="muted">إعلانات منتجات محلية من الحسابات المسجلة. لا يتضمن السوق دفعاً إلكترونياً أو ضماناً للبائعين.</p><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="primary" id="addProduct">＋ أضف منتجاً</button><button class="ghost" id="showProductFavorites" type="button">☆ منتجاتي المحفوظة</button></div></div><input class="search" id="productSearch" placeholder="ابحث عن منتج أو متجر أو مدينة..."><div class="filters" id="productFilters"><button class="active" data-filter="الكل">الكل</button><button data-filter="غذاء">الأغذية</button><button data-filter="ملابس">الملابس</button><button data-filter="إلكترونيات">الإلكترونيات</button><button data-filter="منزل">المنزل</button></div><div class="grid" id="productGrid"></div><div class="notice">لا توجد مدفوعات أو عمليات شراء داخل التطبيق. تواصل مع البائع بحذر ولا تحوّل المال قبل التأكد منه.</div></section>
 <section class="screen" id="places"><div class="subhero"><h2>📍 دليل الأماكن</h2><p class="muted">اكتشف الأماكن العامة التي اقترحها الأعضاء وتم اعتمادها، أو أرسل اقتراح مكان للمراجعة.</p><div style="margin-top:12px"><button class="primary" id="addPlace">＋ اقترح مكاناً</button></div><small class="filehint">أضف بيانات منشأة أو مكان عام فقط، ولا تكتب عنوان منزل أو بيانات شخصية.</small></div><input class="search" id="placeSearch" placeholder="ابحث عن مكان أو مدينة..."><div class="filters" id="placeFilters"><button class="active" data-filter="الكل">الكل</button><button data-filter="مطاعم">مطاعم</button><button data-filter="مكتبات">مكتبات</button><button data-filter="أسواق">أسواق</button><button data-filter="صيانة">صيانة</button></div><div class="grid" id="placeGrid"></div></section>
 <section class="screen" id="services"><div class="subhero"><h2>🧰 خدمات اطلعلي</h2><p class="muted">أدوات يومية ومحتوى رقمي داخل منصة واحدة.</p></div><div class="grid">
 <div class="tile"><div class="emoji">🧾</div><h3>إدارة المصاريف</h3><p>سجل مصروفاتك وراقب ميزانيتك على جهازك.</p><button class="primary" data-service="budget">فتح الأداة</button></div>
@@ -1115,6 +1115,45 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <div class="tile"><div class="emoji">💳</div><h3>الدفع الإلكتروني</h3><p>بنكيلي وسداد ومحافظ أخرى بعد اتفاقات رسمية.</p><button class="primary" data-service="payments">تفاصيل الربط</button></div>
 <div class="tile"><div class="emoji">🛡️</div><h3>السلامة والخصوصية</h3><p>إدارة الحظر والبلاغات وضبط الخصوصية.</p><button class="primary" data-service="safety">الإعدادات</button></div>
 </div></section>
+<section class="screen" id="explore">
+<div class="head"><h2>استكشاف</h2></div>
+<div class="rim-explore-search"><input id="exploreInput" type="search" placeholder="ابحث في المنشورات..." autocomplete="off" enterkeyhint="search" aria-label="بحث"></div>
+<div class="rim-explore-tabs" id="exploreTabs" role="tablist"><button class="active" role="tab" aria-selected="true" data-explore="posts">المنشورات</button><button role="tab" aria-selected="false" data-explore="people">الأشخاص</button></div>
+<div class="rim-explore-results" id="exploreResults" aria-live="polite"></div>
+</section>
+<section class="screen" id="more">
+<div class="head"><h2>المزيد</h2></div>
+<div class="rim-more-grid">
+<button data-tab="groups"><span class="ico">👥</span><b>المجموعات</b></button>
+<button data-tab="pages"><span class="ico">📄</span><b>الصفحات</b></button>
+<button data-tab="products"><span class="ico">🛍️</span><b>المنتجات</b></button>
+<button data-tab="places"><span class="ico">📍</span><b>الأماكن</b></button>
+<button data-tab="services"><span class="ico">🧰</span><b>الخدمات</b></button>
+<button data-tab="library"><span class="ico">📚</span><b>المكتبة</b></button>
+<button data-tab="budget"><span class="ico">🧾</span><b>ميزانيتي</b></button>
+<button data-tab="profile"><span class="ico">👤</span><b>حسابي</b></button>
+<button data-tab="settings"><span class="ico">⚙️</span><b>الإعدادات</b></button>
+</div>
+</section>
+<section class="screen" id="pages">
+<div class="head"><h2>الصفحات</h2><button class="primary" id="pgNew" type="button">＋ إنشاء صفحة</button></div>
+<div id="pgList">
+<div class="rim-explore-search"><input id="pgSearch" type="search" placeholder="ابحث عن صفحة... (أو @معرّف)" autocomplete="off" aria-label="بحث في الصفحات"></div>
+<div class="rim-explore-tabs" id="pgTabs" role="tablist"><button class="active" role="tab" aria-selected="true" data-pg="all">اكتشف</button><button role="tab" aria-selected="false" data-pg="mine">صفحاتي</button></div>
+<div class="rim-explore-results" id="pgResults" aria-live="polite"></div>
+</div>
+<div class="rim-pg-panel" id="pgCreate" hidden>
+<h3>إنشاء صفحة جديدة</h3>
+<label class="rim-pg-field">اسم الصفحة<input id="pgName" maxlength="80" autocomplete="off"></label>
+<label class="rim-pg-field">المعرّف (إنجليزي)<input id="pgHandle" maxlength="30" dir="ltr" autocomplete="off" placeholder="my-page"></label>
+<label class="rim-pg-field">التصنيف<input id="pgCategory" maxlength="48" value="عام"></label>
+<label class="rim-pg-field">المدينة (اختياري)<input id="pgCity" maxlength="60"></label>
+<label class="rim-pg-field">نبذة (اختياري)<textarea id="pgBio" maxlength="500" rows="3"></textarea></label>
+<p class="rim-pg-status" id="pgStatus" role="status"></p>
+<div class="rim-pg-actions"><button class="primary" id="pgSubmit" type="button">إنشاء الصفحة</button><button class="ghost" id="pgCancel" type="button">إلغاء</button></div>
+</div>
+<div class="rim-pg-panel" id="pgDetail" hidden></div>
+</section>
 <section class="screen" id="groups"><div class="subhero"><h2>👥 مجتمعات اطلعلي</h2><p class="muted">أنشئ مجتمعاً حسب المدينة أو الاهتمام، وانضم إلى المجموعات العامة.</p><div style="margin-top:12px"><button class="primary" id="rimNewGroup">＋ إنشاء مجموعة</button></div></div><input class="search" id="groupSearch" placeholder="ابحث عن مجموعة..."><div id="groupList"></div></section>
 <section class="screen" id="library"><div class="subhero"><h2>📚 مكتبة المعرفة</h2><p class="muted">احفظ ملفات PDF التي تملك حق استخدامها في مساحة خاصة بحسابك، ويمكنك الوصول إليها من أجهزتك بعد تسجيل الدخول.</p></div><label class="primary" for="pdfFile" style="display:inline-block;cursor:pointer">＋ إضافة ملف PDF</label><input id="pdfFile" type="file" accept="application/pdf,.pdf" hidden><div class="notice">ارفع فقط ملفات تملك حق استخدامها أو توزيعها. الحد الأقصى للملف 10 ميغابايت. الملفات القديمة المحفوظة على هذا الجهاز ستبقى ظاهرة.</div><div class="head"><h2>ملفاتي الخاصة</h2></div><div id="pdfList" class="panel"></div></section>
 <section class="screen" id="budget"><div class="subhero"><h2>🧾 ميزانيتي</h2><p class="muted">سجل مصروفاتك بشكل خاص على جهازك.</p></div><div class="grid"><div class="tile"><p>إجمالي المصروفات المسجلة</p><h2 id="expenseTotal">0 أوقية</h2></div><div class="tile"><p>عدد العمليات</p><h2 id="expenseCount">0</h2></div></div><div class="panel" style="margin-top:12px"><label>وصف المصروف</label><input class="search" id="expenseName" placeholder="مثلاً: مشتريات المنزل"><label>المبلغ بالأوقية</label><input class="search" id="expenseValue" type="number" min="1" placeholder="المبلغ"><button class="primary" id="addExpense">حفظ المصروف</button></div><div id="expenseList"></div></section>
@@ -1148,11 +1187,10 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 </div>
 <nav class="bottom" id="bottomNav" aria-label="التنقل الرئيسي">
 <button class="active" data-tab="home" aria-label="الرئيسية"><span class="navico"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg></span><small>الرئيسية</small></button>
-<button data-tab="messages" aria-label="الرسائل"><span class="navico"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></span><small>الرسائل</small></button>
+<button data-tab="explore" aria-label="استكشاف"><span class="navico"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><small>استكشاف</small></button>
 <button class="create" id="bottomCreate" aria-label="إنشاء منشور"><span class="navico"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
-<button data-tab="products" aria-label="المنتجات"><span class="navico"><svg viewBox="0 0 24 24"><path d="M3 8h18l-1.5 12h-15z"/><path d="M5 8 7 3h10l2 5M3 12h18M9 12v2m6-2v2"/></svg></span><small>المنتجات</small></button>
-<button data-tab="places" aria-label="الأماكن"><span class="navico"><svg viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg></span><small>الأماكن</small></button>
-<button data-tab="services" aria-label="الخدمات"><span class="navico"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></span><small>الخدمات</small></button>
+<button data-tab="messages" aria-label="الرسائل"><span class="navico"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-4.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 4H13a8.5 8.5 0 0 1 8 7.5z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></span><small>الرسائل</small></button>
+<button id="bottomMore" data-tab="more" aria-label="المزيد"><span class="navico"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span><small>المزيد</small></button>
 </nav>
 <div class="footer">اطلعلي © 2026 · منصة قيد التطوير · المدفوعات غير مفعّلة</div><div class="toast" id="toast"></div></div>
 <dialog id="postDialog"><div class="modalhead"><b>إنشاء منشور</b><button class="close" data-close="postDialog">×</button></div><div class="modalbody"><textarea id="postText" maxlength="5000" placeholder="شارك فكرة أو سؤالاً أو تجربة..."></textarea><label for="postImage">إضافة صور أو فيديو (اختياري)</label><input type="file" id="postImage" multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"><div class="rim-image-preview rim-post-media-preview" id="postImagePreview" hidden></div><p class="filehint">يمكن إضافة حتى 4 صور وفيديو واحد (MP4 أو WebM) مدته 45 ثانية كحد أقصى وحجمه 25 ميغابايت. يمكنك النشر بالنص وحده أو بالوسائط وحدها.</p><small class="rim-upload-status" id="postMediaStatus" aria-live="polite"></small></div><div class="modalfoot"><button class="primary" id="publishPost">نشر الآن</button><button class="ghost" data-close="postDialog">إلغاء</button></div></dialog>
@@ -1237,4 +1275,4 @@ html[data-theme="dark"] .rim-chat-audio-v66,html[data-theme="dark"] .rim-chat-fi
 <script src="/scripts/chat-profile-preview-v90.js"></script>
 
 <script id="rim-navigation-layer-fix-v82" src="/scripts/navigation-layer-fix-v90.js"></script>
-<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><script src="/scripts/moderation-console-v93.js"></script><script src="/otlaaly-identity-v94.js" defer></script><script src="/otlaaly-repost-v96.js" defer></script></body></html>
+<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><script src="/scripts/moderation-console-v93.js"></script><script src="/otlaaly-identity-v94.js" defer></script><script src="/otlaaly-repost-v96.js" defer></script><script src="/otlaaly-explore-v97.js" defer></script><script src="/otlaaly-pages-v98.js" defer></script></body></html>

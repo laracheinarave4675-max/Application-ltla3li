@@ -18,9 +18,10 @@ function count(stats,i){
 function enhance(post){
  if(post.hasAttribute('data-o'))return;
  var actions=post.querySelector('.actions');
- if(!actions||actions.children.length!==4)return;
+ var btns=actions?Array.prototype.filter.call(actions.children,function(c){return !c.classList.contains('o-repost')}):[];
+ if(!actions||btns.length!==4)return;
  var stats=post.querySelector('.poststats');
- Array.prototype.forEach.call(actions.children,function(b,i){
+ btns.forEach(function(b,i){
   var n=i<2?count(stats,i):'';
   b.setAttribute('aria-label',LABELS[i]+(n?' ('+n+')':''));
   b.innerHTML=ICONS[KEYS[i]]+(n?'<span>'+n+'</span>':'');
