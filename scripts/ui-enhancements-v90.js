@@ -4,7 +4,7 @@
 const map={
 'اطلعلي | مجتمعنا في مكان واحد':'Rim | Notre communauté au même endroit',
 'مجتمعنا في مكان واحد':'Notre communauté au même endroit',
-'دخول / حساب جديد':'Connexion / Inscription','● متصل':'● En ligne','● دون اتصال':'● Hors ligne',
+'دخول / حساب جديد':'Connexion / Inscription','دخول':'Connexion','حسابي':'Mon compte','● متصل':'● En ligne','● دون اتصال':'● Hors ligne',
 'مرحباً بك':'Bienvenue','زائر في اطلعلي':'Visiteur de Rim','مساحة موريتانية تجمعنا':'Un espace mauritanien qui nous rassemble',
 'خلّيك قريب من ناسك 🌿':'Restez proches de votre communauté 🌿','شارك يومك، تابع أصحابك، واكتشف ما يحدث حولك.':'Partagez votre quotidien, suivez vos amis et découvrez ce qui se passe autour de vous.',
 'اكتشف المجتمعات ←':'Découvrir les communautés ←','مجتمعك اليوم':'Votre communauté aujourd’hui','موريتانيا تجمعنا':'La Mauritanie nous rassemble',

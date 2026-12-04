@@ -1,0 +1,67 @@
+/* اطلعلي — طبقة الهوية الموحدة v94: تُحمَّل أخيراً. لون علامة واحد (أخضر) + ذهبي للتمييز، خط واحد، أزرار موحدة. */
+:root{
+ --o-brand:#087653;--o-brand-deep:#064b3b;--o-brand-soft:#e7f4ec;
+ --o-gold:#c8932a;--o-gold-soft:#fbf2dc;
+ --o-bg:#f1f4f1;--o-surface:#fff;--o-ink:#14211c;--o-muted:#5b6b63;--o-line:#e0e7e2;--o-danger:#c23a2e;
+ --o-font:'IBM Plex Sans Arabic',Tahoma,'Segoe UI',system-ui,sans-serif;
+ --g:var(--o-brand);--d:var(--o-brand-deep);--mint:var(--o-brand-soft);--ink:var(--o-ink);--muted:var(--o-muted);--line:var(--o-line);--bg:var(--o-bg);
+ --rim-coral:var(--o-brand);--rim-violet:var(--o-brand);--rim-blue:var(--o-brand);--rim-yellow:var(--o-gold);
+}
+/* خط واحد */
+html body,html body *{font-family:var(--o-font)!important}
+html body{background:var(--o-bg);color:var(--o-ink)}
+html body small{font-size:12px}
+/* أزرار موحدة: أساسي أخضر، ثانوي بحدود، كلاهما بحواف دائرية كاملة */
+html body .primary,html body button.primary{background:var(--o-brand)!important;border:1px solid var(--o-brand)!important;color:#fff!important;border-radius:999px!important;box-shadow:none!important;font-weight:600;font-size:14px!important;min-height:40px}
+html body .primary:hover{background:var(--o-brand-deep)!important;border-color:var(--o-brand-deep)!important}
+html body .ghost,html body button.ghost{background:transparent!important;border:1px solid var(--o-line)!important;color:var(--o-ink)!important;border-radius:999px!important;font-size:14px!important;min-height:40px}
+html body .ghost:hover{background:var(--o-brand-soft)!important;border-color:var(--o-brand)!important}
+/* حلقة تركيز مرئية */
+html body :focus-visible{outline:2px solid var(--o-gold);outline-offset:2px}
+/* المنشورات بأسلوب مسطح: نص أولاً وفواصل بدل البطاقات العائمة */
+html body .feed,html body #feed{display:block;gap:0;background:var(--o-surface);border:1px solid var(--o-line);border-radius:16px;overflow:hidden}
+html body .post{background:var(--o-surface);border:0;border-bottom:1px solid var(--o-line);border-radius:0;box-shadow:none;padding:14px 16px;margin:0;transform:none}
+html body .post:last-child{border-bottom:0}
+html body .post:hover{transform:none;box-shadow:none;background:#fbfcfb;border-color:var(--o-line)}
+html body .post:before{display:none}
+html body .post .posttext{font-size:16px;line-height:1.75;color:var(--o-ink)}
+html body .post .postmeta b{font-size:15px;font-weight:700}
+html body .post .postmeta small{font-size:13px;color:var(--o-muted)}
+html body .post .poststats{font-size:13px;color:var(--o-muted)}
+html body .post[data-o] .poststats{display:none}
+/* صف التفاعل: أيقونات وأعداد، الإعجاب ذهبي والحفظ أخضر */
+html body .post .actions{display:flex;justify-content:space-between;gap:0;padding:6px 0 0;max-width:440px}
+html body .post .actions button{flex:0 0 auto;min-width:44px;min-height:40px;background:transparent!important;color:var(--o-muted)!important;border-radius:999px;font-size:13px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px}
+html body .post .actions button:hover{background:var(--o-brand-soft)!important;color:var(--o-brand)!important}
+html body .post .actions button.liked{color:var(--o-gold)!important}
+html body .post .actions button.saved{color:var(--o-brand)!important}
+html body .post .actions button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+html body .post .actions button.liked svg,html body .post .actions button.saved svg{fill:currentColor}
+/* حلقة القصص والإشعارات بالأخضر والذهبي */
+html body .story .ring{background:conic-gradient(from 205deg,var(--o-gold),var(--o-brand),var(--o-gold))!important;box-shadow:none}
+html body #rimNotificationCount{background:var(--o-gold)!important;color:#2a1d00!important}
+/* شريط التنقل السفلي: مسطح، الصفحة النشطة بخط ذهبي علوي، زر الإنشاء أخضر بحلقة ذهبية */
+html body .bottom{background:var(--o-surface)!important;border-top:1px solid var(--o-line)!important;box-shadow:none!important}
+html body .bottom button{color:var(--o-muted);position:relative}
+html body .bottom button small{font-size:12px!important;font-weight:600}
+html body .bottom button.active{color:var(--o-brand)!important}
+html body .bottom button.active:after{content:"";position:absolute;top:-7px;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--o-gold)}
+html body .bottom .create{color:#fff!important}
+html body .bottom .create .navico{background:var(--o-brand)!important;border-radius:50%;box-shadow:0 0 0 2px var(--o-surface),0 0 0 4px var(--o-gold)}
+@media (prefers-reduced-motion:reduce){html body *{animation:none!important;transition:none!important}}
+/* اختصارات الرئيسية: شكل واحد بدل أربعة ألوان */
+html body .quick button,html body .quick button:nth-child(n){background:var(--o-surface)!important;color:var(--o-ink)!important;border:1px solid var(--o-line)!important;border-radius:999px!important;font-size:14px!important;font-weight:600;box-shadow:none!important}
+html body .quick button:hover{background:var(--o-brand-soft)!important;border-color:var(--o-brand)!important;color:var(--o-brand)!important}
+/* v95: الرئيسية — الكتابة أولاً ثم القصص ثم تبويبات المنشورات بلا بانر */
+html body #authOpen{width:auto!important;min-width:0!important;max-width:none!important;height:40px!important;padding:0 16px!important;font-size:14px!important;line-height:1!important;white-space:nowrap!important;display:inline-flex!important;align-items:center;border-radius:999px!important}
+html body #authOpen::after{content:none!important}
+html body .compose{background:var(--o-surface);border:1px solid var(--o-line);border-radius:16px;box-shadow:none}
+html body .story .ring{width:54px;height:54px}
+html body .quick{display:flex!important;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding:2px 0 6px;scrollbar-width:none}
+html body .quick::-webkit-scrollbar{display:none}
+html body .quick button{flex:0 0 auto;white-space:nowrap;min-height:36px;padding:0 14px}
+html body .rim-feed-filters{display:flex;gap:0;margin:0;padding:0;background:var(--o-surface);border:1px solid var(--o-line);border-bottom:1px solid var(--o-line);border-radius:16px 16px 0 0;overflow-x:auto;scrollbar-width:none}
+html body .rim-feed-filters button,html body .rim-feed-filters button:nth-child(n){flex:1 0 auto;position:relative;min-height:46px;padding:0 14px;border:0!important;border-radius:0!important;background:transparent!important;color:var(--o-muted)!important;font-size:14px!important;font-weight:600;box-shadow:none!important}
+html body .rim-feed-filters button.active{color:var(--o-ink)!important}
+html body .rim-feed-filters button.active:after{content:"";position:absolute;bottom:0;left:50%;width:44px;height:3px;margin-left:-22px;border-radius:3px 3px 0 0;background:var(--o-gold)}
+html body .rim-feed-filters+.feed,html body .rim-feed-filters+#feed{border-top:0;border-radius:0 0 16px 16px}

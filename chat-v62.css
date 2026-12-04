@@ -740,7 +740,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   text-align: right !important;
 }
 #messages #chatSearch:focus {
-  box-shadow: 0 0 0 2px rgba(8, 102, 255, .18) !important;
+  box-shadow: 0 0 0 2px rgba(8,118,83, .18) !important;
 }
 #messages .rim-chat-filters {
   display: flex !important;
@@ -776,8 +776,8 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   box-shadow: none !important;
 }
 #messages .rim-chat-filters button.active {
-  background: #e7f0ff !important;
-  color: #0866ff !important;
+  background: #e7f4ec !important;
+  color: #087653 !important;
 }
 
 #messages #chatList {
@@ -826,7 +826,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   background: #f0f2f5 !important;
 }
 #messages .rim-chat-row:focus-visible {
-  box-shadow: inset 0 0 0 2px rgba(8, 102, 255, .26) !important;
+  box-shadow: inset 0 0 0 2px rgba(8,118,83, .26) !important;
 }
 #messages .rim-chat-row .avatar {
   display: grid !important;
@@ -888,7 +888,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   padding: 0 5px !important;
   place-items: center !important;
   border-radius: 10px !important;
-  background: #0866ff !important;
+  background: #087653 !important;
   color: #fff !important;
   font-size: 10px !important;
   font-weight: 800 !important;
@@ -986,7 +986,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   border: 0 !important;
   border-radius: 18px !important;
   background: transparent !important;
-  color: #0866ff !important;
+  color: #087653 !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -1004,8 +1004,8 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   min-height: 36px !important;
   padding: 0 9px !important;
   border-radius: 18px !important;
-  background: #e7f0ff !important;
-  color: #0866ff !important;
+  background: #e7f4ec !important;
+  color: #087653 !important;
   font-size: 12px !important;
 }
 #messages #rimChatProfile svg {
@@ -1039,7 +1039,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   border: 0 !important;
   border-bottom: 1px solid #e4e6eb !important;
   background: #fff !important;
-  color: #0866ff !important;
+  color: #087653 !important;
   font-size: 12px !important;
 }
 #messages .rim-chat-body {
@@ -1089,7 +1089,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
 #messages .rim-chat-body .bubble.mine {
   align-self: flex-end !important;
   border-radius: 18px 18px 5px 18px !important;
-  background: #0866ff !important;
+  background: #087653 !important;
   color: #fff !important;
 }
 #messages .rim-chat-body .bubble.mine .rim-message-stamp { color: rgba(255,255,255,.72) !important; }
@@ -1149,7 +1149,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   box-shadow: none !important;
 }
 #messages .rim-composer #messageDraft:focus {
-  box-shadow: 0 0 0 2px rgba(8, 102, 255, .18) !important;
+  box-shadow: 0 0 0 2px rgba(8,118,83, .18) !important;
 }
 #messages .rim-composer button {
   width: 38px !important;
@@ -1164,15 +1164,15 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   min-width: 64px !important;
   padding: 0 14px !important;
   border-radius: 20px !important;
-  background: #0866ff !important;
+  background: #087653 !important;
   color: #fff !important;
 }
-#messages .rim-composer #sendMessage:hover { background: #0759dd !important; }
+#messages .rim-composer #sendMessage:hover { background: #087653 !important; }
 #messages #msgStatus { display: block !important; flex: 0 0 auto !important; padding: 4px 12px 7px !important; color: #65676b !important; background: #fff !important; font-size: 10px !important; text-align: center !important; }
 
 #messages button:focus-visible,
 #bottomNav button:focus-visible {
-  outline: 2px solid rgba(8, 102, 255, .45) !important;
+  outline: 2px solid rgba(8,118,83, .45) !important;
   outline-offset: 2px !important;
 }
 
@@ -1202,7 +1202,7 @@ html[data-theme="dark"] #messages .rim-composer #messageDraft {
 html[data-theme="dark"] #messages .rim-chat-filters button.active,
 html[data-theme="dark"] #messages #rimChatProfile {
   background: #263b5e !important;
-  color: #8ab4f8 !important;
+  color: #0b966a !important;
 }
 html[data-theme="dark"] #messages .rim-chat-row { color: #e4e6eb !important; }
 html[data-theme="dark"] #messages .rim-chat-row-info b { color: #e4e6eb !important; }
@@ -1217,7 +1217,7 @@ html[data-theme="dark"] #messages .rim-chat-body .bubble:not(.mine) {
   color: #e4e6eb !important;
 }
 html[data-theme="dark"] #messages .rim-chat-body .bubble.mine {
-  background: #0866ff !important;
+  background: #087653 !important;
   color: #fff !important;
 }
 html[data-theme="dark"] #messages .rim-chat-empty-state,
@@ -2164,7 +2164,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   text-align: right !important;
 }
 #messages #chatSearch:focus {
-  box-shadow: 0 0 0 2px rgba(8, 102, 255, .18) !important;
+  box-shadow: 0 0 0 2px rgba(8,118,83, .18) !important;
 }
 #messages .rim-chat-filters {
   display: flex !important;
@@ -2200,8 +2200,8 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   box-shadow: none !important;
 }
 #messages .rim-chat-filters button.active {
-  background: #e7f0ff !important;
-  color: #0866ff !important;
+  background: #e7f4ec !important;
+  color: #087653 !important;
 }
 
 #messages #chatList {
@@ -2250,7 +2250,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   background: #f0f2f5 !important;
 }
 #messages .rim-chat-row:focus-visible {
-  box-shadow: inset 0 0 0 2px rgba(8, 102, 255, .26) !important;
+  box-shadow: inset 0 0 0 2px rgba(8,118,83, .26) !important;
 }
 #messages .rim-chat-row .avatar {
   display: grid !important;
@@ -2312,7 +2312,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   padding: 0 5px !important;
   place-items: center !important;
   border-radius: 10px !important;
-  background: #0866ff !important;
+  background: #087653 !important;
   color: #fff !important;
   font-size: 10px !important;
   font-weight: 800 !important;
@@ -2410,7 +2410,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   border: 0 !important;
   border-radius: 18px !important;
   background: transparent !important;
-  color: #0866ff !important;
+  color: #087653 !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   line-height: 1 !important;
@@ -2428,8 +2428,8 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   min-height: 36px !important;
   padding: 0 9px !important;
   border-radius: 18px !important;
-  background: #e7f0ff !important;
-  color: #0866ff !important;
+  background: #e7f4ec !important;
+  color: #087653 !important;
   font-size: 12px !important;
 }
 #messages #rimChatProfile svg {
@@ -2463,7 +2463,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   border: 0 !important;
   border-bottom: 1px solid #e4e6eb !important;
   background: #fff !important;
-  color: #0866ff !important;
+  color: #087653 !important;
   font-size: 12px !important;
 }
 #messages .rim-chat-body {
@@ -2513,7 +2513,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
 #messages .rim-chat-body .bubble.mine {
   align-self: flex-end !important;
   border-radius: 18px 18px 5px 18px !important;
-  background: #0866ff !important;
+  background: #087653 !important;
   color: #fff !important;
 }
 #messages .rim-chat-body .bubble.mine .rim-message-stamp { color: rgba(255,255,255,.72) !important; }
@@ -2573,7 +2573,7 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   box-shadow: none !important;
 }
 #messages .rim-composer #messageDraft:focus {
-  box-shadow: 0 0 0 2px rgba(8, 102, 255, .18) !important;
+  box-shadow: 0 0 0 2px rgba(8,118,83, .18) !important;
 }
 #messages .rim-composer button {
   width: 38px !important;
@@ -2588,15 +2588,15 @@ html[data-theme="dark"] #messages .rim-chat-day-divider {
   min-width: 64px !important;
   padding: 0 14px !important;
   border-radius: 20px !important;
-  background: #0866ff !important;
+  background: #087653 !important;
   color: #fff !important;
 }
-#messages .rim-composer #sendMessage:hover { background: #0759dd !important; }
+#messages .rim-composer #sendMessage:hover { background: #087653 !important; }
 #messages #msgStatus { display: block !important; flex: 0 0 auto !important; padding: 4px 12px 7px !important; color: #65676b !important; background: #fff !important; font-size: 10px !important; text-align: center !important; }
 
 #messages button:focus-visible,
 #bottomNav button:focus-visible {
-  outline: 2px solid rgba(8, 102, 255, .45) !important;
+  outline: 2px solid rgba(8,118,83, .45) !important;
   outline-offset: 2px !important;
 }
 
@@ -2626,7 +2626,7 @@ html[data-theme="dark"] #messages .rim-composer #messageDraft {
 html[data-theme="dark"] #messages .rim-chat-filters button.active,
 html[data-theme="dark"] #messages #rimChatProfile {
   background: #263b5e !important;
-  color: #8ab4f8 !important;
+  color: #0b966a !important;
 }
 html[data-theme="dark"] #messages .rim-chat-row { color: #e4e6eb !important; }
 html[data-theme="dark"] #messages .rim-chat-row-info b { color: #e4e6eb !important; }
@@ -2641,7 +2641,7 @@ html[data-theme="dark"] #messages .rim-chat-body .bubble:not(.mine) {
   color: #e4e6eb !important;
 }
 html[data-theme="dark"] #messages .rim-chat-body .bubble.mine {
-  background: #0866ff !important;
+  background: #087653 !important;
   color: #fff !important;
 }
 html[data-theme="dark"] #messages .rim-chat-empty-state,

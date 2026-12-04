@@ -10,8 +10,8 @@ const read=path=>readFileSync(resolve(root,path),'utf8');
 
 test('historical v87 assets are not loaded beside the current v90 messenger',()=>{
  const html=readApplicationSource(root),sw=read('sw.js');
- assert.ok(html.includes('name="app-version" content="104"'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v104'"));
+ assert.ok(html.includes('name="app-version" content="95"'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v95'"));
  assert.ok(!html.includes('src="/messenger-v87.js"'));
  assert.ok(!html.includes('href="/messenger-v87.css"'));
  assert.ok(!sw.includes("'/messenger-v87.js'"));
