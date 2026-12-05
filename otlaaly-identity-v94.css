@@ -305,3 +305,57 @@ html body .tile .emoji{width:46px;height:46px;border-radius:14px;background:var(
 html body .tile h3{margin:0;font-size:16px;color:var(--o-ink)}
 html body .tile p{margin:0;font-size:13px;line-height:1.6;color:var(--o-muted)}
 html body .tile button{align-self:flex-start;margin-top:auto}
+/* v103: النوافذ المنبثقة في الوضع الداكن تتبع لوحة التطبيق بدل الأسود الرمادي */
+html[data-theme="dark"] body dialog{background:var(--o-surface)!important;color:var(--o-ink)!important;border:1px solid var(--o-line)!important}
+html[data-theme="dark"] body dialog::backdrop{background:rgba(5,12,9,.72)}
+html[data-theme="dark"] body dialog button.close{background:var(--o-surface-2)!important;color:var(--o-ink)!important;border-color:var(--o-line)!important}
+html[data-theme="dark"] body :is(.rim-group-intro,.rim-group-guidelines,.rim-auth-tabs){background:var(--o-surface-2)!important;color:var(--o-ink)!important;border-color:var(--o-line)!important}
+html[data-theme="dark"] body .rim-auth-tabs button{background:transparent!important;color:var(--o-muted)!important}
+html[data-theme="dark"] body .rim-auth-tabs button.active{background:var(--o-brand)!important;color:#fff!important}
+html[data-theme="dark"] body dialog :is(h1,h2,h3,label,b){color:var(--o-ink)}
+html[data-theme="dark"] body dialog :is(small,.muted,p){color:var(--o-muted)}
+html[data-theme="dark"] body dialog :is(input,textarea,select){background:var(--o-surface-2)!important;color:var(--o-ink)!important;border-color:var(--o-line)!important}
+html[data-theme="dark"] body #rimCancelChatPrivacy{background:var(--o-surface-2)!important;color:var(--o-ink)!important}
+html[data-theme="dark"] body :is(#newChatDialog,#chatInfoDialog,#rimChatPrivacyDialog,#rimPeerProfileDialogV66,#rimReportProfileDialog){background:var(--o-surface)!important;color:var(--o-ink)!important;border:1px solid var(--o-line)!important}
+html[data-theme="dark"] body :is(#newChatDialog,#chatInfoDialog,#rimChatPrivacyDialog,#rimPeerProfileDialogV66) :is(div,section,header,form,ul,li,article){border-color:var(--o-line)}
+html[data-theme="dark"] body :is(#newChatDialog,#chatInfoDialog,#rimChatPrivacyDialog) :is(.panel,.empty,.rim-member-row,.rim-chat-privacy-option,.rim-people-result){background:var(--o-surface-2)!important;color:var(--o-ink)!important}
+html[data-theme="dark"] body dialog :is(.modalhead,.rim-privacy-head,.rim-privacy-actions){background:var(--o-surface)!important;border-color:var(--o-line)!important;color:var(--o-ink)!important}
+html[data-theme="dark"] body dialog :is(.rim-people-list,#chatPeopleList,#chatInfoMembers){background:var(--o-surface-2)!important;border-color:var(--o-line)!important}
+html[data-theme="dark"] body dialog #chatPeopleSearch{background:var(--o-surface-2)!important;color:var(--o-ink)!important;border-color:var(--o-line)!important}
+
+html[data-theme="dark"] body #newChatDialog .modalhead,html[data-theme="dark"] body #newChatDialog .rim-privacy-head,html[data-theme="dark"] body #newChatDialog .rim-privacy-actions,html[data-theme="dark"] body #chatInfoDialog .modalhead,html[data-theme="dark"] body #chatInfoDialog .rim-privacy-head,html[data-theme="dark"] body #chatInfoDialog .rim-privacy-actions,html[data-theme="dark"] body #rimChatPrivacyDialog .modalhead,html[data-theme="dark"] body #rimChatPrivacyDialog .rim-privacy-head,html[data-theme="dark"] body #rimChatPrivacyDialog .rim-privacy-actions,html[data-theme="dark"] body #rimPeerProfileDialogV66 .modalhead,html[data-theme="dark"] body #rimPeerProfileDialogV66 .rim-privacy-head,html[data-theme="dark"] body #rimPeerProfileDialogV66 .rim-privacy-actions{background:var(--o-surface)!important;border-color:var(--o-line)!important;color:var(--o-ink)!important}
+html[data-theme="dark"] body #newChatDialog .rim-people-list,html[data-theme="dark"] body #newChatDialog #chatPeopleList,html[data-theme="dark"] body #newChatDialog #chatInfoMembers,html[data-theme="dark"] body #chatInfoDialog .rim-people-list,html[data-theme="dark"] body #chatInfoDialog #chatPeopleList,html[data-theme="dark"] body #chatInfoDialog #chatInfoMembers,html[data-theme="dark"] body #rimChatPrivacyDialog .rim-people-list,html[data-theme="dark"] body #rimChatPrivacyDialog #chatPeopleList,html[data-theme="dark"] body #rimChatPrivacyDialog #chatInfoMembers,html[data-theme="dark"] body #rimPeerProfileDialogV66 .rim-people-list,html[data-theme="dark"] body #rimPeerProfileDialogV66 #chatPeopleList,html[data-theme="dark"] body #rimPeerProfileDialogV66 #chatInfoMembers{background:var(--o-surface-2)!important;border-color:var(--o-line)!important}
+html[data-theme="dark"] body #newChatDialog input:not([type=checkbox]):not([type=radio]),html[data-theme="dark"] body #newChatDialog textarea,html[data-theme="dark"] body #newChatDialog select,html[data-theme="dark"] body #chatInfoDialog input:not([type=checkbox]):not([type=radio]),html[data-theme="dark"] body #chatInfoDialog textarea,html[data-theme="dark"] body #chatInfoDialog select,html[data-theme="dark"] body #rimChatPrivacyDialog input:not([type=checkbox]):not([type=radio]),html[data-theme="dark"] body #rimChatPrivacyDialog textarea,html[data-theme="dark"] body #rimChatPrivacyDialog select,html[data-theme="dark"] body #rimPeerProfileDialogV66 input:not([type=checkbox]):not([type=radio]),html[data-theme="dark"] body #rimPeerProfileDialogV66 textarea,html[data-theme="dark"] body #rimPeerProfileDialogV66 select{background:var(--o-surface-2)!important;color:var(--o-ink)!important;border-color:var(--o-line)!important}
+
+/* v103: هاشتاقات وإشارات وأكثر تداولاً وصفحة المنشور */
+html body button.o-tag,html body button.o-mention{display:inline!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:var(--o-accent)!important;font:inherit!important;font-weight:600!important;line-height:inherit!important;cursor:pointer;text-decoration:none}
+html body button.o-tag:hover,html body button.o-mention:hover{text-decoration:underline}
+html body .o-trending{padding:12px 14px;border-bottom:1px solid var(--o-line);background:var(--o-surface);border-left:1px solid var(--o-line);border-right:1px solid var(--o-line)}
+html body .o-trending[hidden]{display:none!important}
+html body .o-trending-title{display:block;margin-bottom:8px;font-size:14px;color:var(--o-ink)}
+html body .o-trending-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+html body .o-trending-row::-webkit-scrollbar{display:none}
+html body .o-tag-chip{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border:1px solid var(--o-line);border-radius:999px;background:var(--o-brand-soft);color:var(--o-accent);font-size:14px;font-weight:700;white-space:nowrap}
+html body .o-tag-chip small{font-size:12px;color:var(--o-muted);font-weight:600}
+html body .rim-explore-post .posttext[role="link"]{cursor:pointer}
+html body #postviewBody .o-postview{border:1px solid var(--o-line);border-radius:16px;padding:14px;background:var(--o-surface)}
+html body #postviewBody .o-postview .postpic{display:block;width:100%;max-height:420px;object-fit:cover;border-radius:12px;margin-top:10px;cursor:pointer}
+html body .o-comments-title{margin:6px 0 0;font-size:16px;color:var(--o-ink)}
+html body .o-comments{display:flex;flex-direction:column;border:1px solid var(--o-line);border-radius:16px;overflow:hidden;background:var(--o-surface)}
+html body .o-comment{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border-bottom:1px solid var(--o-line)}
+html body .o-comment:last-child{border-bottom:0}
+html body .o-comment p{margin:0}
+html body .o-comment small{font-size:12px;color:var(--o-muted)}
+html body #postviewBody .rim-pg-compose textarea{width:100%;box-sizing:border-box;padding:10px 14px;border:1px solid var(--o-line);border-radius:12px;background:var(--o-surface-2);color:var(--o-ink);font-size:15px}
+
+/* v104: زر واحد لكل وجهة — الدخول عند الخروج، والملف الشخصي عند الدخول */
+html[data-auth="in"] body #authOpen{display:none!important}
+html:not([data-auth="in"]) body #profileBtn{display:none!important}
+/* النوافذ كأوراق سفلية على الجوال (كما في فيسبوك ومسنجر)، وتبقى مركزية على الشاشة الكبيرة */
+@keyframes oSheet{from{transform:translateY(28px);opacity:.6}to{transform:none;opacity:1}}
+@keyframes oSlide{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
+html body #postview.active,html body #profile.active{animation:oSlide .18s ease-out}
+@media (max-width:640px){
+ html body dialog[open]:not(#rimImageDialog):not(#rimStoryViewerDialog){position:fixed;inset:auto 0 0 0;margin:0!important;width:100%!important;max-width:100%!important;max-height:90dvh;border-radius:22px 22px 0 0!important;overflow:auto;animation:oSheet .2s ease-out}
+ html body dialog[open]:not(#rimImageDialog):not(#rimStoryViewerDialog)::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--o-line);margin:8px auto 0}
+}

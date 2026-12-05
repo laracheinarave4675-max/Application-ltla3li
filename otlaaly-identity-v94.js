@@ -56,8 +56,15 @@ function watchNet(){
   upd();new MutationObserver(upd).observe(pend,{childList:true,characterData:true,subtree:true});
  }
 }
+function watchAuth(){
+ var so=document.getElementById('rimSignOut');
+ var root=document.documentElement;
+ if(!so){root.setAttribute('data-auth','out');return}
+ var sync=function(){root.setAttribute('data-auth',so.hidden?'out':'in')};
+ sync();new MutationObserver(sync).observe(so,{attributes:true,attributeFilter:['hidden']});
+}
 function start(){
- watchNet();
+ watchNet();watchAuth();
  var feed=document.getElementById('feed');
  if(!feed)return;
  run(feed);

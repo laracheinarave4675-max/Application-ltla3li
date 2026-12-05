@@ -128,7 +128,7 @@ function render(box,p,role,following,posts){
  }
  var list=el('div','rim-pg-posts');
  if(!posts.length)list.append(el('div','empty','لا توجد منشورات في هذه الصفحة بعد.'));
- posts.forEach(function(x){var c=el('article','rim-explore-post');c.append(el('small','rim-pg-time',when(x.created_at)),el('p','posttext',x.body||''));list.append(c)});
+ posts.forEach(function(x){var c=el('article','rim-explore-post');var tx=el('p','posttext',x.body||'');tx.tabIndex=0;tx.setAttribute('role','link');tx.setAttribute('aria-label','فتح المنشور');var go=function(){location.hash='#post='+x.id};tx.addEventListener('click',go);tx.addEventListener('keydown',function(e){if(e.key==='Enter')go()});c.append(el('small','rim-pg-time',when(x.created_at)),tx);list.append(c)});
  box.append(list);
 }
 function backToList(){openId=null;view('list');loadList()}

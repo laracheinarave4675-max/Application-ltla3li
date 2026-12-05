@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
-test('bottom navigation order is home, messages, create, explore, profile, more', () => {
+test('bottom navigation order is home, messages, create, places, library, more', () => {
   const html = read('index.html');
   const nav = html.slice(html.indexOf('<nav class="bottom"'), html.indexOf('</nav>', html.indexOf('<nav class="bottom"')));
   const order = [...nav.matchAll(/data-tab="([a-z]+)"|class="create"/g)].map((m) => m[1] || 'create');
-  assert.deepEqual(order, ['home', 'messages', 'create', 'explore', 'profile', 'more']);
+  assert.deepEqual(order, ['home', 'messages', 'create', 'places', 'library', 'more']);
   assert.ok(read('otlaaly-identity-v94.css').includes('grid-template-columns:repeat(6,minmax(0,1fr))'));
-  assert.ok(read('scripts/legacy-local-shell-v90.js').includes("!['home','messages','explore','profile'].includes(id)"));
+  assert.ok(read('scripts/legacy-local-shell-v90.js').includes("!['home','messages','places','library','profile','postview'].includes(id)"));
 });
 
 test('dark theme tokens follow the data-theme switch the app already uses', () => {

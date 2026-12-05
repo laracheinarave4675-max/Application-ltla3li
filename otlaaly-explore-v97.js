@@ -38,6 +38,9 @@ function renderPosts(rows){
   card.append(person(p.author_id,who,city+' · '+when(p.created_at)));
   var body=document.createElement('p');body.className='posttext';
   body.textContent=(p.body||'').length>280?p.body.slice(0,280)+'…':(p.body||'');
+  body.tabIndex=0;body.setAttribute('role','link');body.setAttribute('aria-label','فتح المنشور');
+  var openIt=function(){location.hash='#post='+p.id};
+  body.addEventListener('click',openIt);body.addEventListener('keydown',function(e){if(e.key==='Enter')openIt()});
   card.append(body);host.append(card);
  });
 }
@@ -77,4 +80,12 @@ input.addEventListener('keydown',function(e){if(e.key==='Enter'){clearTimeout(ti
 document.addEventListener('click',function(e){
  if(e.target.closest('[data-tab="explore"]')&&!loadedOnce){loadedOnce=true;setTimeout(run,0)}
 });
+window.rimExploreSearch=function(q,m){
+ mode=m||'posts';
+ Array.prototype.forEach.call(tabs.querySelectorAll('button'),function(x){var on=x.dataset.explore===mode;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false')});
+ input.placeholder=mode==='people'?'ابحث عن شخص بالاسم أو اسم المستخدم...':'ابحث في المنشورات...';
+ input.value=q;loadedOnce=true;
+ var t=document.querySelector('[data-tab="explore"]');if(t)t.click();
+ run();
+};
 })();

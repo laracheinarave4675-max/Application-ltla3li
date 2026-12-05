@@ -8,7 +8,7 @@ test('bottom navigation has five destinations and every hub target exists', () =
   const html = read('index.html');
   const nav = html.slice(html.indexOf('<nav class="bottom"'), html.indexOf('</nav>', html.indexOf('<nav class="bottom"')));
   const tabs = [...nav.matchAll(/data-tab="([a-z]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(tabs, ['home', 'messages', 'explore', 'profile', 'more']);
+  assert.deepEqual(tabs, ['home', 'messages', 'places', 'library', 'more']);
   assert.ok(nav.includes('id="bottomCreate"'));
   const hub = html.slice(html.indexOf('id="more"'), html.indexOf('id="groups"'));
   for (const [, id] of hub.matchAll(/data-tab="([a-z]+)"/g)) {
