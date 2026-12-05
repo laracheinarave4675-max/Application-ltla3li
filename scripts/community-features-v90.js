@@ -70,6 +70,7 @@ async function loadFeed(){
  if(!user){appendEmpty('سجّل الدخول لرؤية المنشورات المشتركة والمشاركة مع المجتمع.','تسجيل الدخول',openAuth);return}
  if(savedMode){const ok=await loadSavedIds();if(!ok)return;if(!savedIds.size){feedRows=[];renderFeed();return}}
  let query=sb.from('posts').select('id,author_id,body,image_path,city,created_at,page_id,pages!posts_page_id_fkey(name,handle),profiles!posts_author_id_fkey(display_name,city,avatar_path,cover_path,username),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id),comments(id)').eq('status','published').eq('visibility','public').order('created_at',{ascending:false}).limit(60);
+ const cityFilter=window.rimFeedCity||'';if(cityFilter&&!savedMode&&feedMode!=='mine')query=query.eq('city',cityFilter);
  if(savedMode)query=query.in('id',Array.from(savedIds));
  else if(feedMode==='mine')query=query.eq('author_id',user.id);
  else if(feedMode==='friends'){
