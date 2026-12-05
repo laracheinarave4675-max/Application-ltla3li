@@ -54,7 +54,7 @@ async function run(){
  if(my!==seq)return;
  if(mode==='people'&&q.length<2){note('اكتب حرفين على الأقل للبحث عن شخص.');return}
  if(q&&q.length<2){note('اكتب حرفين على الأقل للبحث.');return}
- note('جارٍ البحث…');
+ if(window.rimSkeleton)window.rimSkeleton(host,3);else note('جارٍ البحث…');
  try{
   if(mode==='posts'){
    var query=sb.from('posts').select('id,author_id,body,city,created_at,profiles!posts_author_id_fkey(display_name,city)').eq('status','published').eq('visibility','public').order('created_at',{ascending:false}).limit(20);

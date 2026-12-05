@@ -43,7 +43,7 @@ async function loadList(){
  var my=++seq,host=$('pgResults'),q=$('pgSearch').value.trim();
  if(!sb){note(host,'الصفحات تحتاج اتصالاً بالخادم. أعد تحميل الصفحة.');return}
  if(!await session()){needLogin(host);return}
- note(host,'جارٍ التحميل…');
+ if(window.rimSkeleton)window.rimSkeleton(host,3);else note(host,'جارٍ التحميل…');
  try{
   var cols='id,name,handle,category,city,follower_count',rows=[];
   if(tab==='mine'){
@@ -69,7 +69,7 @@ function safeUrl(p){
 }
 async function openPage(id){
  openId=id;view('detail');
- var box=$('pgDetail');note(box,'جارٍ التحميل…');
+ var box=$('pgDetail');if(window.rimSkeleton)window.rimSkeleton(box,2);else note(box,'جارٍ التحميل…');
  try{
   var out=await Promise.all([
    sb.from('pages').select('id,name,handle,category,bio,city,action_type,action_label,action_url,follower_count').eq('id',id).maybeSingle(),

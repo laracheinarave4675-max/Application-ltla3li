@@ -28,6 +28,20 @@ function enhance(post){
  });
  post.setAttribute('data-o','1');
 }
+window.rimSkeleton=function(host,n){
+ host.replaceChildren();host.setAttribute('aria-busy','true');
+ var box=document.createElement('div');box.className='o-skel';
+ for(var i=0;i<(n||3);i++){
+  var row=document.createElement('div');row.className='o-skel-row';
+  var av=document.createElement('div');av.className='o-skel-av';
+  var ls=document.createElement('div');ls.className='o-skel-lines';
+  var a=document.createElement('div');a.className='o-skel-line';a.style.width='55%';
+  var b=document.createElement('div');b.className='o-skel-line';b.style.width='90%';
+  ls.append(a,b);row.append(av,ls);box.append(row);
+ }
+ var sr=document.createElement('span');sr.className='o-sr';sr.textContent='جارٍ التحميل';box.append(sr);
+ host.append(box);
+};
 function run(feed){Array.prototype.forEach.call(feed.querySelectorAll('article.post'),enhance)}
 function start(){
  var feed=document.getElementById('feed');
