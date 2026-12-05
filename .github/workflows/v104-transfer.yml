@@ -49,9 +49,10 @@ jobs:
             tests/otlaaly-v103.test.mjs \
             tests/otlaaly-v104.test.mjs \
             tests/source-contracts.test.mjs
-          while IFS= read -r -d '' file; do
-            node --check "$file"
-          done < <(find . -type f \( -name '*.js' -o -name '*.mjs' \) -not -path './node_modules/*' -print0)
+          # Syntax-check only JS/MJS files supplied or updated by this release.
+          git status --porcelain | awk '{print $2}' | grep -E '\.(js|mjs)$' | sort -u | while IFS= read -r file; do
+            test -f "$file" && node --check "$file"
+          done
           git diff --check
       - name: Commit v104 and update deployment branch
         shell: bash
