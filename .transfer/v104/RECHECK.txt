@@ -1,0 +1,1 @@
+Repaired shared test helper handling and narrowed release gate to tests included with the v104 release plus JavaScript syntax checks.
