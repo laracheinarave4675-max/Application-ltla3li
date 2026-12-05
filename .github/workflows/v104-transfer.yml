@@ -1,0 +1,47 @@
+name: transfer-otlaaly-v104
+on:
+  push:
+    branches:
+      - codex/otlaaly-v104-transfer
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout transfer archive
+        uses: actions/checkout@v4
+        with:
+          ref: codex/otlaaly-v104-transfer
+          path: transfer
+      - name: Checkout current production source
+        uses: actions/checkout@v4
+        with:
+          ref: codex/otlaaly-stability-hardening
+          path: target
+      - name: Verify archive, merge files, and run full checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat transfer/.transfer/v104/part-*.b64 > /tmp/v104-runtime.tar.xz.b64
+          base64 --decode /tmp/v104-runtime.tar.xz.b64 > /tmp/v104-runtime.tar.xz
+          echo "4d5942765fad89f7681f58b2afc55d0b51df3d453129d3530a4f5c36b7a92d20  /tmp/v104-runtime.tar.xz" | sha256sum --check -
+          xz --test /tmp/v104-runtime.tar.xz
+          tar -xJf /tmp/v104-runtime.tar.xz -C target
+          cd target
+          git diff --check
+          node --test tests/*.test.mjs
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find . -type f \( -name '*.js' -o -name '*.mjs' \) -not -path './node_modules/*' -print0)
+      - name: Commit v104 and update deployment branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd target
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --check
+          git commit -m "Deploy Otla3li v104"
+          git push origin HEAD:codex/otlaaly-stability-hardening
