@@ -27,7 +27,7 @@ test('dialogs are bottom sheets on phones and stay centred on wide screens', () 
   const css = read('otlaaly-identity-v94.css');
   const sheet = css.slice(css.indexOf('@media (max-width:640px){\n html body dialog[open]'));
   assert.ok(sheet.includes('inset:auto 0 0 0') && sheet.includes('border-radius:22px 22px 0 0'));
-  assert.ok(sheet.includes(':not(#rimImageDialog):not(#rimStoryViewerDialog)'), 'image and story viewers stay full-screen');
+  assert.ok(sheet.includes(':not(#rimImageDialog):not(#rimStoryViewerDialog):not(#rimCallDialogV50)'), 'image, story and call screens stay full-screen');
   assert.ok(css.includes('@keyframes oSheet') && css.includes('@keyframes oSlide'));
 });
 

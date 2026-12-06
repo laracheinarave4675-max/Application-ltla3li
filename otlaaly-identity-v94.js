@@ -29,6 +29,36 @@ function enhance(post){
  });
  post.setAttribute('data-o','1');
 }
+function ask(o){
+ return new Promise(function(resolve){
+  var d=document.createElement('dialog');d.className='o-ask';d.setAttribute('aria-label',o.title);
+  var h=document.createElement('h3');h.textContent=o.title;d.append(h);
+  var input=null;
+  if(o.input){input=document.createElement('textarea');input.rows=3;input.maxLength=o.maxLength||5000;input.value=o.value||'';input.setAttribute('aria-label',o.title);d.append(input)}
+  var row=document.createElement('div');row.className='o-ask-actions';
+  var ok=document.createElement('button');ok.type='button';ok.className=o.danger?'primary o-danger':'primary';ok.textContent=o.ok||'تأكيد';
+  var no=document.createElement('button');no.type='button';no.className='ghost';no.textContent='إلغاء';
+  row.append(ok,no);d.append(row);
+  var done=false;
+  function finish(v){if(done)return;done=true;try{d.close()}catch(e){}d.remove();resolve(v)}
+  var cancel=o.input?null:false;
+  ok.addEventListener('click',function(){finish(o.input?input.value:true)});
+  no.addEventListener('click',function(){finish(cancel)});
+  d.addEventListener('cancel',function(e){e.preventDefault();finish(cancel)});
+  d.addEventListener('click',function(e){var r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)finish(cancel)});
+  document.body.append(d);d.showModal();
+  if(input){input.focus();input.setSelectionRange(input.value.length,input.value.length)}else ok.focus();
+ });
+}
+window.rimConfirm=function(message,okLabel){return ask({title:message,ok:okLabel,danger:true})};
+window.rimPrompt=function(title,value){return ask({title:title,input:true,value:value,ok:'حفظ'})};
+/* حالة بث الفيديو في المكالمة: تُخفى إطارات الفيديو الفارغة */
+['loadedmetadata','playing','emptied','pause'].forEach(function(ev){
+ document.addEventListener(ev,function(e){
+  var v=e.target;if(!v||v.tagName!=='VIDEO'||!/^rim(Remote|Local)VideoV50$/.test(v.id))return;
+  v.setAttribute('data-live',(ev==='emptied'||!v.srcObject)?'0':'1');
+ },true);
+});
 window.rimSkeleton=function(host,n){
  host.replaceChildren();host.setAttribute('aria-busy','true');
  var box=document.createElement('div');box.className='o-skel';

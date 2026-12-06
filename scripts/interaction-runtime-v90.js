@@ -122,7 +122,7 @@ async function loadLibrary(){
    if(!signed.error&&signed.data?.signedUrl){link.href=signed.data.signedUrl}else{link.textContent='غير متاح';link.setAttribute('aria-disabled','true')}
    const del=document.createElement('button');del.className='ghost';del.type='button';del.textContent='حذف';
    del.onclick=async()=>{
-    if(!confirm('هل تريد حذف هذا الملف من مكتبتك؟'))return;del.disabled=true;
+    if(!(window.rimConfirm?await window.rimConfirm('هل تريد حذف هذا الملف من مكتبتك؟','حذف'):confirm('هل تريد حذف هذا الملف من مكتبتك؟')))return;del.disabled=true;
     const removed=await sb.storage.from('rim-documents').remove([doc.file_path]);
     if(removed.error){del.disabled=false;toast('تعذر حذف الملف من التخزين.');return}
     const dropped=await sb.from('library_documents').delete().eq('id',doc.id).eq('user_id',libraryUser.id);

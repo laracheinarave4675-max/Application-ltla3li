@@ -89,7 +89,7 @@ async function tabAnnouncements(body,my){
   if(isAdmin()){
    var ctl=el('div','rim-pg-actions');
    ctl.append(btn('ghost',a.is_pinned?'إلغاء التثبيت':'تثبيت',async function(){var x=await sb.from('group_announcements').update({is_pinned:!a.is_pinned}).eq('id',a.id);if(x.error){toast('تعذر التحديث: '+x.error.message);return}loadTab()}),
-    btn('ghost','حذف',async function(){if(!window.confirm('حذف هذا الإعلان؟'))return;var x=await sb.from('group_announcements').delete().eq('id',a.id);if(x.error){toast('تعذر الحذف: '+x.error.message);return}loadTab()}));
+    btn('ghost','حذف',async function(){if(!(window.rimConfirm?await window.rimConfirm('حذف هذا الإعلان؟','حذف'):window.confirm('حذف هذا الإعلان؟')))return;var x=await sb.from('group_announcements').delete().eq('id',a.id);if(x.error){toast('تعذر الحذف: '+x.error.message);return}loadTab()}));
    c.append(ctl);
   }
   body.append(c);
@@ -183,7 +183,7 @@ async function tabEvents(body,my){
    row.append(b);
   });
   c.append(row);
-  if(ev.created_by===uid||isAdmin())c.append(btn('ghost','إلغاء الفعالية',async function(){if(!window.confirm('إلغاء هذه الفعالية؟'))return;var x=await sb.from('group_events').update({status:'cancelled'}).eq('id',ev.id);if(x.error){toast('تعذر الإلغاء: '+x.error.message);return}loadTab()}));
+  if(ev.created_by===uid||isAdmin())c.append(btn('ghost','إلغاء الفعالية',async function(){if(!(window.rimConfirm?await window.rimConfirm('إلغاء هذه الفعالية؟','إلغاء الفعالية'):window.confirm('إلغاء هذه الفعالية؟')))return;var x=await sb.from('group_events').update({status:'cancelled'}).eq('id',ev.id);if(x.error){toast('تعذر الإلغاء: '+x.error.message);return}loadTab()}));
   body.append(c);
  });
 }

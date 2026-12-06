@@ -356,6 +356,63 @@ html:not([data-auth="in"]) body #profileBtn{display:none!important}
 @keyframes oSlide{from{opacity:0;transform:translateX(-22px)}to{opacity:1;transform:none}}
 html body #postview.active,html body #profile.active{animation:oSlide .18s ease-out}
 @media (max-width:640px){
- html body dialog[open]:not(#rimImageDialog):not(#rimStoryViewerDialog){position:fixed;inset:auto 0 0 0;margin:0!important;width:100%!important;max-width:100%!important;max-height:90dvh;border-radius:22px 22px 0 0!important;overflow:auto;animation:oSheet .2s ease-out}
- html body dialog[open]:not(#rimImageDialog):not(#rimStoryViewerDialog)::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--o-line);margin:8px auto 0}
+ html body dialog[open]:not(#rimImageDialog):not(#rimStoryViewerDialog):not(#rimCallDialogV50){position:fixed;inset:auto 0 0 0;margin:0!important;width:100%!important;max-width:100%!important;max-height:90dvh;border-radius:22px 22px 0 0!important;overflow:auto;animation:oSheet .2s ease-out}
+ html body dialog[open]:not(#rimImageDialog):not(#rimStoryViewerDialog):not(#rimCallDialogV50)::before{content:"";display:block;width:40px;height:4px;border-radius:2px;background:var(--o-line);margin:8px auto 0}
 }
+
+/* ============ v105: مسنجر — قائمة الضغط المطوّل وشاشة المكالمة ============ */
+html body #rimMessageMenu{box-shadow:0 0 0 100vmax rgba(5,12,9,.46),0 18px 48px rgba(0,0,0,.35)!important;border:1px solid var(--o-line)!important;background:var(--o-surface)!important}
+html body #rimMessageMenu .rim-message-menu-item{min-height:48px;color:var(--o-ink)!important}
+html body #rimMessageMenu .rim-message-menu-item.danger{color:var(--o-danger)!important}
+html[data-theme="dark"] body #rimMessageMenu .rim-message-menu-item.danger{color:var(--o-danger)!important}
+html body #rimMessageMenu .rim-message-menu-reactions{border-bottom:1px solid var(--o-line)}
+/* نوافذ التأكيد والتعديل (بدل نوافذ المتصفح الخام) */
+html body dialog.o-ask{padding:18px 18px 20px;border:1px solid var(--o-line);background:var(--o-surface);color:var(--o-ink)}
+html body dialog.o-ask h3{margin:6px 0 14px;font-size:18px;line-height:1.5;color:var(--o-ink)}
+html body dialog.o-ask textarea{width:100%;box-sizing:border-box;padding:12px 14px;border:1px solid var(--o-line);border-radius:14px;background:var(--o-surface-2);color:var(--o-ink);font-size:16px}
+html body dialog.o-ask .o-ask-actions{display:flex;flex-direction:row-reverse;gap:10px;margin-top:16px}
+html body dialog.o-ask .o-ask-actions button{flex:1}
+html body dialog.o-ask .o-danger{background:var(--o-danger)!important;border-color:var(--o-danger)!important;color:#fff!important}
+@media (min-width:641px){html body dialog.o-ask{width:min(420px,92vw)}}
+/* شاشة المكالمة: ملء الشاشة بتصميم مسنجر */
+html body dialog#rimCallDialogV50[open]{position:fixed!important;inset:0!important;margin:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;border:0!important;border-radius:0!important;padding:0!important;overflow:hidden;display:flex!important;flex-direction:column;align-items:center;color:#fff!important;background:radial-gradient(120% 80% at 50% 0%,#12382b 0%,#0a1712 55%,#050a08 100%)!important;animation:oFade .18s ease-out}
+html body dialog#rimCallDialogV50::backdrop{background:#050a08}
+html body dialog#rimCallDialogV50[open]::before{display:none}
+html body #rimCallDialogV50 .rim-call-heading{display:flex!important;flex-direction:column;align-items:center;gap:6px;width:100%;padding:calc(56px + env(safe-area-inset-top)) 20px 0;text-align:center;background:none!important;border:0!important}
+html body #rimCallDialogV50 .rim-call-heading-copy{display:flex;flex-direction:column;align-items:center;gap:4px}
+html body #rimCallDialogV50 #rimCallTitleV50{font-size:28px;font-weight:800;color:#fff!important}
+html body #rimCallDialogV50 #rimCallModeV88{font-size:14px;color:rgba(255,255,255,.7)!important;background:none!important;border:0!important;padding:0!important}
+html body #rimCallDialogV50 #rimCallStateV50{font-size:16px;color:rgba(255,255,255,.85)!important;background:none!important;border:0!important}
+html body #rimCallDialogV50 .rim-call-media-v50{position:relative;flex:1;width:100%;display:flex;align-items:center;justify-content:center;background:none!important;border:0!important;border-radius:0!important;padding:0!important;min-height:0}
+html body #rimCallDialogV50 #rimCallAvatarV70{display:grid!important;place-items:center;width:132px!important;height:132px!important;border-radius:50%!important;font-size:54px!important;font-weight:800;color:#fff!important;background:linear-gradient(135deg,#14a374,#087653)!important;border:3px solid rgba(255,255,255,.25)!important;position:relative;z-index:1}
+html body #rimCallDialogV50[data-state="ringing"] #rimCallAvatarV70::after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(79,207,159,.55);animation:oRing 1.5s ease-out infinite}
+@keyframes oRing{from{transform:scale(.9);opacity:.9}to{transform:scale(1.35);opacity:0}}
+html body #rimCallDialogV50 .rim-call-remote-placeholder-v88{position:absolute;inset:auto 0 18px 0;display:flex;flex-direction:column;align-items:center;gap:2px;background:none!important;border:0!important;color:rgba(255,255,255,.7)!important}
+html body #rimCallDialogV50 .rim-call-placeholder-icon-v88,html body #rimCallDialogV50 .rim-call-remote-placeholder-v88 b{display:none}
+html body #rimCallDialogV50 .rim-call-remote-placeholder-v88 small{font-size:13px}
+html body #rimCallDialogV50 #rimRemoteVideoV50{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0!important;border-radius:0!important;background:#000;display:none}
+html body #rimCallDialogV50 #rimRemoteVideoV50[data-live="1"]{display:block}
+html body #rimCallDialogV50 #rimLocalVideoV50{position:absolute;top:16px;left:16px;width:96px;height:136px;object-fit:cover;border:2px solid rgba(255,255,255,.4)!important;border-radius:14px!important;background:#000;z-index:2;display:none}
+html body #rimCallDialogV50 #rimLocalVideoV50[data-live="1"]{display:block}
+html body #rimCallDialogV50 [data-live="1"]~#rimCallAvatarV70,html body #rimCallDialogV50 .rim-call-media-v50:has(#rimRemoteVideoV50[data-live="1"]) #rimCallAvatarV70{display:none!important}
+html body #rimCallDialogV50 .rim-call-hint-v88{margin:0 0 12px;padding:0 24px;font-size:13px;line-height:1.6;color:rgba(255,255,255,.6)!important;text-align:center}
+html body #rimCallDialogV50 .rim-call-hint-v88:empty{display:none}
+html body #rimCallDialogV50 .rim-call-actions-v50{display:flex!important;flex-wrap:wrap;justify-content:center;gap:20px 18px;width:100%;padding:0 16px calc(32px + env(safe-area-inset-bottom));background:none!important;border:0!important}
+html body #rimCallDialogV50 .rim-call-actions-v50 button{--ico:none;--bg:rgba(255,255,255,.16);display:flex;flex-direction:column;align-items:center;gap:8px;width:76px;min-height:0;padding:0;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;color:#fff!important;font-size:12px;font-weight:600;line-height:1.3;text-align:center}
+html body #rimCallDialogV50 .rim-call-actions-v50 button[hidden]{display:none!important}
+html body #rimCallDialogV50 .rim-call-actions-v50 button::before{content:"";width:62px;height:62px;border-radius:50%;background:var(--bg) var(--ico) center/28px no-repeat}
+html body #rimCallDialogV50 .rim-call-actions-v50 button:active::before{filter:brightness(.85)}
+html body #rimCallDialogV50 .rim-call-actions-v50 .rim-danger-v50{--bg:#e5484d}
+html body #rimCallDialogV50 #rimCallAcceptV50{--bg:#1fb57a}
+html body #rimCallDialogV50 #rimCallAcceptV50{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 3l3 4-2 2c1 3 3 5 6 6l2-2 4 3-2 3C9 19 3 13 3 5l3-2z'/%3E%3C/svg%3E")}
+html body #rimCallDialogV50 #rimCallRejectV50,html body #rimCallDialogV50 #rimCallHangupV50{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 14c5-4 13-4 18 0l-2 3-4-2v-2c-2-1-4-1-6 0v2l-4 2-2-3z'/%3E%3C/svg%3E")}
+html body #rimCallDialogV50 #rimCallMuteV66{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4'/%3E%3C/svg%3E")}
+html body #rimCallDialogV50 #rimCallCameraV66{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='6' width='13' height='12' rx='2'/%3E%3Cpath d='M16 10l5-3v10l-5-3'/%3E%3C/svg%3E")}
+html body #rimCallDialogV50 #rimCallFlipV88{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8a8 8 0 0 1 14-3M20 4v4h-4M20 16a8 8 0 0 1-14 3M4 20v-4h4'/%3E%3C/svg%3E")}
+html body #rimCallDialogV50 #rimCallSpeakerV66{--ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9H4zM17 8a5 5 0 0 1 0 8'/%3E%3C/svg%3E")}
+/* v105: تثبيت تفاصيل شاشة المكالمة فوق قواعد المكالمات القديمة */
+html body #rimCallDialogV50 #rimLocalVideoV50:not([data-live="1"]),html body #rimCallDialogV50 #rimRemoteVideoV50:not([data-live="1"]){display:none!important}
+html body #rimCallDialogV50 .rim-call-placeholder-icon-v88,html body #rimCallDialogV50 .rim-call-remote-placeholder-v88 b{display:none!important}
+html body #rimCallDialogV50 .rim-call-remote-placeholder-v88{background:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;padding:0!important;pointer-events:none}
+html body #rimCallDialogV50 .rim-call-actions-v50 button:focus{outline:none!important}
+html body #rimCallDialogV50 .rim-call-actions-v50 button:focus-visible::before{box-shadow:0 0 0 3px rgba(255,255,255,.7)}

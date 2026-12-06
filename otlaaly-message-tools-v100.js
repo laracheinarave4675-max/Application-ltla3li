@@ -120,7 +120,7 @@ function applySearch(){
 function buildSearch(){
  var tools=chatView&&chatView.querySelector('.rim-chat-tools');
  if(!tools||!activity||$('rimChatSearchV100'))return;
- var open=el('button','ghost o-chat-search-btn');open.type='button';open.id='rimChatSearchV100';open.title='بحث في المحادثة';open.setAttribute('aria-label','بحث في المحادثة');open.append(icon('search'));
+ var open=el('button','ghost o-chat-search-btn');open.type='button';open.hidden=true;open.id='rimChatSearchV100';open.title='بحث في المحادثة';open.setAttribute('aria-label','بحث في المحادثة');open.append(icon('search'));
  tools.prepend(open);
  searchBox=el('div','o-chat-search');searchBox.hidden=true;
  searchInput=el('input');searchInput.type='search';searchInput.placeholder='ابحث في الرسائل المحمّلة...';searchInput.setAttribute('aria-label','بحث في المحادثة');searchInput.autocomplete='off';
@@ -130,6 +130,7 @@ function buildSearch(){
  activity.parentNode.insertBefore(searchBox,activity);
  function toggle(show){searchBox.hidden=!show;if(show)searchInput.focus();else{searchInput.value='';applySearch()}}
  open.addEventListener('click',function(){toggle(searchBox.hidden)});
+ window.rimOpenChatSearch=function(){if(searchBox.hidden)toggle(true);else searchInput.focus()};
  close.addEventListener('click',function(){toggle(false)});
  searchInput.addEventListener('input',applySearch);
 }
