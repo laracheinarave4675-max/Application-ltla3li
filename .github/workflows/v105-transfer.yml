@@ -1,0 +1,69 @@
+name: transfer-otlaaly-v105
+on:
+  push:
+    branches:
+      - codex/otlaaly-v105-transfer
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout transfer archive
+        uses: actions/checkout@v4
+        with:
+          ref: codex/otlaaly-v105-transfer
+          path: transfer
+      - name: Checkout current production source
+        uses: actions/checkout@v4
+        with:
+          ref: codex/otlaaly-stability-hardening
+          path: target
+      - name: Verify archive, merge files, and run release checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat transfer/.transfer/v105/part-*.b64 > /tmp/v105-runtime.tar.xz.b64
+          base64 --decode /tmp/v105-runtime.tar.xz.b64 > /tmp/v105-runtime.tar.xz
+          echo "1a09a05a97dd3cba7b48226c8f8719cd2255f1c07f248003f7b9a0b38c1dd55a  /tmp/v105-runtime.tar.xz" | sha256sum --check -
+          xz --test /tmp/v105-runtime.tar.xz
+          mkdir -p target/_v105_patch
+          tar -xJf /tmp/v105-runtime.tar.xz -C target/_v105_patch
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find target/_v105_patch -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+          cp -a target/_v105_patch/. target/
+          rm -rf target/_v105_patch
+          cd target
+          git checkout HEAD -- tests/helpers/read-application-source.mjs
+          git diff --check
+          node --test \
+            tests/messenger-emoji-v88.test.mjs \
+            tests/messenger-v85.test.mjs \
+            tests/messenger-v86.test.mjs \
+            tests/messenger-v87.test.mjs \
+            tests/messenger-v88.test.mjs \
+            tests/messenger-v90.test.mjs \
+            tests/otlaaly-v96.test.mjs \
+            tests/otlaaly-v97.test.mjs \
+            tests/otlaaly-v98.test.mjs \
+            tests/otlaaly-v99.test.mjs \
+            tests/otlaaly-v100.test.mjs \
+            tests/otlaaly-v101.test.mjs \
+            tests/otlaaly-v102.test.mjs \
+            tests/otlaaly-v103.test.mjs \
+            tests/otlaaly-v104.test.mjs \
+            tests/otlaaly-v105.test.mjs \
+            tests/source-contracts.test.mjs
+          git diff --check
+      - name: Commit v105 and update deployment branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd target
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --check
+          git commit -m "Deploy Otla3li v105"
+          git push origin HEAD:codex/otlaaly-stability-hardening
