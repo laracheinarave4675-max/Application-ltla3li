@@ -23,9 +23,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cat transfer/.transfer/v105/part-*.b64 > /tmp/v105-runtime.tar.xz.b64
+          cat transfer/.transfer/v105-fixed/part-*.b64 > /tmp/v105-runtime.tar.xz.b64
           base64 --decode /tmp/v105-runtime.tar.xz.b64 > /tmp/v105-runtime.tar.xz
-          sha256sum /tmp/v105-runtime.tar.xz
+          echo "934fefde63eb0c7a870200ce3c2b5ed90b19d43a405d53b2b90271d2155d0501  /tmp/v105-runtime.tar.xz" | sha256sum --check -
           xz --test /tmp/v105-runtime.tar.xz
           mkdir -p target/_v105_patch
           tar -xJf /tmp/v105-runtime.tar.xz -C target/_v105_patch
