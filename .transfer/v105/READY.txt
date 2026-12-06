@@ -1,1 +1,1 @@
-All currently staged archive chunks are ready for the v105 integrity check.
+Rerun the v105 transfer after updating the archive verification step.
