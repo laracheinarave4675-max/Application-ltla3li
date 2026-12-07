@@ -19,47 +19,18 @@ jobs:
         with:
           ref: codex/otlaaly-stability-hardening
           path: target
-      - name: Reassemble, verify, adapt and test v107
+      - name: Reassemble, verify and test v107
         shell: bash
         run: |
           set -euo pipefail
-          cat transfer/.transfer/v107-bin/part-*.bin > /tmp/v107-runtime.tar.xz
+          cat transfer/.transfer/v107-min/part-*.b64 > /tmp/v107-runtime.tar.xz.b64
+          base64 --decode /tmp/v107-runtime.tar.xz.b64 > /tmp/v107-runtime.tar.xz
+          echo "3520c556c4fd832d7498d2949c82b2d2344b514e6ad080abd00cdbf4fd0f5b50  /tmp/v107-runtime.tar.xz" | sha256sum --check -
           xz --test /tmp/v107-runtime.tar.xz
           mkdir -p target/_v107_patch
           tar -xJf /tmp/v107-runtime.tar.xz -C target/_v107_patch
-          test "$(find target/_v107_patch -type f | wc -l)" -eq 39
-          (cd target/_v107_patch && sha256sum --check "$GITHUB_WORKSPACE/transfer/.transfer/v107/checksums.sha256")
-          python3 - <<'PY'
-          from pathlib import Path
-          root = Path('target/_v107_patch')
-          p = root / 'otlaaly-chat-prefs-v107.js'
-          s = p.read_text()
-          old = "function muted(p){return !!(p&&p.muted_until&&new Date(p.muted_until)>new Date())}"
-          new = old + "\n/* Map the presentation palette to values already allowed by the v100 database constraint. */\nfunction storedThemeKey(uiKey){return ({'':'default',gold:'sunset',ocean:'ocean',violet:'violet',rose:'emerald'})[uiKey]||'default'}\nfunction displayThemeKey(dbKey){return ({default:'',sunset:'gold',emerald:'rose',ocean:'ocean',violet:'violet'})[dbKey]||''}"
-          assert s.count(old) == 1 and 'function storedThemeKey' not in s
-          s = s.replace(old, new)
-          old = " var k=p&&p.theme_key;\n if(k&&THEMES.some(function(t){return t[0]===k}))body.dataset.theme=k;else body.removeAttribute('data-theme');"
-          new = " var k=displayThemeKey(p&&p.theme_key);\n if(k&&THEMES.some(function(t){return t[0]===k}))body.dataset.theme=k;else body.removeAttribute('data-theme');"
-          assert s.count(old) == 1
-          s = s.replace(old, new)
-          old = " Array.prototype.forEach.call(card.swatches.children,function(b){var on=(b.dataset.key||'')===(p.theme_key||'');"
-          new = " Array.prototype.forEach.call(card.swatches.children,function(b){var on=(b.dataset.key||'')===displayThemeKey(p.theme_key);"
-          assert s.count(old) == 1
-          s = s.replace(old, new)
-          old = "save(cur(),{theme_key:t[0]||null}).then(function(){refreshCard();applyTheme()})"
-          new = "save(cur(),{theme_key:storedThemeKey(t[0])}).then(function(){refreshCard();applyTheme()})"
-          assert s.count(old) == 1
-          p.write_text(s.replace(old, new))
-          p = root / 'tests/source-contracts.test.mjs'
-          s = p.read_text()
-          assert "otlaaly-shell-v105" in s and 'name="app-version" content="105"' in s
-          p.write_text(s.replace('otlaaly-shell-v105','otlaaly-shell-v107').replace('name="app-version" content="105"','name="app-version" content="107"'))
-          p = root / 'tests/otlaaly-v107.test.mjs'
-          s = p.read_text()
-          needle = "  assert.ok(js.includes(\"var THEMES=[['','الأخضر','#087653'],['gold'\") && js.includes('THEMES.some(function(t){return t[0]===k})'));"
-          assert needle in s and "storedThemeKey(t[0])" not in s
-          p.write_text(s.replace(needle, needle + "\n  assert.ok(js.includes(\"gold:'sunset'\") && js.includes(\"rose:'emerald'\"));\n  assert.ok(js.includes('theme_key:storedThemeKey(t[0])'), 'UI colors map to database-approved theme keys');"))
-          PY
+          test "$(find target/_v107_patch -type f | wc -l)" -eq 20
+          (cd target/_v107_patch && sha256sum --check "$GITHUB_WORKSPACE/transfer/.transfer/v107-min/checksums.sha256")
           cp -a target/_v107_patch/. target/
           rm -rf target/_v107_patch
           cd target
