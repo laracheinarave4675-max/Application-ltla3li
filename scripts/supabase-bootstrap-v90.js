@@ -202,7 +202,7 @@ window.__otla3liMessengerV86Gestures = true;
    const post=await sb.from('posts').insert({
     id:postId,author_id:user.id,body:textBody,image_path:legacyImage,
     primary_media_path:primary?.media_path||null,primary_media_type:primary?.media_type||null,
-    city:profile?.city||'نواكشوط',visibility:'public'
+    city:profile?.city||'نواكشوط',visibility:(['public','friends','only_me'].includes(document.getElementById('postVisibility')?.value)?document.getElementById('postVisibility').value:'public')
    }).select('id').single();
    if(post.error)throw post.error;postCreated=true;
    if(mediaRows.length){const saved=await sb.from('post_media').insert(mediaRows);if(saved.error)throw saved.error}

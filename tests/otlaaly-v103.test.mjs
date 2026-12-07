@@ -21,10 +21,11 @@ test('hashtags and mentions are built as DOM nodes, never as HTML, and stop othe
   assert.ok(js.includes("search_discoverable_profiles"));
 });
 
-test('post links carry a validated uuid and open only public published posts', () => {
+test('post links carry a validated uuid and open only posts the database lets this viewer read', () => {
   const js = read('otlaaly-social-v103.js');
   assert.ok(js.includes("var ID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i"));
-  assert.ok(js.includes(".eq('status','published').eq('visibility','public').maybeSingle()"));
+  assert.ok(js.includes(".eq('id',id).eq('status','published').maybeSingle()"), 'audience (public, friends, group, only me) is decided by RLS can_read_post, not by the client');
+  assert.ok(!js.includes(".eq('visibility','public').maybeSingle()"));
   assert.ok(js.includes("insert({post_id:p.id,author_id:uid,body:body})"));
   assert.ok(js.includes('maxLength=2000'));
   assert.ok(js.includes('pending=id'), 'a link opened while signed out resumes after sign-in');

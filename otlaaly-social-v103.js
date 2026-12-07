@@ -124,7 +124,7 @@ async function openPost(id){
  var tab=$('postviewTab'),box=$('postviewBody');if(!tab||!box)return;
  tab.click();
  if(window.rimSkeleton)window.rimSkeleton(box,2);
- var r=await sb.from('posts').select('id,author_id,body,city,created_at,image_path,page_id,pages!posts_page_id_fkey(name,handle),profiles!posts_author_id_fkey(display_name,city),post_media(media_path,media_type,position)').eq('id',id).eq('status','published').eq('visibility','public').maybeSingle();
+ var r=await sb.from('posts').select('id,author_id,body,city,created_at,image_path,page_id,pages!posts_page_id_fkey(name,handle),profiles!posts_author_id_fkey(display_name,city),post_media(media_path,media_type,position)').eq('id',id).eq('status','published').maybeSingle();
  box.replaceChildren();box.removeAttribute('aria-busy');
  var back=el('button','ghost','→ رجوع');back.type='button';back.addEventListener('click',closePost);box.append(back);
  if(r.error||!r.data){box.append(el('div','empty','هذا المنشور غير متاح أو حُذف.'));return}

@@ -93,8 +93,13 @@ function watchAuth(){
  var sync=function(){root.setAttribute('data-auth',so.hidden?'out':'in')};
  sync();new MutationObserver(sync).observe(so,{attributes:true,attributeFilter:['hidden']});
 }
+function rememberAudience(){
+ var vis=document.getElementById('postVisibility');if(!vis)return;
+ try{var v=localStorage.getItem('rim_post_visibility');if(v&&['public','friends','only_me'].indexOf(v)>-1)vis.value=v}catch(e){}
+ vis.addEventListener('change',function(){try{localStorage.setItem('rim_post_visibility',vis.value)}catch(e){}});
+}
 function start(){
- watchNet();watchAuth();
+ watchNet();watchAuth();rememberAudience();
  var feed=document.getElementById('feed');
  if(!feed)return;
  run(feed);
