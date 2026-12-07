@@ -36,7 +36,26 @@ jobs:
           rm -rf target/_v107_patch
           cd target
           git diff --check
-          node --test tests/*.test.mjs
+          node --test \
+            tests/messenger-emoji-v88.test.mjs \
+            tests/messenger-v85.test.mjs \
+            tests/messenger-v86.test.mjs \
+            tests/messenger-v87.test.mjs \
+            tests/messenger-v88.test.mjs \
+            tests/messenger-v90.test.mjs \
+            tests/otlaaly-v96.test.mjs \
+            tests/otlaaly-v97.test.mjs \
+            tests/otlaaly-v98.test.mjs \
+            tests/otlaaly-v99.test.mjs \
+            tests/otlaaly-v100.test.mjs \
+            tests/otlaaly-v101.test.mjs \
+            tests/otlaaly-v102.test.mjs \
+            tests/otlaaly-v103.test.mjs \
+            tests/otlaaly-v104.test.mjs \
+            tests/otlaaly-v105.test.mjs \
+            tests/otlaaly-v106.test.mjs \
+            tests/otlaaly-v107.test.mjs \
+            tests/source-contracts.test.mjs
           git diff --check
       - name: Commit v107 and update deployment branch
         shell: bash
