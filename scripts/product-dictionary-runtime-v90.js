@@ -146,8 +146,8 @@ async function loadPublicContent(kind){
    card.append(title,desc,price);grid.append(card);
   });host.append(grid);return;
  }
- const result=await sb.from('posts').select('id,author_id,body,image_path,city,created_at,post_media(id,media_path,media_type,mime_type,position)').eq('author_id',publicId).eq('status','published').eq('visibility','public').order('created_at',{ascending:false}).limit(60);
- if(result.error){host.textContent='تعذر تحميل المنشورات العامة.';return}
+ const result=await sb.from('posts').select('id,author_id,body,image_path,city,created_at,post_media(id,media_path,media_type,mime_type,position)').eq('author_id',publicId).eq('status','published').neq('visibility','group').is('page_id',null).order('created_at',{ascending:false}).limit(60);
+ if(result.error){host.textContent='تعذر تحميل المنشورات.';return}
  publicPosts=result.data||[];const rows=kind==='photos'?publicPosts.filter(post=>post.image_path||(post.post_media||[]).some(item=>item.media_type==='image')):publicPosts;host.innerHTML='';
  if(!rows.length){host.innerHTML='<div class="empty">'+(kind==='photos'?'لا توجد صور عامة منشورة بعد.':'لا توجد منشورات عامة بعد.')+'</div>';return}
  rows.forEach(post=>{

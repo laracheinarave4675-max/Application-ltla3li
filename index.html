@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="107"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="109"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <meta property="og:type" content="website"><meta property="og:site_name" content="اطلعلي"><meta property="og:title" content="اطلعلي — مجتمعنا في مكان واحد"><meta property="og:description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات"><meta property="og:locale" content="ar_AR"><meta name="twitter:card" content="summary">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
@@ -1134,6 +1134,7 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <button data-tab="products"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span><b>المنتجات</b></button>
 <button data-tab="services"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v12H4z"/><path d="M9 7V5h6v2"/><path d="M4 12h16"/></svg></span><b>الخدمات</b></button>
 <button data-tab="explore"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></span><b>استكشاف</b></button>
+<button data-tab="calls"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3l3 4-2 2c1 3 3 5 6 6l2-2 4 3-2 3C9 19 3 13 3 5l3-2z"/></svg></span><b>سجل المكالمات</b></button>
 <button data-tab="budget"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/></svg></span><b>ميزانيتي</b></button>
 <button data-tab="starred"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/></svg></span><b>الرسائل المميزة</b></button>
 <button data-tab="settings"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg></span><b>الإعدادات</b></button>
@@ -1143,6 +1144,11 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <section class="screen" id="postview">
 <div class="head"><h2>منشور</h2></div>
 <div class="rim-pg-panel" id="postviewBody"></div>
+</section>
+<section class="screen" id="calls">
+<div class="head"><h2>المكالمات</h2></div>
+<div class="rim-explore-tabs" id="callsTabs" role="tablist"><button class="active" role="tab" aria-selected="true" data-calls="all">الكل</button><button role="tab" aria-selected="false" data-calls="missed">الفائتة</button></div>
+<div class="rim-explore-results" id="callsList" aria-live="polite"></div>
 </section>
 <section class="screen" id="starred">
 <div class="head"><h2>الرسائل المميزة</h2></div>
@@ -1290,4 +1296,4 @@ html[data-theme="dark"] .rim-chat-audio-v66,html[data-theme="dark"] .rim-chat-fi
 <script src="/scripts/chat-profile-preview-v90.js"></script>
 
 <script id="rim-navigation-layer-fix-v82" src="/scripts/navigation-layer-fix-v90.js"></script>
-<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><script src="/scripts/moderation-console-v93.js"></script><script src="/otlaaly-identity-v94.js" defer></script><script src="/otlaaly-repost-v96.js" defer></script><script src="/otlaaly-explore-v97.js" defer></script><script src="/otlaaly-pages-v98.js" defer></script><script src="/otlaaly-groups-hub-v99.js" defer></script><script src="/otlaaly-message-tools-v100.js" defer></script><script src="/otlaaly-saver-v101.js" defer></script><script src="/otlaaly-social-v103.js" defer></script><script src="/otlaaly-chat-prefs-v107.js" defer></script></body></html>
+<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><script src="/scripts/moderation-console-v93.js"></script><script src="/otlaaly-identity-v94.js" defer></script><script src="/otlaaly-repost-v96.js" defer></script><script src="/otlaaly-explore-v97.js" defer></script><script src="/otlaaly-pages-v98.js" defer></script><script src="/otlaaly-groups-hub-v99.js" defer></script><script src="/otlaaly-message-tools-v100.js" defer></script><script src="/otlaaly-saver-v101.js" defer></script><script src="/otlaaly-social-v103.js" defer></script><script src="/otlaaly-chat-prefs-v107.js" defer></script><script src="/otlaaly-post-menu-v108.js" defer></script><script src="/otlaaly-calls-v108.js" defer></script><script src="/otlaaly-message-menu-v109.js" defer></script></body></html>

@@ -99,6 +99,41 @@ async function createTurnCredential(userId: string, secret: string, expiresAt: n
   return { username, credential: toBase64(new Uint8Array(signature)) };
 }
 
+// BEGIN cloudflare-helper
+async function fetchCloudflareIceServers(
+  keyId: string,
+  apiToken: string,
+  ttlSeconds: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<Array<{ urls: string | string[]; username?: string; credential?: string }>> {
+  const response = await fetchImpl(
+    `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`,
+    {
+      method: "POST",
+      headers: { Authorization: `Bearer ${apiToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ ttl: ttlSeconds }),
+    },
+  );
+  if (!response.ok) throw new Error("cloudflare turn request failed");
+  const data = await response.json();
+  const list = Array.isArray(data?.iceServers) ? data.iceServers : data?.iceServers ? [data.iceServers] : [];
+  const servers: Array<{ urls: string | string[]; username?: string; credential?: string }> = [];
+  for (const item of list) {
+    if (!item || (typeof item.urls !== "string" && !Array.isArray(item.urls))) continue;
+    const entry: { urls: string | string[]; username?: string; credential?: string } = { urls: item.urls };
+    if (typeof item.username === "string" && typeof item.credential === "string") {
+      entry.username = item.username;
+      entry.credential = item.credential;
+    }
+    servers.push(entry);
+  }
+  if (!servers.some((server) => server.username && server.credential)) {
+    throw new Error("cloudflare turn returned no relay credentials");
+  }
+  return servers;
+}
+// END cloudflare-helper
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
   if (!originAllowed(origin)) return new Response("Forbidden", { status: 403 });
@@ -132,6 +167,31 @@ Deno.serve(async (req: Request) => {
     return json({ error: "The call service is temporarily unavailable." }, 503, origin);
   }
   if (!allowed) return json({ error: "Too many call setup attempts. Try again shortly." }, 429, origin);
+
+  // Preferred provider: Cloudflare Realtime TURN (free tier: 1,000 GB / month).
+  const cloudflareKeyId = Deno.env.get("CLOUDFLARE_TURN_KEY_ID") ?? "";
+  const cloudflareToken = Deno.env.get("CLOUDFLARE_TURN_API_TOKEN") ?? "";
+  if (cloudflareKeyId || cloudflareToken) {
+    if (!cloudflareKeyId || !cloudflareToken) {
+      return json({ error: "Cloudflare TURN is only partially configured." }, 503, origin);
+    }
+    const parsedCloudflareTtl = Number(Deno.env.get("TURN_TTL_SECONDS") ?? "3600");
+    const cloudflareTtl = Number.isFinite(parsedCloudflareTtl)
+      ? Math.max(300, Math.min(86400, Math.floor(parsedCloudflareTtl)))
+      : 3600;
+    try {
+      const iceServers = await fetchCloudflareIceServers(cloudflareKeyId, cloudflareToken, cloudflareTtl);
+      return json({
+        configured: true,
+        provider: "cloudflare",
+        expiresAt: Math.floor(Date.now() / 1000) + cloudflareTtl,
+        ttlSeconds: cloudflareTtl,
+        iceServers,
+      }, 200, origin);
+    } catch {
+      return json({ error: "The TURN provider is temporarily unavailable." }, 503, origin);
+    }
+  }
 
   const rawUrls = Deno.env.get("TURN_SERVER_URLS") ?? "";
   const sharedSecret = Deno.env.get("TURN_SHARED_SECRET") ?? "";

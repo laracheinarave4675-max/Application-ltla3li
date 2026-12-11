@@ -764,13 +764,28 @@ async function rimV49SendTextOrFile(){
     input.value='';await rimV49ClearActivity();await loadMessages();renderLiveOutbox();
     rimV49Toast('حُفظت الرسالة على جهازك ولم تُرسل بعد');return;
   }
-  const button=rimV49$('sendMessage');if(button)button.disabled=true;
-  try{
-    const sent=await sb.from('messages').insert({conversation_id:activeConversation,sender_id:user.id,body,attachment_path:null,attachment_type:null,reply_to_id:rimReplyTarget?.id||null});
-    if(sent.error)throw new Error(sent.error.message);
-    input.value='';rimClearReply();void rimV49ClearActivity();await loadMessages();void loadChats();
-  }catch(error){rimV49Toast('لم تصل الرسالة: '+(error?.message||'حاول مجدداً'));}
-  finally{if(button)button.disabled=false;}
+  // Optimistic send: the bubble appears at once and the button is never blocked; the server reply only updates its stamp.
+  const convo=activeConversation,replyTo=rimReplyTarget?{id:rimReplyTarget.id,body:rimReplyTarget.body}:null;
+  const chatBody=rimV49$('chatBody');
+  const bubble=document.createElement('div');bubble.className='bubble mine rim-pending';
+  if(replyTo){const quote=document.createElement('div');quote.className='rim-message-reply-quote';quote.textContent='رداً على: '+String(replyTo.body||'رسالة').slice(0,80);bubble.append(quote);}
+  const copy=document.createElement('div');copy.className='rim-message-copy';copy.textContent=body;bubble.append(copy);
+  const stamp=document.createElement('small');stamp.className='rim-message-stamp';stamp.textContent='جارٍ الإرسال…';bubble.append(stamp);
+  if(chatBody){chatBody.querySelector('.empty')?.remove();chatBody.append(bubble);chatBody.scrollTop=chatBody.scrollHeight;}
+  input.value='';rimClearReply();void rimV49ClearActivity();
+  const deliver=async()=>{
+    bubble.classList.remove('rim-failed');bubble.classList.add('rim-pending');stamp.textContent='جارٍ الإرسال…';bubble.onclick=null;
+    let sent;
+    try{sent=await sb.from('messages').insert({conversation_id:convo,sender_id:user.id,body,attachment_path:null,attachment_type:null,reply_to_id:replyTo?.id||null}).select('id,created_at').single();}
+    catch(error){sent={error};}
+    if(sent.error||!sent.data){
+      bubble.classList.remove('rim-pending');bubble.classList.add('rim-failed');stamp.textContent='لم تُرسل — اضغط لإعادة المحاولة';bubble.onclick=()=>{void deliver();};
+      rimV49Toast('لم تصل الرسالة: '+(sent.error?.message||'حاول مجدداً'));return;
+    }
+    bubble.classList.remove('rim-pending');bubble.dataset.messageId=sent.data.id;stamp.textContent='تم الإرسال';
+    setTimeout(()=>{if(bubble.isConnected&&activeConversation===convo)void loadMessages();},500);
+  };
+  await deliver();
 }
 let rimOlderMessageLimit=250;
 let rimOlderScrollAnchor=null;
@@ -1272,17 +1287,28 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       $('rimCallHangupV50').textContent='إنهاء المكالمة';callButtons();
     }
   }
+  window.rimCallFailMessage=()=>{
+    if(window.rimCallTurnState==='turn')return 'تعذّر إنشاء اتصال ثابت رغم وجود خادم TURN. جرّب شبكة أخرى (واي فاي بدل بيانات الجوال) وتأكد أن الطرف الآخر فتح التطبيق، ثم أعد المحاولة.';
+    if(window.rimCallTurnState==='error')return 'تعذّر الوصول إلى خدمة المكالمات (TURN) الآن، فلا تنجح المكالمات بين الشبكات المختلفة. أعد المحاولة بعد قليل.';
+    return 'تعذّر الاتصال المباشر بين الشبكتين لأن خادم TURN غير مفعّل في هذا المشروع. فعّله لتعمل المكالمات بين شبكات الجوال المختلفة.';
+  };
   async function loadCallIceServers(){
     const stun=[
       {urls:'stun:stun.l.google.com:19302'},
       {urls:'stun:stun1.l.google.com:19302'}
     ];
+    window.rimCallTurnState='stun-only';
     try{
       const {data,error}=await sb.functions.invoke('rim-turn-credentials',{body:{}});
-      if(!error&&data?.configured===true&&Array.isArray(data.iceServers)&&data.iceServers.length){
+      if(error){
+        window.rimCallTurnState='error';
+        console.warn('[call] TURN credentials request failed; using STUN fallback',error?.message||error);
+      }else if(data?.configured===true&&Array.isArray(data.iceServers)&&data.iceServers.length){
+        window.rimCallTurnState='turn';
         return [...data.iceServers,...stun];
       }
     }catch(error){
+      window.rimCallTurnState='error';
       console.warn('[call] TURN credentials unavailable; using STUN fallback',error?.message||error);
     }
     return stun;
@@ -1295,7 +1321,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;callPC.close();callPC=null;}
     if(callLocal){callLocal.getTracks().forEach(track=>track.stop());callLocal=null;}
     callPC=new RTCPeerConnection({
-      iceServers:await loadCallIceServers()
+      iceServers:await loadCallIceServers(),
+      iceCandidatePoolSize:2
     });
     callLocal=await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});
     if(!callLocal.getAudioTracks().length)throw new Error('لم يمنح المتصفح إذن الميكروفون');
@@ -1337,6 +1364,15 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     };
     callPC.onconnectionstatechange=()=>{
       if(!callPC)return;
+      if(callPC.connectionState==='connecting'&&!callPC._rimConnectTimer){
+        const watched=callPC;
+        watched._rimConnectTimer=setTimeout(()=>{
+          if(callPC===watched&&!['connected','closed','failed'].includes(watched.connectionState)){
+            void closeCall(false,'failed',{keepOpen:true,title:'تعذّر الاتصال',message:window.rimCallFailMessage()});
+          }
+        },30000);
+      }
+      if(callPC.connectionState==='connected'&&callPC._rimConnectTimer){clearTimeout(callPC._rimConnectTimer);callPC._rimConnectTimer=null;}
       if(callPC.connectionState==='connected'){
         callState='connected';startCallDuration();callStatus('متصل');callButtons(false,false,true);
         if(callType==='audio'){
@@ -1348,7 +1384,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       }
       if(callPC.connectionState==='disconnected')callStatus('الاتصال غير مستقر، نحاول استعادته…');
       if(callPC.connectionState==='failed'){
-        void closeCall(false,'failed',{keepOpen:true,title:'تعذّر الاتصال',message:'تعذّر إنشاء اتصال ثابت بهذه الشبكة. قد تتطلب الشبكة خادم TURN، وهو غير مهيأ حالياً.'});
+        void closeCall(false,'failed',{keepOpen:true,title:'تعذّر الاتصال',message:window.rimCallFailMessage()});
       }
     };
     const localVideo=$('rimLocalVideoV50');

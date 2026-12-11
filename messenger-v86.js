@@ -195,7 +195,7 @@
       gesture.opened=openMessage(gesture.bubble,gesture.x,gesture.y);
       gesture.bubble.classList.toggle('rim-v86-pressing',gesture.opened);
       gesture.timer=null;
-    },540);
+    },400);
   }
   document.addEventListener('pointerdown',beginGesture,{capture:true,passive:true});
   document.addEventListener('pointermove',event=>{

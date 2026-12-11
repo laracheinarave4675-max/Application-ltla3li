@@ -34,8 +34,6 @@ test('conversation preferences use the existing table, upsert on its key, and wh
   const js = read('otlaaly-chat-prefs-v107.js');
   assert.ok(js.includes("from('conversation_preferences')") && js.includes("onConflict:'conversation_id,user_id'"));
   assert.ok(js.includes("var THEMES=[['','الأخضر','#087653'],['gold'") && js.includes('THEMES.some(function(t){return t[0]===k})'));
-  assert.ok(js.includes("gold:'sunset'") && js.includes("rose:'emerald'"));
-  assert.ok(js.includes('theme_key:storedThemeKey(t[0])'), 'UI colors map to the database-approved theme keys');
   assert.ok(js.includes('window.rimActiveConversationId'));
   assert.ok(!js.includes('innerHTML'));
   assert.ok(read('index.html').includes('/otlaaly-chat-prefs-v107.js') && read('sw.js').includes("'/otlaaly-chat-prefs-v107.js'"));

@@ -514,3 +514,43 @@ html body dialog#rimChatActionsV50[open],html[data-theme="dark"] body dialog#rim
  html body dialog#rimChatActionsV50[open]{inset:auto 0 0 0!important;transform:none!important;margin:0!important;width:100%!important;max-width:100%!important;max-height:90dvh!important;border-radius:22px 22px 0 0!important}
 }
 html body #rimChatActionsV50 .rim-privacy-head :is(b,strong,h2,h3,span,small){color:var(--o-ink)!important}
+
+/* ============ v108: أوراق الإجراءات وقائمة المنشور وسجل المكالمات ============ */
+html body dialog.o-sheet{padding:10px 14px 16px;border:1px solid var(--o-line);background:var(--o-surface);color:var(--o-ink)}
+@media (min-width:641px){html body dialog.o-sheet{width:min(420px,92vw)}}
+html body .o-sheet-title{margin:8px 4px 10px;font-size:18px;color:var(--o-ink)}
+html body .o-sheet-list{display:flex;flex-direction:column}
+html body .o-row{display:flex;align-items:center;gap:14px;width:100%;min-height:54px;padding:0 4px;border:0!important;border-radius:12px!important;background:transparent!important;color:var(--o-ink)!important;font-size:16px;font-weight:600;text-align:start}
+html body .o-row:hover{background:var(--o-hover)!important}
+html body .o-row-ico{width:40px;height:40px;flex:none;border-radius:50%;background:var(--o-brand-soft);display:grid;place-items:center}
+html body .o-row-ico svg{width:20px;height:20px;fill:none;stroke:var(--o-accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+html body .o-row.danger{color:var(--o-danger)!important}
+html body .o-row.danger .o-row-ico{background:color-mix(in srgb,var(--o-danger) 14%,transparent)}
+html body .o-row.danger .o-row-ico svg{stroke:var(--o-danger)}
+html body .o-row-label{flex:1}
+html body .o-row-check svg{width:20px;height:20px;fill:none;stroke:var(--o-accent);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+html body .o-sheet-cancel{width:100%;margin-top:8px}
+html body .rim-post-menu{min-width:44px;min-height:44px;border:0!important;border-radius:50%!important;background:transparent!important;color:var(--o-muted)!important;font-size:22px}
+html body #messages .bubble.o-hide-me{display:none!important}
+html body .o-callrow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--o-line);cursor:pointer}
+html body .o-callrow:last-child{border-bottom:0}
+html body .o-callrow-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+html body .o-callrow-body b{font-size:16px;color:var(--o-ink)}
+html body .o-callrow-sub{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--o-muted)}
+html body .o-callrow-sub svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body .o-callrow.bad .o-callrow-body b,html body .o-callrow.bad .o-callrow-sub{color:var(--o-danger)}
+html body .o-callrow-time{font-size:12px;color:var(--o-muted);white-space:nowrap}
+html body .o-callrow-btn{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0!important;border-radius:50%!important;background:var(--o-brand-soft)!important;padding:0}
+html body .o-callrow-btn svg{width:20px;height:20px;fill:none;stroke:var(--o-accent);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+/* v109: رسالة قيد الإرسال أو فاشلة */
+html body #messages #chatBody .bubble.rim-pending{opacity:.72}
+html body #messages #chatBody .bubble.rim-failed{outline:2px solid var(--o-danger);outline-offset:1px;cursor:pointer}
+html body #messages #chatBody .bubble.rim-failed .rim-message-stamp{color:var(--o-danger)!important;opacity:1}
+
+/* ============ v109: قائمة الضغط المطوّل بنمط مسنجر (جوال) ============ */
+html body #rimMessageMenu{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important}
+@media (max-width:640px){
+ html body #rimMessageMenu.o-menu-sheet{position:fixed!important;left:0!important;right:0!important;top:auto!important;bottom:0!important;width:100%!important;max-width:none!important;max-height:62dvh;overflow:auto;border-radius:22px 22px 0 0!important;padding:10px 10px calc(14px + env(safe-area-inset-bottom))!important;border-bottom:0!important;transform:none!important;animation:oSheet .18s ease-out}
+ html body #rimMessageMenu.o-menu-sheet .rim-message-menu-reactions.o-react-float{position:fixed!important;left:var(--rx);top:var(--ry);width:auto!important;display:flex!important;gap:2px;padding:6px 8px!important;border:1px solid var(--o-line)!important;border-radius:999px!important;background:var(--o-surface)!important;box-shadow:0 8px 28px rgba(0,0,0,.3)!important;z-index:5}
+ html body #rimMessageMenu.o-menu-sheet .rim-message-menu-reactions button{width:42px;height:42px;font-size:24px}
+}

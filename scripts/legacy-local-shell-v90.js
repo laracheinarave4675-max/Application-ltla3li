@@ -52,5 +52,5 @@ document.querySelectorAll('[data-action="story"]').forEach(b=>b.onclick=()=>gene
 $('notifications').onclick=()=>generic('التنبيهات','لا توجد تنبيهات خادم في النسخة التجريبية.');
 function setNet(){ $('net').textContent=navigator.onLine?'● متصل':'● دون اتصال' }setNet();window.addEventListener('online',()=>{setNet();toast('عاد الاتصال. صندوق الصادر ما زال محلياً ولم يُرسل لغياب خادم المراسلة')});window.addEventListener('offline',()=>{setNet();toast('أنت دون اتصال. يمكنك كتابة منشورات ورسائل وحفظها محلياً')});
 nav();renderPosts();renderGroups();renderHomeGroups();renderProducts();renderPlaces();renderOutbox();renderExpenses();renderPdfs();syncProfile();
-if('serviceWorker'in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=105',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>window.location.reload())});
+if('serviceWorker'in navigator)window.addEventListener('load',()=>{navigator.serviceWorker.register('/sw.js?v=109',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>window.location.reload())});
 })();

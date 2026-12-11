@@ -22,9 +22,6 @@ async function session(){
  uid=s&&s.data&&s.data.session?s.data.session.user.id:null;return uid;
 }
 function muted(p){return !!(p&&p.muted_until&&new Date(p.muted_until)>new Date())}
-/* Map the presentation palette to values already allowed by the v100 database constraint. */
-function storedThemeKey(uiKey){return ({'':'default',gold:'sunset',ocean:'ocean',violet:'violet',rose:'emerald'})[uiKey]||'default'}
-function displayThemeKey(dbKey){return ({default:'',sunset:'gold',emerald:'rose',ocean:'ocean',violet:'violet'})[dbKey]||''}
 async function loadPrefs(){
  if(!await session())return;
  var r=await sb.from('conversation_preferences').select('conversation_id,pinned_at,archived_at,is_favorite,muted_until,theme_key').eq('user_id',uid);
@@ -80,7 +77,7 @@ function buildChip(){
 function applyTheme(){
  var body=$('chatBody');if(!body)return;
  var p=prefs.get(window.rimActiveConversationId);
- var k=displayThemeKey(p&&p.theme_key);
+ var k=p&&p.theme_key;
  if(k&&THEMES.some(function(t){return t[0]===k}))body.dataset.theme=k;else body.removeAttribute('data-theme');
 }
 /* ---------- قسم التفضيلات داخل خيارات المحادثة ---------- */
@@ -97,7 +94,7 @@ function refreshCard(){
  set(card.arch,!!p.archived_at,'إلغاء الأرشفة','أرشفة المحادثة');
  var m=muted(p)?(new Date(p.muted_until).getFullYear()>=2090?'forever':'custom'):'';
  card.mute.value=m==='custom'?'':m;
- Array.prototype.forEach.call(card.swatches.children,function(b){var on=(b.dataset.key||'')===displayThemeKey(p.theme_key);b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false')});
+ Array.prototype.forEach.call(card.swatches.children,function(b){var on=(b.dataset.key||'')===(p.theme_key||'');b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false')});
 }
 function augment(d){
  if(!d||d.dataset.rimPrefsV107==='1')return;
@@ -121,7 +118,7 @@ function augment(d){
  var tl=el('div','o-pref-label','لون الرسائل');card.swatches=el('div','o-swatches');
  THEMES.forEach(function(t){
   var b=el('button','o-swatch');b.type='button';b.dataset.key=t[0];b.style.setProperty('--sw',t[2]);b.setAttribute('aria-label','لون '+t[1]);b.title=t[1];
-  b.addEventListener('click',function(){save(cur(),{theme_key:storedThemeKey(t[0])}).then(function(){refreshCard();applyTheme()})});
+  b.addEventListener('click',function(){save(cur(),{theme_key:t[0]||null}).then(function(){refreshCard();applyTheme()})});
   card.swatches.append(b);
  });
  card.append(card.pin,card.fav,card.arch,ml,tl,card.swatches);
