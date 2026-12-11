@@ -2327,14 +2327,77 @@ window.rimOpenMessageMenuV86 = (id,x,y) => {
   return !!menu;
 };
 function rimBindMessageInteractions(bubble,message){
-  // Only stamp the bubble here. Gesture listeners are delegated once from
-  // document capture so DOM refreshes cannot silently drop long-press actions.
   bubble.dataset.messageId=message.id;
   bubble.style.touchAction='pan-y';
   bubble.style.webkitTouchCallout='none';
   bubble.style.webkitUserSelect='none';
   bubble.style.userSelect='none';
-  rimInstallMessageGesturesV78();
+
+  // Bind to the actual rendered bubble. This avoids relying on delegated
+  // document events in mobile WebViews and uses the message object already
+  // available during rendering instead of looking it up later by id.
+  if(bubble.dataset.rimDirectLongPressV111!=='1'){
+    bubble.dataset.rimDirectLongPressV111='1';
+    let gesture=null;
+    const clearGesture=()=>{
+      if(gesture?.timer)clearTimeout(gesture.timer);
+      gesture=null;
+    };
+    const openForMessage=(x,y)=>{
+      if(!bubble.isConnected)return false;
+      const existing=document.getElementById('rimMessageMenu');
+      if(existing?.dataset.messageId===message.id)return true;
+      rimOpenMessageMenu(message,x,y);
+      const menu=document.getElementById('rimMessageMenu');
+      if(menu)menu.dataset.messageId=message.id;
+      return !!menu;
+    };
+    const startGesture=(x,y,kind,pointerId)=>{
+      clearGesture();
+      const current={x,y,kind,pointerId,timer:null};
+      gesture=current;
+      current.timer=setTimeout(()=>{
+        if(gesture!==current||!bubble.isConnected)return;
+        gesture=null;
+        openForMessage(current.x,current.y);
+      },520);
+    };
+    const moveGesture=(x,y)=>{
+      if(!gesture)return;
+      if(Math.hypot(x-gesture.x,y-gesture.y)>20)clearGesture();
+    };
+    bubble.addEventListener('touchstart',event=>{
+      if(event.touches?.length!==1){clearGesture();return;}
+      const touch=event.touches[0];
+      startGesture(touch.clientX,touch.clientY,'touch',touch.identifier);
+    },{passive:true});
+    bubble.addEventListener('touchmove',event=>{
+      if(!gesture||gesture.kind!=='touch')return;
+      const touch=Array.from(event.touches||[]).find(item=>item.identifier===gesture.pointerId);
+      if(!touch){clearGesture();return;}
+      moveGesture(touch.clientX,touch.clientY);
+    },{passive:true});
+    bubble.addEventListener('touchend',event=>{
+      if(gesture?.kind==='touch'&&Array.from(event.changedTouches||[]).some(item=>item.identifier===gesture.pointerId))clearGesture();
+    },{passive:true});
+    bubble.addEventListener('touchcancel',()=>clearGesture(),{passive:true});
+    bubble.addEventListener('pointerdown',event=>{
+      if(event.pointerType==='touch'||event.button!==0)return;
+      startGesture(event.clientX,event.clientY,'pointer',event.pointerId);
+    });
+    bubble.addEventListener('pointermove',event=>{
+      if(gesture?.kind==='pointer'&&event.pointerId===gesture.pointerId)moveGesture(event.clientX,event.clientY);
+    });
+    bubble.addEventListener('pointerup',event=>{
+      if(gesture?.kind==='pointer'&&event.pointerId===gesture.pointerId)clearGesture();
+    });
+    bubble.addEventListener('pointercancel',()=>{if(gesture?.kind==='pointer')clearGesture();});
+    bubble.addEventListener('contextmenu',event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      openForMessage(event.clientX,event.clientY);
+    });
+  }
 }
 function rimInstallMessageGesturesV78(){
   if(window.__otla3liMessengerV86Gestures){window.__rimMessageGesturesV78=true;return;}

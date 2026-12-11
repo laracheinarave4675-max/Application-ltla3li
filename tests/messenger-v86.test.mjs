@@ -121,3 +121,16 @@ test('call cleanup hides media after the call is ended or failed', () => {
   assert.ok(html.includes("$('rimLocalVideoV50').hidden=true"));
   assert.ok(html.includes("$('rimRemoteVideoV50').hidden=true"));
 });
+
+
+test('v111 binds long press directly to each message bubble and bypasses duplicate delegation',()=>{
+ const live=read('scripts/live-data-v90.js');
+ const gesture=read('messenger-v86.js');
+ assert.ok(live.includes("bubble.dataset.rimDirectLongPressV111='1'"));
+ assert.ok(live.includes("bubble.addEventListener('touchstart'"));
+ assert.ok(live.includes("bubble.addEventListener('pointerdown'"));
+ assert.ok(live.includes("rimOpenMessageMenu(message,x,y)"));
+ assert.ok(gesture.includes("bubble.dataset.rimDirectLongPressV111==='1'"));
+ assert.doesNotThrow(()=>new Script(live,{filename:'live-data-v90.js'}));
+ assert.doesNotThrow(()=>new Script(gesture,{filename:'messenger-v86.js'}));
+});

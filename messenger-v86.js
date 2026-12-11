@@ -205,7 +205,7 @@
   document.addEventListener('touchstart',event=>{
     if(event.touches?.length!==1)return;
     const bubble=findBubble(event.target);
-    if(!bubble||ignored(event.target))return;
+    if(!bubble||bubble.dataset.rimDirectLongPressV111==='1'||ignored(event.target))return;
     const touch=event.touches[0];
     beginGesture(bubble,touch.clientX,touch.clientY,'touch',touch.identifier);
   },{capture:true,passive:true});
@@ -223,7 +223,7 @@
   // Mouse and stylus retain the Pointer Events path on desktop.
   document.addEventListener('pointerdown',event=>{
     if(event.pointerType==='touch'||event.button!==0)return;
-    const bubble=findBubble(event.target);if(!bubble||ignored(event.target))return;
+    const bubble=findBubble(event.target);if(!bubble||bubble.dataset.rimDirectLongPressV111==='1'||ignored(event.target))return;
     beginGesture(bubble,event.clientX,event.clientY,'pointer',event.pointerId);
   },{capture:true,passive:true});
   document.addEventListener('pointermove',event=>{
@@ -243,7 +243,7 @@
   },true);
   document.addEventListener('contextmenu',event=>{
     const bubble=findBubble(event.target);
-    if(!bubble||ignored(event.target))return;
+    if(!bubble||bubble.dataset.rimDirectLongPressV111==='1'||ignored(event.target))return;
     event.preventDefault();event.stopPropagation();
     openMessage(bubble,event.clientX,event.clientY);
   },true);
