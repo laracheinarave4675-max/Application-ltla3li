@@ -25,14 +25,31 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - name: Reconstruct and validate the uploaded archive
+      - name: Reconstruct and validate the complete uploaded archives
         shell: bash
         run: |
           set -euo pipefail
           test -f deploy/v109/READY
           cat deploy/v109/part-*.b64 | tr -d '\r\n' | base64 --decode > /tmp/otlaaly-v109.tar.xz
           xz -t /tmp/otlaaly-v109.tar.xz
+          test "$(sha256sum /tmp/otlaaly-v109.tar.xz | cut -d ' ' -f1)" = "28dfb83899afaba53631517bbc8f1f83eb49652fd5e5173c99d9c38fdfc14914"
           tar -xJf /tmp/otlaaly-v109.tar.xz -C .
+          cat deploy/v109/supplement-*.b64 | tr -d '\r\n' | base64 --decode > /tmp/otlaaly-v109-supplement.tar.xz
+          xz -t /tmp/otlaaly-v109-supplement.tar.xz
+          test "$(sha256sum /tmp/otlaaly-v109-supplement.tar.xz | cut -d ' ' -f1)" = "96aef202886d32ea72266194e43471d5b11f95da1a34a36b86a78a4c78d72d3b"
+          tar -xJf /tmp/otlaaly-v109-supplement.tar.xz -C .
+          test -f messenger-v86.js
+          test -f chat-v62.css
+          test -f offline-map-v52.css
+          test -f otlaaly-explore-v97.js
+          test -f otlaaly-groups-hub-v99.js
+          test -f otlaaly-identity-v94.js
+          test -f otlaaly-pages-v98.js
+          test -f otlaaly-repost-v96.js
+          test -f otlaaly-saver-v101.js
+          test -f otlaaly-social-v103.js
+          test -f scripts/interaction-runtime-v90.js
+          test -f scripts/supabase-bootstrap-v90.js
       - name: Validate JavaScript syntax
         run: |
           node --check messenger-v86.js
