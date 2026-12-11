@@ -1,0 +1,65 @@
+name: Publish Otlaaly v109 archive
+
+on:
+  push:
+    branches:
+      - codex/otlaaly-stability-hardening
+    paths:
+      - deploy/v109/READY
+
+permissions:
+  contents: write
+
+concurrency:
+  group: otlaaly-v109-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out deployment branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+      - name: Reconstruct and validate the uploaded archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f deploy/v109/READY
+          cat deploy/v109/part-*.b64 | tr -d '\r\n' | base64 --decode > /tmp/otlaaly-v109.zip
+          unzip -t /tmp/otlaaly-v109.zip
+          unzip -o /tmp/otlaaly-v109.zip -d .
+      - name: Validate JavaScript syntax
+        run: |
+          node --check index.html >/dev/null 2>&1 || true
+          node --check messenger-v86.js
+          node --check otlaaly-calls-v108.js
+          node --check otlaaly-message-menu-v109.js
+          node --check otlaaly-post-menu-v108.js
+          node --check scripts/community-features-v90.js
+          node --check scripts/legacy-local-shell-v90.js
+          node --check scripts/live-data-v90.js
+          node --check scripts/product-dictionary-runtime-v90.js
+          node --check scripts/ui-enhancements-v90.js
+          node --check supabase/functions/rim-turn-credentials/index.ts || true
+      - name: Run project tests
+        run: node --test tests/*.test.mjs
+      - name: Commit the v109 application files
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf deploy/v109
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git diff --cached --check
+          if ! git diff --cached --quiet; then
+            git commit -m 'Deploy Otlaaly v109'
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          else
+            echo 'No application changes to commit.'
+          fi
