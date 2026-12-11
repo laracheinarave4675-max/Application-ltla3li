@@ -55,7 +55,7 @@ test('messages: the real send handler shows the bubble first and never blocks th
 });
 
 test('long press: Messenger timing, bottom-sheet actions and a floating reaction pill on phones', () => {
-  assert.ok(read('messenger-v86.js').includes('},400);'));
+  assert.ok(read('messenger-v86.js').includes('},450);'));
   const js = read('otlaaly-message-menu-v109.js');
   assert.ok(js.includes("menu.classList.add('o-menu-sheet')") && js.includes("reactions.classList.add('o-react-float')"));
   assert.ok(js.includes('navigator.vibrate'));

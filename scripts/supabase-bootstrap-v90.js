@@ -4,6 +4,58 @@ window.__otla3liMessengerV86Gestures = true;
  const URL='https://rkrrbbjnqutuclicxdck.supabase.co';
  const KEY='sb_publishable_d6ZVYHT-C7xgxZ1Rq-5PMg_rE5CBf-j';
  const sb=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});window.rimSupabase=sb;
+
+// Shared resolver for private post media. The rim-posts bucket is private;
+// signed URLs preserve the existing Storage read policy and expire after one hour.
+const rimPostMediaUrlCache=new Map();
+const rimPostMediaUrlLifetime=3600;
+window.rimPreparePostMediaUrls=async function(posts){
+ const paths=new Set();
+ (Array.isArray(posts)?posts:[]).forEach(post=>{
+  if(post?.image_path&&!/^https?:\/\//i.test(String(post.image_path)))paths.add(String(post.image_path));
+  (Array.isArray(post?.post_media)?post.post_media:[]).forEach(media=>{if(media?.media_path&&!/^https?:\/\//i.test(String(media.media_path)))paths.add(String(media.media_path));});
+ });
+ const now=Date.now();
+ const pending=[...paths].filter(path=>{const cached=rimPostMediaUrlCache.get(path);return !cached||cached.expiresAt<=now;});
+ if(!pending.length)return true;
+ try{
+  const {data,error}=await sb.storage.from('rim-posts').createSignedUrls(pending,rimPostMediaUrlLifetime);
+  if(error)throw error;
+  (data||[]).forEach((item,index)=>{
+   const path=item?.path||pending[index],url=item?.signedUrl;
+   if(path&&url)rimPostMediaUrlCache.set(path,{url,expiresAt:Date.now()+(rimPostMediaUrlLifetime-60)*1000});
+  });
+  return pending.every(path=>rimPostMediaUrlCache.has(path));
+ }catch(error){console.warn('[post-media] batch signing failed',error?.message||error);return false;}
+};
+window.rimSetPostMedia=function(element,objectPath){
+ if(!element||!objectPath)return Promise.resolve(false);
+ const token=String((Number(element.dataset.rimMediaRequest)||0)+1);
+ element.dataset.rimMediaRequest=token;
+ const applyUrl=url=>{
+  if(element.dataset.rimMediaRequest!==token||!url)return false;
+  element.src=url;element.dataset.rimMediaState='ready';
+  if(element.tagName==='VIDEO'){try{element.load()}catch(_){}}
+  return true;
+ };
+ const path=String(objectPath).trim();
+ if(/^https?:\/\//i.test(path)||/^(blob:|data:)/i.test(path))return Promise.resolve(applyUrl(path));
+ const cached=rimPostMediaUrlCache.get(path);
+ if(cached&&cached.expiresAt>Date.now())return Promise.resolve(applyUrl(cached.url));
+ return sb.storage.from('rim-posts').createSignedUrl(path,rimPostMediaUrlLifetime).then(({data,error})=>{
+  if(error)throw error;if(!data?.signedUrl)throw new Error('لم يُنشأ رابط آمن للملف');
+  rimPostMediaUrlCache.set(path,{url:data.signedUrl,expiresAt:Date.now()+(rimPostMediaUrlLifetime-60)*1000});
+  return applyUrl(data.signedUrl);
+ }).catch(error=>{
+  if(element.dataset.rimMediaRequest===token){
+   element.dataset.rimMediaState='error';
+   if(element.tagName==='IMG')element.alt=element.alt||'تعذر تحميل صورة المنشور';
+   else element.setAttribute('aria-label','تعذر تحميل فيديو المنشور');
+   try{element.dispatchEvent(new Event('error'))}catch(_){}
+  }
+  console.warn('[post-media] signed URL failed',error?.message||error);return false;
+ });
+};
  const $=id=>document.getElementById(id);
  let user=null, profile=null, livePosts=[],postSelectedFiles=[];
 
@@ -202,12 +254,14 @@ window.__otla3liMessengerV86Gestures = true;
    const post=await sb.from('posts').insert({
     id:postId,author_id:user.id,body:textBody,image_path:legacyImage,
     primary_media_path:primary?.media_path||null,primary_media_type:primary?.media_type||null,
-    city:profile?.city||'نواكشوط',visibility:(['public','friends','only_me'].includes(document.getElementById('postVisibility')?.value)?document.getElementById('postVisibility').value:'public')
-   }).select('id').single();
+    city:profile?.city||'نواكشوط',visibility:(['public','friends','only_me'].includes(document.getElementById('postVisibility')?.value)?document.getElementById('postVisibility').value:'public'),status:'published'
+   }).select('id,status,visibility').single();
    if(post.error)throw post.error;postCreated=true;
    if(mediaRows.length){const saved=await sb.from('post_media').insert(mediaRows);if(saved.error)throw saved.error}
+   const verified=await sb.from('posts').select('id,status,visibility').eq('id',postId).single();if(verified.error||!verified.data)throw new Error(verified.error?.message||'تعذر التحقق من حفظ المنشور');
    $('postText').value='';$('postImage').value='';postSelectedFiles=[];renderPostMediaPreview();$('postDialog').close();if(status)status.textContent='';
-   toast('تم نشر المنشور في اطلعلي');window.dispatchEvent(new CustomEvent('rim:refresh-feed'));
+   const rendered=typeof window.rimRefreshFeed==='function'?await window.rimRefreshFeed({postId,afterPublish:true}):false;
+   if(rendered)toast('تم نشر المنشور وظهر في الخلاصة');else toast('تم حفظ المنشور، لكن تعذر عرضه الآن. أعد فتح الخلاصة للمحاولة مجدداً.');
   }catch(error){
    if(uploadedPaths.length)await sb.storage.from('rim-posts').remove(uploadedPaths);
    if(postCreated)await sb.from('posts').delete().eq('id',postId);

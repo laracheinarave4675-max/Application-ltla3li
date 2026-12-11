@@ -179,41 +179,60 @@
     gesture.bubble?.classList.remove('rim-v86-pressing');
     if(activeGesture===gesture)activeGesture=null;
   }
-  function beginGesture(event){
-    if(!event.isPrimary&&event.pointerType!=='mouse')return;
-    if(event.pointerType==='mouse'&&event.button!==0)return;
-    const bubble=findBubble(event.target);
-    if(!bubble||ignored(event.target))return;
+  function beginGesture(bubble,x,y,kind,pointerId){
+    if(!bubble||ignored(bubble))return;
     if(activeGesture)cancelGesture(activeGesture);
-    const gesture={
-      pointerId:event.pointerId,bubble,id:bubble.dataset.messageId,
-      x:event.clientX,y:event.clientY,opened:false,timer:null
-    };
+    const gesture={pointerId,bubble,id:bubble.dataset.messageId,x,y,kind,opened:false,timer:null};
     activeGesture=gesture;
     gesture.timer=setTimeout(()=>{
       if(activeGesture!==gesture||!gesture.bubble.isConnected)return;
       gesture.opened=openMessage(gesture.bubble,gesture.x,gesture.y);
       gesture.bubble.classList.toggle('rim-v86-pressing',gesture.opened);
       gesture.timer=null;
-    },400);
+    },450);
   }
-  document.addEventListener('pointerdown',beginGesture,{capture:true,passive:true});
-  document.addEventListener('pointermove',event=>{
+  function finishGesture(kind,pointerId){
     const gesture=activeGesture;
-    if(!gesture||event.pointerId!==gesture.pointerId||gesture.opened)return;
-    if(Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>18)cancelGesture(gesture);
-  },{capture:true,passive:true});
-  document.addEventListener('pointerup',event=>{
-    const gesture=activeGesture;
-    if(!gesture||event.pointerId!==gesture.pointerId)return;
+    if(!gesture||gesture.kind!==kind||gesture.pointerId!==pointerId)return;
     if(gesture.timer)clearTimeout(gesture.timer);
-    if(gesture.opened)suppressClick={bubble:gesture.bubble,expires:Date.now()+700};
-    gesture.bubble.classList.remove('rim-v86-pressing');
+    if(gesture.opened)suppressClick={bubble:gesture.bubble,expires:Date.now()+900};
+    gesture.bubble?.classList.remove('rim-v86-pressing');
     activeGesture=null;
+  }
+
+  // Android/iOS use the native touch stream directly; this avoids depending on
+  // browser PointerEvent.isPrimary behavior for a long press on a chat bubble.
+  document.addEventListener('touchstart',event=>{
+    if(event.touches?.length!==1)return;
+    const bubble=findBubble(event.target);
+    if(!bubble||ignored(event.target))return;
+    const touch=event.touches[0];
+    beginGesture(bubble,touch.clientX,touch.clientY,'touch',touch.identifier);
   },{capture:true,passive:true});
+  document.addEventListener('touchmove',event=>{
+    const gesture=activeGesture;if(!gesture||gesture.kind!=='touch')return;
+    const touch=Array.from(event.touches||[]).find(item=>item.identifier===gesture.pointerId);
+    if(!touch||Math.hypot(touch.clientX-gesture.x,touch.clientY-gesture.y)>22)cancelGesture(gesture);
+  },{capture:true,passive:true});
+  document.addEventListener('touchend',event=>{
+    const gesture=activeGesture;if(!gesture||gesture.kind!=='touch')return;
+    if(Array.from(event.changedTouches||[]).some(item=>item.identifier===gesture.pointerId))finishGesture('touch',gesture.pointerId);
+  },{capture:true,passive:true});
+  document.addEventListener('touchcancel',()=>{if(activeGesture?.kind==='touch')cancelGesture(activeGesture);},{capture:true,passive:true});
+
+  // Mouse and stylus retain the Pointer Events path on desktop.
+  document.addEventListener('pointerdown',event=>{
+    if(event.pointerType==='touch'||event.button!==0)return;
+    const bubble=findBubble(event.target);if(!bubble||ignored(event.target))return;
+    beginGesture(bubble,event.clientX,event.clientY,'pointer',event.pointerId);
+  },{capture:true,passive:true});
+  document.addEventListener('pointermove',event=>{
+    const gesture=activeGesture;if(!gesture||gesture.kind!=='pointer'||event.pointerId!==gesture.pointerId)return;
+    if(Math.hypot(event.clientX-gesture.x,event.clientY-gesture.y)>22)cancelGesture(gesture);
+  },{capture:true,passive:true});
+  document.addEventListener('pointerup',event=>finishGesture('pointer',event.pointerId),{capture:true,passive:true});
   document.addEventListener('pointercancel',event=>{
-    const gesture=activeGesture;
-    if(gesture&&event.pointerId===gesture.pointerId)cancelGesture(gesture);
+    if(activeGesture?.kind==='pointer'&&event.pointerId===activeGesture.pointerId)cancelGesture(activeGesture);
   },{capture:true,passive:true});
   document.addEventListener('click',event=>{
     if(!suppressClick)return;
