@@ -134,3 +134,14 @@ test('v111 binds long press directly to each message bubble and bypasses duplica
  assert.doesNotThrow(()=>new Script(live,{filename:'live-data-v90.js'}));
  assert.doesNotThrow(()=>new Script(gesture,{filename:'messenger-v86.js'}));
 });
+
+test('message long-press menu builds its reaction row without an undefined global',()=>{
+ const live=read('scripts/live-data-v90.js');
+ const start=live.indexOf('function rimOpenMessageMenu(message,x,y)');
+ const end=live.indexOf('window.rimOpenMessageMenuV86',start);
+ assert.ok(start>=0&&end>start,'Message menu builder was not found');
+ const menu=live.slice(start,end);
+ assert.ok(menu.includes("['👍','❤️','😂','😮','😢','🙏'].forEach(emoji=>"));
+ assert.ok(!menu.includes('rimReactionSet'));
+ assert.doesNotThrow(()=>new Script(live,{filename:'live-data-v90.js'}));
+});
