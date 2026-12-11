@@ -30,12 +30,11 @@ jobs:
         run: |
           set -euo pipefail
           test -f deploy/v109/READY
-          cat deploy/v109/part-*.b64 | tr -d '\r\n' | base64 --decode > /tmp/otlaaly-v109.zip
-          unzip -t /tmp/otlaaly-v109.zip
-          unzip -o /tmp/otlaaly-v109.zip -d .
+          cat deploy/v109/part-*.b64 | tr -d '\r\n' | base64 --decode > /tmp/otlaaly-v109.tar.xz
+          xz -t /tmp/otlaaly-v109.tar.xz
+          tar -xJf /tmp/otlaaly-v109.tar.xz -C .
       - name: Validate JavaScript syntax
         run: |
-          node --check index.html >/dev/null 2>&1 || true
           node --check messenger-v86.js
           node --check otlaaly-calls-v108.js
           node --check otlaaly-message-menu-v109.js
@@ -45,7 +44,6 @@ jobs:
           node --check scripts/live-data-v90.js
           node --check scripts/product-dictionary-runtime-v90.js
           node --check scripts/ui-enhancements-v90.js
-          node --check supabase/functions/rim-turn-credentials/index.ts || true
       - name: Run project tests
         run: node --test tests/*.test.mjs
       - name: Commit the v109 application files
@@ -54,7 +52,7 @@ jobs:
           set -euo pipefail
           rm -rf deploy/v109
           git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git config user.email '41898282+users.noreply.github.com'
           git add -A
           git diff --cached --check
           if ! git diff --cached --quiet; then
