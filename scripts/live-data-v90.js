@@ -2296,7 +2296,7 @@ function rimOpenMessageMenu(message,x,y){
     menu.style.top=Math.max(8,Math.min(y,innerHeight-height-8))+'px';
   };
   const reactions=document.createElement('div');reactions.className='rim-message-menu-reactions';
-  rimReactionSet.forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.setAttribute('aria-label','تفاعل '+emoji);b.addEventListener('click',()=>{rimRemoveMessageMenu();void rimToggleReaction(message.id,emoji);});reactions.append(b);});
+  ['👍','❤️','😂','😮','😢','🙏'].forEach(emoji=>{const b=document.createElement('button');b.type='button';b.textContent=emoji;b.setAttribute('aria-label','تفاعل '+emoji);b.addEventListener('click',()=>{rimRemoveMessageMenu();void rimToggleReaction(message.id,emoji);});reactions.append(b);});
   menu.append(reactions);
   menu.append(rimMenuButton('رد على الرسالة',()=>rimSetReply(message)));
   menu.append(rimMenuButton('نسخ النص',async()=>{try{await navigator.clipboard.writeText(message.body||'');rimV49Toast('تم نسخ النص');}catch{rimV49Toast('تعذر النسخ في هذا المتصفح');}}));
