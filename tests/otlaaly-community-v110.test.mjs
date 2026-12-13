@@ -19,6 +19,9 @@ test('follow module validates identifiers and uses database RLS for follow opera
  assert.ok(js.includes("sb.rpc('rim_follow_stats_v110'"));
  assert.ok(js.includes('ID.test(x)'));
  assert.ok(js.includes('rim:public-profile'));
+ const profile=read('scripts/product-dictionary-runtime-v90.js');
+ assert.ok(profile.includes("new CustomEvent('rim:public-profile',{detail:{id:id}})"));
+ assert.ok(profile.includes('window.rimOpenPublicProfile=openPublicProfile'));
  assert.ok(!js.includes('innerHTML')&&!js.includes('prompt(')&&!js.includes('confirm('));
  assert.doesNotThrow(()=>new Script(js));
 });

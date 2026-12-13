@@ -181,7 +181,7 @@ async function openPublicProfile(id){
  $('rimPublicName').textContent=publicData.display_name||'عضو اطلعلي';$('rimPublicCity').textContent=publicData.city||'موريتانيا';
  $('rimPublicUsername').textContent=publicData.username?'@'+publicData.username:'';$('rimPublicBio').textContent=publicData.bio||'';
  paintAvatar($('rimPublicAvatar'),publicData.avatar_path,publicData.display_name||'ر');paintCover($('rimPublicCover'),publicData.cover_path);
- const relation=await getRelationship(id);if(relation.error){toast('تعذر تحميل علاقة الصداقة والخصوصية.');return}publicButtons(relation.relation,relation.blocked);
+ const relation=await getRelationship(id);if(relation.error){toast('تعذر تحميل علاقة الصداقة والخصوصية.');return}publicButtons(relation.relation,relation.blocked);window.rimPublicProfileId=id;document.dispatchEvent(new CustomEvent('rim:public-profile',{detail:{id:id}}));
  $('rimPublicFriend').onclick=async()=>{
   const current=await getRelationship(id);if(current.error){toast('تعذر تحديث طلب الصداقة.');return}
   let response;
