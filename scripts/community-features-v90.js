@@ -42,7 +42,7 @@ function renderPostAttachments(post,host){
 function renderFeed(){
  const host=$('feed');if(!host)return;host.innerHTML='';
  if(savedMode){const bar=document.createElement('div');bar.className='rim-empty-action';const label=document.createElement('span');label.textContent='المنشورات التي حفظتها';const exit=document.createElement('button');exit.className='ghost';exit.textContent='العودة للمنشورات';exit.onclick=()=>{savedMode=false;feedMode='all';document.querySelectorAll('#rimFeedFilters button').forEach(x=>x.classList.toggle('active',x.dataset.filter==='all'));loadFeed()};bar.append(label,exit);host.append(bar)}
- if(!feedRows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=savedMode?'لا توجد منشورات محفوظة بعد.':'لا توجد منشورات عامة بعد. كن أول من يشارك المجتمع لحظة أو فكرة.';host.append(empty);text($('postCount'),'0 منشورات');return}
+ if(!feedRows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=savedMode?'لا توجد منشورات محفوظة بعد.':feedMode==='following'?'لا توجد منشورات من اشتراكاتك بعد. تابع أعضاء وصفحات لتظهر منشوراتهم هنا.':'لا توجد منشورات عامة بعد. كن أول من يشارك المجتمع لحظة أو فكرة.';host.append(empty);text($('postCount'),'0 منشورات');return}
  feedRows.forEach(p=>{
   try{
   const author=p.pages?.name||p.profiles?.display_name||'عضو اطلعلي',city=p.profiles?.city||p.city||'موريتانيا',likes=p.post_likes||[],comments=p.comments||[],liked=likes.some(x=>x.user_id===user.id),isSaved=savedIds.has(p.id);
