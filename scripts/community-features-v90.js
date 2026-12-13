@@ -93,6 +93,15 @@ async function loadFeed(options={}){
   const friends=[...new Set((relation.data||[]).filter(x=>x.status==='accepted').map(x=>x.sender_id===user.id?x.recipient_id:x.sender_id))];
   if(!friends.length){feedRows=[];renderFeed();return true}
   query=query.in('author_id',[user.id,...friends]);
+ }else if(feedMode==='following'){
+  const fl=window.rimFollowingIds?await window.rimFollowingIds():null;
+  if(requestId!==feedLoadSequence)return postIsRendered();
+  if(!fl){appendEmpty('تعذر تحميل اشتراكاتك حالياً.','إعادة المحاولة',loadFeed);return false}
+  const terms=[];
+  if(fl.users.length)terms.push('and(author_id.in.('+fl.users.join(',')+'),page_id.is.null)');
+  if(fl.pages.length)terms.push('page_id.in.('+fl.pages.join(',')+')');
+  if(!terms.length){feedRows=[];renderFeed();return true}
+  query=query.or(terms.join(','));
  }
  const blocked=await sb.from('user_blocks').select('blocked_id').eq('blocker_id',user.id);
  if(requestId!==feedLoadSequence)return postIsRendered();
@@ -117,6 +126,7 @@ async function loadFeed(options={}){
 
 async function loadComments(postId){
  const host=$('commentList');host.innerHTML='<div class="empty">جارٍ تحميل التعليقات...</div>';
+ if(window.rimCommentsV110&&await window.rimCommentsV110.render(host,postId,{composer:$('commentText')}))return;
  const {data,error}=await sb.from('comments').select('id,author_id,body,created_at,author:profiles!comments_author_id_fkey(display_name)').eq('post_id',postId).order('created_at',{ascending:true}).limit(100);
  if(error){host.textContent='تعذر تحميل التعليقات: '+error.message;return}
  host.innerHTML='';if(!(data||[]).length){host.innerHTML='<div class="empty">لا توجد تعليقات بعد. ابدأ الحوار باحترام.</div>';return}
@@ -124,8 +134,8 @@ async function loadComments(postId){
 }
 $('addComment').onclick=async()=>{
  if(!user){openAuth();return}const input=$('commentText'),body=input.value.trim();if(!body)return toast('اكتب تعليقاً أولاً');if(body.length>2000)return toast('الحد الأقصى للتعليق 2000 حرف');
- const button=$('addComment');button.disabled=true;const {error}=await sb.from('comments').insert({post_id:activePostId,author_id:user.id,body});button.disabled=false;
- if(error){toast('تعذر نشر التعليق: '+error.message);return}input.value='';toast('تم نشر تعليقك');await loadComments(activePostId);await loadFeed();
+ const button=$('addComment');button.disabled=true;const {error}=await sb.from('comments').insert(Object.assign({post_id:activePostId,author_id:user.id,body},window.rimCommentExtra?window.rimCommentExtra(activePostId):{}));button.disabled=false;
+ if(error){toast('تعذر نشر التعليق: '+error.message);return}input.value='';window.rimCommentSent?.();toast('تم نشر تعليقك');await loadComments(activePostId);await loadFeed();
 };
 $('rimFeedFilters')?.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{feedMode=b.dataset.filter||'all';savedMode=feedMode==='saved';$('rimFeedFilters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));loadFeed()}));
 $('mySaved')?.addEventListener('click',()=>{feedMode='saved';savedMode=true;document.querySelectorAll('#rimFeedFilters button').forEach(x=>x.classList.toggle('active',x.dataset.filter==='saved'));showTab('home');loadFeed()});
@@ -161,7 +171,7 @@ $('submitPlace').onclick=async()=>{
  const {error}=await sb.from('places').insert({submitted_by:user.id,name,category,city,address_text:address_text||null,phone:phone||null,description:description||null,verification_status:'pending'});button.disabled=false;
  if(error){toast('تعذر إرسال الاقتراح: '+error.message);return}$('placeDialog').close();toast('وصل اقتراحك وسيظهر لك بانتظار المراجعة');await loadPlaces();
 };
-function notificationText(n){const actor=n.actor?.display_name||'عضو اطلعلي';const items={like:actor+' أعجب بمنشورك',comment:actor+' علّق على منشورك',friend_request:actor+' أرسل إليك طلب صداقة',friend_accepted:actor+' قبل طلب الصداقة',message:actor+' أرسل إليك رسالة'};return items[n.kind]||'لديك نشاط جديد في اطلعلي'}
+function notificationText(n){const actor=n.actor?.display_name||'عضو اطلعلي';const items={like:actor+' أعجب بمنشورك',comment:actor+' علّق على منشورك',follow:actor+' بدأ بمتابعتك',friend_request:actor+' أرسل إليك طلب صداقة',friend_accepted:actor+' قبل طلب الصداقة',message:actor+' أرسل إليك رسالة'};return items[n.kind]||'لديك نشاط جديد في اطلعلي'}
 function updateNotificationBadge(rows){
  const button=$('notifications');if(!button)return;let badge=$('rimNotificationCount');if(!badge){badge=document.createElement('span');badge.id='rimNotificationCount';button.append(badge)}
  const unread=(rows||[]).filter(n=>!n.read_at).length;badge.hidden=!unread;badge.textContent=unread>99?'99+':String(unread);
@@ -175,9 +185,9 @@ async function loadNotifications(isOpen){
  if(!rows.length){host.innerHTML='<div class="empty">لا توجد إشعارات بعد. ستظهر هنا التفاعلات الجديدة مع حسابك.</div>';return}
  rows.forEach(n=>{
   const row=document.createElement('button');row.type='button';row.className='rim-notification'+(!n.read_at?' unread':'');
-  const icon=document.createElement('span');icon.className='rim-notification-icon';icon.textContent=({like:'♥',comment:'💬',friend_request:'👤',friend_accepted:'🤝',message:'✉️'})[n.kind]||'🔔';
+  const icon=document.createElement('span');icon.className='rim-notification-icon';icon.textContent=({like:'♥',comment:'💬',follow:'➕',friend_request:'👤',friend_accepted:'🤝',message:'✉️'})[n.kind]||'🔔';
   const copy=document.createElement('span');copy.className='rim-notification-copy';const msg=document.createElement('span');msg.textContent=notificationText(n);const stamp=document.createElement('small');stamp.textContent=fmt(n.created_at);copy.append(msg,stamp);row.append(icon,copy);
-  row.onclick=async()=>{if(!n.read_at)await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('id',n.id).eq('recipient_id',user.id);$('notificationDialog').close();if(n.kind==='message')showTab('messages');else if(n.kind==='friend_request'||n.kind==='friend_accepted'){showTab('profile');window.dispatchEvent(new Event('rim:open-friend-center'))}else showTab('home');await loadNotifications(false)};
+  row.onclick=async()=>{if(!n.read_at)await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('id',n.id).eq('recipient_id',user.id);$('notificationDialog').close();if(n.kind==='message')showTab('messages');else if(n.kind==='friend_request'||n.kind==='friend_accepted'){showTab('profile');window.dispatchEvent(new Event('rim:open-friend-center'))}else if(n.kind==='follow'){showTab('home');await window.rimOpenPublicProfile?.(n.actor_id)}else showTab('home');await loadNotifications(false)};
   host.append(row);
  });
 }

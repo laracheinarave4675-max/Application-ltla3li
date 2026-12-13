@@ -43,9 +43,9 @@ test('mobile message long press has a native touch path and desktop pointer path
  assert.doesNotThrow(()=>new Script(src,{filename:'messenger-v86.js'}));
 });
 
-test('PWA and service worker are advanced together to v110',()=>{
- assert.ok(read('index.html').includes('name="app-version" content="110"'));
- assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v110'"));
+test('PWA and service worker shell are aligned at v113',()=>{
+ assert.ok(read('index.html').includes('name="app-version" content="113"'));
+ assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v113'"));
 });
 
 test('private media URL helper batches signed URLs and resolves image/video elements',async()=>{

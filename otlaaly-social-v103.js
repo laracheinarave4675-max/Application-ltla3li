@@ -105,7 +105,8 @@ async function sharePost(p){
  else if(navigator.clipboard){try{await navigator.clipboard.writeText(text+' '+url);toast('نُسخ رابط المنشور')}catch(e){toast('تعذّر النسخ في هذا المتصفح')}}
  else toast(url);
 }
-async function loadComments(box,id,count){
+async function loadComments(box,id,count,composer){
+ if(window.rimCommentsV110&&await window.rimCommentsV110.render(box,id,{composer:composer,onCount:function(n){count.textContent='التعليقات ('+n.toLocaleString('ar-MR')+')'}}))return;
  var r=await sb.from('comments').select('id,body,created_at,author:profiles!comments_author_id_fkey(display_name)').eq('post_id',id).order('created_at',{ascending:true}).limit(100);
  box.replaceChildren();
  if(r.error){box.append(el('div','empty','تعذر تحميل التعليقات الآن.'));return}
@@ -150,13 +151,13 @@ async function openPost(id){
  send.addEventListener('click',async function(){
   var body=ta.value.trim();if(!body){toast('اكتب تعليقاً أولاً');return}
   send.disabled=true;
-  var x=await sb.from('comments').insert({post_id:p.id,author_id:uid,body:body});
+  var x=await sb.from('comments').insert(Object.assign({post_id:p.id,author_id:uid,body:body},window.rimCommentExtra?window.rimCommentExtra(p.id):{}));
   send.disabled=false;
   if(x.error){toast('تعذر نشر التعليق: '+x.error.message);return}
-  ta.value='';toast('تم نشر تعليقك');loadComments(list,p.id,head);
+  ta.value='';window.rimCommentSent?.();toast('تم نشر تعليقك');loadComments(list,p.id,head,ta);
  });
  var comp=el('div','rim-pg-compose');comp.append(ta,send);box.append(comp);
- loadComments(list,p.id,head);
+ loadComments(list,p.id,head,ta);
 }
 function route(){var m=location.hash.match(/^#post=([^&]+)$/);if(m)openPost(m[1])}
 window.addEventListener('hashchange',route);

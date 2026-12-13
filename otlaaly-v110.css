@@ -1,0 +1,16 @@
+/* v110 interaction styles */
+html body .o-follow-stats{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 0;padding:10px 14px;background:var(--o-surface);border:1px solid var(--o-line);border-radius:14px;color:var(--o-ink);font-size:14px}
+html body .o-follow-stats span{font-weight:600}
+html body .o-follow-stats[hidden],html body #rimPublicFollow[hidden]{display:none!important}
+html body #rimPublicFollow.o-following{background:var(--o-brand-soft);color:var(--o-ink);border-color:var(--o-brand)}
+html body .o-comment-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+html body .o-comment-actions{display:flex;gap:6px;margin-top:4px}
+html body .o-comment-actions button{min-height:32px;padding:2px 12px;border:1px solid var(--o-line);border-radius:999px;background:transparent;color:var(--o-muted);font:inherit;font-size:13px;cursor:pointer}
+html body .o-comment-actions button.on{color:var(--o-danger);border-color:var(--o-danger)}
+html body .o-comment-actions button:disabled{opacity:.6}
+html body .o-replies{display:flex;flex-direction:column;margin:8px 0 0;padding-inline-start:14px;border-inline-start:2px solid var(--o-brand-soft)}
+html body .o-reply.o-comment{padding:8px 0 8px 0;border-bottom:0}
+html body .o-reply-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0;padding:8px 12px;border-radius:12px;background:var(--o-brand-soft);color:var(--o-ink);font-size:13px}
+html body .o-reply-cancel{min-width:32px;min-height:32px;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;cursor:pointer}
+html body .rim-feed-filters{flex-wrap:nowrap}
+html body .rim-feed-filters button{white-space:nowrap}
