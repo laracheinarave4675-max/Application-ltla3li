@@ -145,7 +145,10 @@ async function context(postId,rows,c,me,panel){
 function decorate(content,c,ctx){
  var who=(c.author&&c.author.display_name)||T('عضو اطلعلي','Membre Rim');
  var bar=actionBar(c,ctx,who);
- if(bar)content.append(bar);
+ if(!bar)return;
+ var existing=content.querySelector(':scope > .rim-comment-actions');
+ if(existing){existing.classList.add('o-comment-actions');existing.prepend.apply(existing,Array.from(bar.childNodes))}
+ else content.append(bar);
 }
 window.rimCommentsV110={render:render,capabilities:capabilities,clearReply:clearReply,context:context,decorate:decorate};
 })();

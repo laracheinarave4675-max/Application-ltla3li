@@ -6,7 +6,7 @@ try{sb?.auth?.onAuthStateChange?.((_event,session)=>{currentUser=session?.user||
 const readPref=(k,d)=>{try{return localStorage.getItem(k)??d}catch(e){return d}},writePref=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},removePref=k=>{try{localStorage.removeItem(k)}catch(e){}};
 const getCommentButton=card=>Array.from(card.querySelectorAll('.actions button')).find(b=>b.textContent.includes('تعليق'));
 const make=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e};
-const stamp=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString('ar-MR',{dateStyle:'medium',timeStyle:'short'})};
+const stamp=v=>{const d=new Date(v);if(Number.isNaN(d.getTime()))return '';const s=Math.max(0,Math.round((Date.now()-d.getTime())/1000)),n=x=>x.toLocaleString('ar-MR');if(s<60)return 'الآن';if(s<3600)return 'قبل '+n(Math.floor(s/60))+' د';if(s<86400)return 'قبل '+n(Math.floor(s/3600))+' س';if(s<604800){const k=Math.floor(s/86400);return k===1?'أمس':'قبل '+n(k)+' أيام'}return d.toLocaleDateString('ar-MR',{day:'numeric',month:'short',...(d.getFullYear()===new Date().getFullYear()?{}:{year:'numeric'})})},fullStamp=v=>{const d=new Date(v);return Number.isNaN(d.getTime())?'':d.toLocaleString('ar-MR',{dateStyle:'full',timeStyle:'short'})};
 async function getUser(){if(!sb?.auth)return null;const {data,error}=await sb.auth.getUser();currentUser=error?null:(data?.user||null);return currentUser}
 function updateCommentCount(card,count){const node=card?.querySelector('.poststats span:nth-child(2)');if(node)node.textContent=count.toLocaleString('ar-MR')+' تعليق'}
 async function fetchComments(id,list,status,card){
@@ -23,7 +23,7 @@ async function fetchComments(id,list,status,card){
   const row=make('div','rim-comment-row');row.dataset.commentId=c.id;
   const avatar=make('span','rim-comment-avatar',(c.author?.display_name||'ع').trim().slice(0,1)||'ع');
   const content=make('div','rim-comment-card'),meta=make('div','rim-comment-meta');
-  meta.append(make('b','',c.author?.display_name||'عضو اطلعلي'),make('small','',stamp(c.created_at)));
+  const when=make('small','rim-comment-time',stamp(c.created_at));when.title=fullStamp(c.created_at);meta.append(make('b','',c.author?.display_name||'عضو اطلعلي'),when);
   if(c.edited_at)meta.append(make('small','rim-edited-badge','تم التعديل'));
   const body=make('span','rim-comment-body',c.body);content.append(meta,body);
   const own=activeUser?.id===c.author_id,canDelete=own||activeUser?.id===postOwner;
