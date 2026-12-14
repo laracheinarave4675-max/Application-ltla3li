@@ -3,7 +3,7 @@
 'use strict';
 const sb=window.rimSupabase;if(!sb)return;
 const $=id=>document.getElementById(id);
-let user=null,myProfile=null,publicId=null,publicData=null,publicPosts=[],publicProducts=[],storyGroups=[],storyOwner=null,storyItems=[],storyIndex=0;
+let user=null,myProfile=null,publicId=null,publicData=null,publicPosts=[],publicTab='posts',publicProducts=[],storyGroups=[],storyOwner=null,storyItems=[],storyIndex=0;
 const toast=message=>{const el=$('toast');if(!el)return;el.textContent=message;el.style.display='block';clearTimeout(el._rimDictionaryTimer);el._rimDictionaryTimer=setTimeout(()=>el.style.display='none',3400)};
 const avatarUrl=path=>window.rimImageUrl?window.rimImageUrl('rim-avatars',path):'';
 const imageUrl=path=>path||'';

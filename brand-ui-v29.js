@@ -13,11 +13,13 @@ async function fetchComments(id,list,status,card){
  list.replaceChildren();status.textContent='جارٍ تحميل التعليقات...';
  const activeUser=currentUser||await getUser();
  const postOwner=card?.querySelector('.rim-post-author [data-rim-profile-id]')?.dataset.rimProfileId||card?.querySelector('.posttop [data-rim-profile-id]')?.dataset.rimProfileId||card?.dataset.postOwner;
- const {data,error}=await sb.from('comments').select('id,author_id,body,created_at,edited_at,author:profiles!comments_author_id_fkey(display_name)').eq('post_id',id).order('created_at',{ascending:true}).limit(100);
+ const V=window.rimCommentsV110,caps=V?await V.capabilities():{replies:false,likes:false};
+ const {data,error}=await sb.from('comments').select('id,author_id,body,created_at,edited_at,author:profiles!comments_author_id_fkey(display_name)'+(caps.replies?',parent_id':'')).eq('post_id',id).order('created_at',{ascending:true}).limit(100);
  if(error){status.textContent='تعذر تحميل التعليقات حالياً. حاول مرة أخرى.';return}
  status.textContent='';updateCommentCount(card,(data||[]).length);
  if(!data?.length){list.append(make('div','rim-comment-empty','لا توجد تعليقات بعد. ابدأ الحوار بلطف.'));return}
- data.forEach(c=>{
+ const ctx=V&&(caps.replies||caps.likes)?await V.context(id,data,caps,activeUser?.id||null,list.closest('.rim-inline-comments')):null;
+ const build=c=>{
   const row=make('div','rim-comment-row');row.dataset.commentId=c.id;
   const avatar=make('span','rim-comment-avatar',(c.author?.display_name||'ع').trim().slice(0,1)||'ع');
   const content=make('div','rim-comment-card'),meta=make('div','rim-comment-meta');
@@ -30,8 +32,11 @@ async function fetchComments(id,list,status,card){
    if(canDelete){const del=make('button','ghost rim-comment-delete','حذف');del.type='button';del.addEventListener('click',()=>deleteComment(c,row,id,list,status,card));actions.append(del)}
    content.append(actions);
   }
-  row.append(avatar,content);list.append(row);
- });
+  if(ctx)V.decorate(content,c,ctx);
+  row.append(avatar,content);return row;
+ };
+ if(ctx){ctx.tops.forEach(c=>{const r=build(c),kids=ctx.kids[c.id]||[];if(kids.length){const wrap=make('div','rim-comment-replies');kids.forEach(k=>wrap.append(build(k)));r.querySelector('.rim-comment-card').append(wrap)}list.append(r)})}
+ else data.forEach(c=>list.append(build(c)));
 }
 function editComment(comment,row,postId,list,status,card,userId){
  const content=row.querySelector('.rim-comment-card');if(content.querySelector('.rim-comment-edit-form'))return;
@@ -68,9 +73,9 @@ function mountCommentPanel(card,id){
   const form=make('form','rim-comment-compose'),input=make('input','rim-comment-input'),send=make('button','primary rim-comment-send','إرسال');
   input.type='text';input.maxLength=2000;input.placeholder='اكتب تعليقك هنا...';input.setAttribute('aria-label','اكتب تعليقك');send.type='submit';form.append(input,send);
   form.addEventListener('submit',async ev=>{ev.preventDefault();const body=input.value.trim();if(!body)return;if(body.length>2000){status.textContent='الحد الأقصى 2000 حرف.';return}send.disabled=true;status.textContent='جارٍ نشر تعليقك...';
-   const {error}=await sb.from('comments').insert({post_id:id,author_id:user.id,body});send.disabled=false;
+   const {error}=await sb.from('comments').insert({post_id:id,author_id:user.id,body,...(window.rimCommentExtra?window.rimCommentExtra(id):{})});send.disabled=false;
    if(error){status.textContent='تعذر نشر التعليق. تحقق من الاتصال وحاول مجدداً.';return}
-   input.value='';await fetchComments(id,list,status,card);
+   input.value='';window.rimCommentSent?.();await fetchComments(id,list,status,card);
   });
   input.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();form.requestSubmit()}});panel.append(form);
  });

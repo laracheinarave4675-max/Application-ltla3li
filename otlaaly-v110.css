@@ -17,3 +17,6 @@ html body .rim-feed-filters button{white-space:nowrap}
 
 html body [data-rim-profile-id].avatar{cursor:pointer}
 html body [data-rim-profile-id].avatar:hover{box-shadow:0 0 0 3px rgba(8,123,92,.16)}
+html body .rim-comment-replies{display:flex;flex-direction:column;gap:8px;margin-top:10px;padding-inline-start:12px;border-inline-start:2px solid var(--o-brand)}
+html body .rim-comment-replies .rim-comment-row{margin:0}
+html body .rim-inline-comments .o-reply-banner{margin:8px 0 0}
