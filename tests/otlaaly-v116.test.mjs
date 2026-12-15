@@ -25,12 +25,12 @@ test('the comment panel has complete light and dark friendly styles built on the
   for (const sel of ['.rim-inline-comments{', '.rim-comment-card{', '.rim-comment-time{', '.rim-comment-compose{', '.rim-comment-replies .rim-comment-avatar{display:none}']) {
     assert.ok(css.includes(sel), sel);
   }
-  const block = css.slice(css.indexOf('/* v116'));
+  const block = css.slice(css.indexOf('/* v116'), css.indexOf('/* v117'));
   assert.ok(!/#[0-9a-fA-F]{3,8}\b/.test(block), 'no hard-coded colors, so dark mode follows the tokens');
   assert.ok(block.includes('var(--o-danger)') && block.includes('var(--o-muted)'));
 });
 
 test('v116 shell is aligned', () => {
-  assert.ok(read('index.html').includes('name="app-version" content="116"'));
-  assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v116'"));
+  assert.ok(read('index.html').includes('name="app-version" content="119"'));
+  assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v119'"));
 });

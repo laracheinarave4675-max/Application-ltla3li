@@ -441,10 +441,9 @@ $('groupCoverInput').addEventListener('change',async()=>{const file=$('groupCove
 
 async function loadGroups(){
   if(!user)return;
-  const [groups,members]=await Promise.all([
-    sb.from('groups').select('id,name,description,city,category,created_by,cover_path,avatar_path,group_members(user_id),edited_at').or('visibility.eq.public,created_by.eq.'+user.id).order('created_at',{ascending:false}).limit(100),
-    sb.from('group_members').select('group_id,role').eq('user_id',user.id)
-  ]);
+  const members=await sb.from('group_members').select('group_id,role').eq('user_id',user.id);
+  const memberIds=(members.data||[]).map(m=>m.group_id).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+  const groups=await sb.from('groups').select('id,name,description,city,category,created_by,cover_path,avatar_path,group_members(user_id),edited_at').or('visibility.eq.public,created_by.eq.'+user.id+(memberIds.length?',id.in.('+memberIds.join(',')+')':'')).order('created_at',{ascending:false}).limit(100);
   if(groups.error){plain($('groupList'),'تعذر تحميل المجموعات: '+groups.error.message);return}
   if(members.error){plain($('groupList'),'تعذر تحميل عضويات المجموعات: '+members.error.message);return}
   joinedGroups=new Map((members.data||[]).map(m=>[m.group_id,m.role]));
@@ -807,7 +806,7 @@ loadMessages = async function(){
   }
 
   const [result,members,prefs]=await Promise.all([
-    sb.from('messages').select('id,body,sender_id,created_at,attachment_path,attachment_type,reply_to_id,edited_at,audio_duration_seconds,call_session_id')
+    sb.from('messages').select('id,body,sender_id,created_at,attachment_path,attachment_type,reply_to_id,edited_at,audio_duration_seconds,call_session_id,deleted_at')
       .eq('conversation_id',requestedConversation).order('created_at',{ascending:false}).limit(rimOlderMessageLimit),
     sb.from('conversation_members').select('user_id,profiles(display_name,avatar_path,city)')
       .eq('conversation_id',requestedConversation),
@@ -816,7 +815,14 @@ loadMessages = async function(){
   if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
   if(result.error){body.textContent='تعذر تحميل الرسائل: '+result.error.message;return;}
 
-  const rows=(result.data||[]).reverse();
+  const allRows=(result.data||[]).reverse();
+  let hiddenIds=new Set();
+  if(allRows.length){
+    const hid=await sb.from('message_hidden_for_users').select('message_id').in('message_id',allRows.map(row=>row.id)).limit(1000);
+    if(requestId!==rimMessageLoadRequest||requestedConversation!==activeConversation)return;
+    if(!hid.error)hiddenIds=new Set((hid.data||[]).map(item=>item.message_id));
+  }
+  const rows=allRows.filter(row=>!hiddenIds.has(row.id));
   const rowById=new Map(rows.map(row=>[row.id,row]));
   window.rimV78MessageById=new Map(rows.map(row=>[row.id,row]));
   const others=(members.data||[]).filter(row=>row.user_id!==user.id);
@@ -862,8 +868,8 @@ loadMessages = async function(){
   for(const message of rows){
     const mine=message.sender_id===user.id;
     const bubble=document.createElement('div');
-    bubble.className='bubble '+(mine?'mine':'');
-    if(message.reply_to_id&&rowById.has(message.reply_to_id)){
+    bubble.className='bubble '+(mine?'mine':'')+(message.deleted_at?' rim-message-withdrawn':'');
+    if(message.reply_to_id&&rowById.has(message.reply_to_id)&&!message.deleted_at){
       const parent=rowById.get(message.reply_to_id);
       const quote=document.createElement('div');quote.className='rim-message-reply-quote';
       quote.textContent='رداً على: '+(parent.body||'مرفق').slice(0,110);bubble.append(quote);
@@ -872,7 +878,7 @@ loadMessages = async function(){
       const copy=document.createElement('div');copy.className='rim-message-copy';
       copy.textContent=message.body;bubble.append(copy);
     }
-    if(message.attachment_path){
+    if(message.attachment_path&&!message.deleted_at){
       const slot=document.createElement('div');
       slot.className='rim-message-media-pending';slot.textContent='جارٍ تحميل المرفق…';
       mediaSlotById.set(message.id,slot);bubble.append(slot);
@@ -880,7 +886,7 @@ loadMessages = async function(){
     const stamp=document.createElement('small');stamp.className='rim-message-stamp';
     stamp.textContent=displayTime(message.created_at)+(message.edited_at?' · عُدّلت':'');
     bubble.append(stamp);
-    rimBindMessageInteractions(bubble,message);
+    if(!message.deleted_at)rimBindMessageInteractions(bubble,message);
     bubbleById.set(message.id,bubble);
     body.append(bubble);
   }
@@ -2305,8 +2311,9 @@ function rimOpenMessageMenu(message,x,y){
     const createdAt=new Date(message.created_at).getTime();
     const canEdit=Number.isFinite(createdAt)&&Date.now()>=createdAt&&Date.now()-createdAt<=15*60*1000;
     if(canEdit)menu.append(rimMenuButton('تعديل الرسالة',async()=>{if(!message.body)return;const value=window.rimPrompt?await window.rimPrompt('عدّل نص الرسالة',message.body):prompt('عدّل نص الرسالة',message.body);if(value===null)return;const body=value.trim();if(!body||body.length>5000){rimV49Toast('النص غير صالح أو تجاوز 5000 حرف');return;}const changed=await sb.from('messages').update({body,edited_at:new Date().toISOString()}).eq('id',message.id).eq('sender_id',user.id);if(changed.error)rimV49Toast('تعذر تعديل الرسالة: '+changed.error.message);else await loadMessages();}));
-    menu.append(rimMenuButton('حذف الرسالة',async()=>{if(!(window.rimConfirm?await window.rimConfirm('هل تريد حذف هذه الرسالة؟','حذف'):confirm('هل تريد حذف هذه الرسالة؟')))return;const deleted=await sb.from('messages').delete().eq('id',message.id).eq('sender_id',user.id);if(deleted.error)rimV49Toast('تعذر حذف الرسالة: '+deleted.error.message);else{if(message.attachment_path)await sb.storage.from('rim-chat').remove([message.attachment_path]);await loadMessages();}} ,'danger'));
+    menu.append(rimMenuButton('إلغاء الإرسال للجميع',async()=>{if(!(window.rimConfirm?await window.rimConfirm('إلغاء إرسال هذه الرسالة للجميع؟','إلغاء الإرسال'):confirm('إلغاء إرسال هذه الرسالة للجميع؟')))return;const withdrawn=await sb.from('messages').update({deleted_at:new Date().toISOString(),deleted_by:user.id}).eq('id',message.id).eq('sender_id',user.id);if(withdrawn.error){rimV49Toast(/48 hours|expired/i.test(withdrawn.error.message||'')?'انتهت مدة إلغاء الإرسال (48 ساعة)':'تعذر إلغاء الإرسال: '+withdrawn.error.message);return;}if(message.attachment_path)void sb.storage.from('rim-chat').remove([message.attachment_path]);rimV49Toast('أُلغي إرسال الرسالة');await loadMessages();},'danger'));
   }
+  menu.append(rimMenuButton('حذف لدي فقط',async()=>{const hidden=await sb.from('message_hidden_for_users').insert({message_id:message.id,user_id:user.id});if(hidden.error&&hidden.error.code!=='23505'){rimV49Toast('تعذر الحذف: '+hidden.error.message);return;}rimV49Toast('حُذفت الرسالة من عندك فقط');await loadMessages();}));
   document.body.append(menu);
   requestAnimationFrame(place);
   const closeOutside=event=>{

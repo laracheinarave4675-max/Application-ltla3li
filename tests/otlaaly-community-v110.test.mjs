@@ -4,12 +4,12 @@ import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
-test('v110 assets are linked and precached in the v116 shell',()=>{
+test('v110 assets are linked and precached in the v113 shell',()=>{
  const html=read('index.html'),sw=read('sw.js'),reg=read('scripts/legacy-local-shell-v90.js');
  for(const f of ['/otlaaly-follow-v110.js','/otlaaly-comments-v110.js','/otlaaly-v110.css'])assert.ok(html.includes(f)&&sw.includes("'"+f+"'"),f);
- assert.ok(html.includes('name="app-version" content="116"'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v116'"));
- assert.ok(reg.includes('/sw.js?v=116'));
+ assert.ok(html.includes('name="app-version" content="119"'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v119'"));
+ assert.ok(reg.includes('/sw.js?v=119'));
  assert.ok(html.includes('data-filter="following">الاشتراكات</button>'));
 });
 

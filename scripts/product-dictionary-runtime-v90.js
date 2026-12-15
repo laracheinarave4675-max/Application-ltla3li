@@ -81,6 +81,7 @@ function renderStoryViewer(){
  const image=$('rimStoryViewerImage');if(item.media_path){image.hidden=false;window.rimSetPostMedia(image,item.media_path);image.onerror=()=>{image.hidden=true}}else{image.hidden=true;image.removeAttribute('src')}
  $('rimStoryProgress').style.background='linear-gradient(90deg,#22c58d '+Math.round((storyIndex+1)/storyItems.length*100)+'%,#ffffff35 0)';
  $('rimStoryPrev').disabled=storyIndex===0;$('rimStoryNext').textContent=storyIndex===storyItems.length-1?'إغلاق':'التالي';$('rimStoryDelete').hidden=item.user_id!==user?.id;
+ document.dispatchEvent(new CustomEvent('rim:story-render',{detail:{id:item.id,ownerId:item.user_id,mine:item.user_id===user?.id}}));
 }
 function openStoryGroup(ownerId){storyOwner=storyGroups.find(group=>group.id===ownerId);if(!storyOwner)return;storyItems=storyOwner.items;storyIndex=0;renderStoryViewer();$('rimStoryViewerDialog')?.showModal()}
 $('rimStories')?.addEventListener('click',event=>{const button=event.target.closest('[data-story-owner]');if(button)openStoryGroup(button.dataset.storyOwner)});

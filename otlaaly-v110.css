@@ -57,3 +57,59 @@ html body .rim-comment-actions button.rim-comment-edit,html body .rim-comment-ac
 html body .rim-comment-actions button.rim-comment-delete{color:var(--o-danger)!important}
 html body .rim-comment-replies .rim-comment-avatar{display:none}
 html body .rim-comment-replies .rim-comment-row{gap:0}
+
+/* v117: دعوات الجروبات وطلبات الانضمام */
+html body .o-gaccess{display:flex;flex-direction:column;gap:10px;margin:0 0 12px}
+html body .o-gaccess:empty{display:none}
+html body .o-gsec{padding:12px;border:1px solid var(--o-line);border-radius:16px;background:var(--o-surface);color:var(--o-ink)}
+html body .o-gsec-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+html body .o-gbadge{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;margin-inline-start:6px;border-radius:999px;background:var(--o-brand);color:#fff;font-size:12px;font-weight:700}
+html body .o-gdir>summary{cursor:pointer;font-weight:600;list-style:none}
+html body .o-gdir>summary::-webkit-details-marker{display:none}
+html body .o-gdir-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+html body .o-grow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--o-line);border-radius:14px;background:var(--o-bg)}
+html body .o-grow[hidden]{display:none}
+html body .o-grow-info{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+html body .o-grow-info small,html body .o-muted{color:var(--o-muted);font-size:13px}
+html body .o-grow-actions{display:flex;gap:6px;flex:none}
+html body .o-grow button{min-height:36px;padding:2px 14px;border-radius:999px;font-size:13px}
+html body .o-greq{align-items:flex-start;flex-wrap:wrap}
+html body .o-greq-msg{margin:6px 0 0;padding:8px 10px;border-radius:12px;background:var(--o-surface);font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+html body .o-gaccess-actions{display:contents}
+html body .o-gaccess-actions .o-gbadge{margin-inline-start:6px}
+html body .o-modal{position:fixed;inset:0;z-index:2000;display:grid;place-items:end center;background:rgba(0,0,0,.45)}
+html body .o-modal-box{width:min(520px,100%);max-height:86vh;display:flex;flex-direction:column;border-radius:20px 20px 0 0;background:var(--o-surface);color:var(--o-ink);box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+html body .o-modal-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px;border-bottom:1px solid var(--o-line)}
+html body .o-modal-close{min-width:36px;min-height:36px;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;cursor:pointer}
+html body .o-modal-body{display:flex;flex-direction:column;gap:10px;padding:14px 16px 20px;overflow:auto}
+html body .o-gtext{width:100%;padding:10px 12px;border:1px solid var(--o-line);border-radius:14px;background:var(--o-bg);color:var(--o-ink);font:inherit;resize:vertical}
+html body .o-gresults{display:flex;flex-direction:column;gap:8px}
+html body .rim-group-content{min-width:0}
+html body .rim-group-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+html body .rim-group-actions button{flex:0 0 auto;width:auto;min-width:0;min-height:34px;padding:2px 12px;border-radius:999px;font-size:12.5px;white-space:nowrap}
+
+/* v118: التفاعلات الست، اقتباس إعادة النشر، مشاهدات القصص */
+html body .o-react-btn.on{font-weight:700}
+html body .o-react-btn.o-react-like,html body .o-react-btn.o-react-wow,html body .o-react-btn.o-react-sad{color:var(--o-brand)}
+html body .o-react-btn.o-react-love,html body .o-react-btn.o-react-angry{color:var(--o-danger)}
+html body .o-react-btn.o-react-haha{color:var(--o-gold,var(--o-brand))}
+html body .o-react-bar{position:fixed;z-index:3000;display:flex;gap:2px;padding:6px 8px;border:1px solid var(--o-line);border-radius:999px;background:var(--o-surface);box-shadow:0 8px 28px rgba(0,0,0,.28)}
+html body .o-react-opt{width:42px;height:42px;border:0;border-radius:50%;background:transparent;font-size:26px;line-height:1;cursor:pointer;transition:transform .12s ease}
+html body .o-react-opt:hover,html body .o-react-opt:focus-visible{transform:scale(1.28) translateY(-4px)}
+html body .o-quotes{display:flex;flex-direction:column;gap:6px;margin:8px 0 2px;padding:8px 12px;border-inline-start:3px solid var(--o-brand);border-radius:10px;background:var(--o-bg)}
+html body .o-quote{margin:0;font-size:14px;line-height:1.6;color:var(--o-ink);overflow-wrap:anywhere}
+html body .o-quote[hidden]{display:none}
+html body .o-quote b{color:var(--o-ink)}
+html body .o-quote-more{align-self:flex-start;border:0;background:transparent;color:var(--o-brand);font:inherit;font-size:13px;cursor:pointer;padding:2px 0}
+html body .o-story-views{min-height:36px;padding:2px 14px;border-radius:999px;font-size:13px}
+html body #rimStoryViewerDialog .o-modal{z-index:10}
+html body #rimStoryViewerDialog .o-modal-body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+
+/* v119: إعادات النشر في الصفحة الرئيسية، والرسائل الملغاة */
+html body .o-repost-head{display:flex;flex-direction:column;gap:6px;margin:0 0 10px;padding:8px 12px;border-radius:12px;background:var(--o-bg);border:1px solid var(--o-line);color:var(--o-muted);font-size:13px}
+html body .o-repost-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+html body .o-repost-line b{color:var(--o-ink)}
+html body .o-repost-icon{color:var(--o-brand);font-weight:700}
+html body .o-repost-quote{margin:0;color:var(--o-ink);font-size:15px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
+html body .bubble.rim-message-withdrawn{opacity:.8;background:transparent!important;border:1px dashed var(--o-line);box-shadow:none}
+html body .bubble.rim-message-withdrawn .rim-message-copy{font-style:italic;color:var(--o-muted)!important}
