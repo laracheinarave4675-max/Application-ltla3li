@@ -1,3 +1,4 @@
+# one-time archive installer trigger, compatible with Node 24 TAP output
 # one-time archive installer trigger
 name: Apply uploaded v119 bundle
 
@@ -81,7 +82,7 @@ jobs:
           node --test tests/*.test.mjs > /tmp/v119-full-tests.log 2>&1
           status=$?
           set -e
-          summary="$(grep -E '^# (tests|pass|fail|skipped) ' /tmp/v119-full-tests.log | tail -n 4 | tr '\n' '; ')"
+          summary="$(grep -E '^[#ℹ] (tests|pass|fail|skipped) ' /tmp/v119-full-tests.log | tail -n 4 | tr '\n' '; ' || true)"
           {
             echo "### Full regression suite"
             echo
@@ -93,7 +94,7 @@ jobs:
               echo "Some repository static-contract tests still fail; inspect the run logs. The v117-v119 feature tests above are a separate required green gate."
               echo
               echo 'Failing test names:'
-              grep -E '^not ok [0-9]+ - ' /tmp/v119-full-tests.log || true
+              grep -E '^(not ok [0-9]+ - |✖ )' /tmp/v119-full-tests.log || true
             fi
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Commit unpacked source files to the deployment branch
