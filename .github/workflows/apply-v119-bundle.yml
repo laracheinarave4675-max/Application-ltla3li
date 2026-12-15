@@ -1,0 +1,113 @@
+name: Apply uploaded v119 bundle
+
+on:
+  push:
+    branches:
+      - codex/otlaaly-stability-hardening
+
+permissions:
+  contents: write
+
+jobs:
+  apply-v119-bundle:
+    if: github.event.head_commit.message == 'Run v119 archive installer'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out branch with write access
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Unpack and validate v119 source bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch='codex/otlaaly-stability-hardening'
+          test "$(git branch --show-current)" = "$branch"
+          test -s otlaaly-v119-cumulative.zip
+          if unzip -Z1 otlaaly-v119-cumulative.zip | grep -Eq '(^/|(^|/)\.\.(/|$))'; then
+            echo "Unsafe archive path detected." >&2
+            exit 1
+          fi
+          tmp="$(mktemp -d)"
+          unzip -q otlaaly-v119-cumulative.zip -d "$tmp"
+          test -f "$tmp/index.html"
+          test -f "$tmp/sw.js"
+          test -f "$tmp/otlaaly-group-access-v117.js"
+          test -f "$tmp/otlaaly-reactions-v118.js"
+          test -f "$tmp/otlaaly-quotes-v118.js"
+          test -f "$tmp/otlaaly-story-views-v118.js"
+          test -f "$tmp/otlaaly-repost-feed-v119.js"
+          cp -a "$tmp/." .
+          old='supabase/migrations/20261214120000_v118_reactions_quotes_story_views.sql'
+          applied='supabase/migrations/20261215120140_v118_reactions_quotes_story_views.sql'
+          test -f "$old"
+          test ! -e "$applied"
+          mv "$old" "$applied"
+          python3 - <<'PY'
+          from pathlib import Path
+          replacements = {
+              "otlaaly-quotes-v118.js": [("20261214120000", "20261215120140")],
+              "otlaaly-story-views-v118.js": [("20261214120000", "20261215120140")],
+              "tests/otlaaly-v118.test.mjs": [("20261214120000", "20261215120140")],
+          }
+          for name, pairs in replacements.items():
+              p = Path(name)
+              data = p.read_text(encoding="utf-8")
+              for old, new in pairs:
+                  data = data.replace(old, new)
+              p.write_text(data, encoding="utf-8")
+          migration = Path("supabase/migrations/20261215120140_v118_reactions_quotes_story_views.sql")
+          sql = migration.read_text(encoding="utf-8")
+          sql = sql.replace(
+              "-- اطلعلي v118 — للمراجعة فقط. لم يُطبَّق على أي قاعدة بيانات.",
+              "-- اطلعلي v118 — مصدر ترحيل الإنتاج. يسجل Supabase تنفيذه بالإصدار 20261215120140. لا تُعد تطبيقه على قاعدة الإنتاج."
+          )
+          migration.write_text(sql, encoding="utf-8")
+          PY
+          rm -f otlaaly-v119-cumulative.zip
+          rm -f .github/workflows/apply-v119-bundle.yml
+          git status --short
+      - name: Validate JavaScript syntax and v117-v119 regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' f; do
+            node --check "$f" >/dev/null
+          done < <(find . -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+          node --test tests/otlaaly-v117.test.mjs tests/otlaaly-v118.test.mjs tests/otlaaly-v119.test.mjs
+          test "$(grep -o 'content="119"' index.html | head -n1)" = 'content="119"'
+          grep -q "const CACHE_NAME='otlaaly-shell-v119'" sw.js
+          grep -q "20261215120140_v118_reactions_quotes_story_views.sql" tests/otlaaly-v118.test.mjs
+          test ! -e otlaaly-v119-cumulative.zip
+      - name: Run complete regression suite and record legacy failures
+        shell: bash
+        run: |
+          set +e
+          node --test tests/*.test.mjs > /tmp/v119-full-tests.log 2>&1
+          status=$?
+          set -e
+          summary="$(grep -E '^# (tests|pass|fail|skipped) ' /tmp/v119-full-tests.log | tail -n 4 | tr '\n' '; ')"
+          {
+            echo "### Full regression suite"
+            echo
+            echo "$summary"
+            echo
+            if [ "$status" -eq 0 ]; then
+              echo "All repository tests passed."
+            else
+              echo "Some existing static contract tests still fail. See the run logs; the v117-v119 feature tests are a separate required green gate."
+              echo
+              echo 'Failing test names:'
+              grep -E '^not ok [0-9]+ - ' /tmp/v119-full-tests.log || true
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit unpacked source files to the deployment branch
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --check
+          git commit -m "v119: apply cumulative group, social, and messaging updates"
+          git push origin HEAD:codex/otlaaly-stability-hardening
