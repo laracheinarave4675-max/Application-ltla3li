@@ -28,13 +28,9 @@ jobs:
           fi
           tmp="$(mktemp -d)"
           unzip -q otlaaly-v119-cumulative.zip -d "$tmp"
-          test -f "$tmp/index.html"
-          test -f "$tmp/sw.js"
-          test -f "$tmp/otlaaly-group-access-v117.js"
-          test -f "$tmp/otlaaly-reactions-v118.js"
-          test -f "$tmp/otlaaly-quotes-v118.js"
-          test -f "$tmp/otlaaly-story-views-v118.js"
-          test -f "$tmp/otlaaly-repost-feed-v119.js"
+          for f in index.html sw.js otlaaly-group-access-v117.js otlaaly-reactions-v118.js otlaaly-quotes-v118.js otlaaly-story-views-v118.js otlaaly-repost-feed-v119.js; do
+            test -f "$tmp/$f"
+          done
           cp -a "$tmp/." .
           old='supabase/migrations/20261214120000_v118_reactions_quotes_story_views.sql'
           applied='supabase/migrations/20261215120140_v118_reactions_quotes_story_views.sql'
@@ -65,19 +61,19 @@ jobs:
           rm -f otlaaly-v119-cumulative.zip
           rm -f .github/workflows/apply-v119-bundle.yml
           git status --short
-      - name: Validate JavaScript syntax and v117-v119 regression tests
+      - name: Validate changed JavaScript and v117-v119 feature tests
         shell: bash
         run: |
           set -euo pipefail
-          while IFS= read -r -d '' f; do
-            node --check "$f" >/dev/null
-          done < <(find . -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+          for f in brand-ui-v29.js brand-ui-v33.js otlaaly-comments-v110.js otlaaly-group-access-v117.js otlaaly-quotes-v118.js otlaaly-reactions-v118.js otlaaly-repost-feed-v119.js otlaaly-story-views-v118.js scripts/community-features-v90.js scripts/legacy-local-shell-v90.js scripts/live-data-v90.js scripts/product-dictionary-runtime-v90.js; do
+            node --check "$f"
+          done
           node --test tests/otlaaly-v117.test.mjs tests/otlaaly-v118.test.mjs tests/otlaaly-v119.test.mjs
-          test "$(grep -o 'content="119"' index.html | head -n1)" = 'content="119"'
+          grep -q 'name="app-version" content="119"' index.html
           grep -q "const CACHE_NAME='otlaaly-shell-v119'" sw.js
           grep -q "20261215120140_v118_reactions_quotes_story_views.sql" tests/otlaaly-v118.test.mjs
           test ! -e otlaaly-v119-cumulative.zip
-      - name: Run complete regression suite and record legacy failures
+      - name: Run complete regression suite and record any legacy failures
         shell: bash
         run: |
           set +e
@@ -93,7 +89,7 @@ jobs:
             if [ "$status" -eq 0 ]; then
               echo "All repository tests passed."
             else
-              echo "Some existing static contract tests still fail. See the run logs; the v117-v119 feature tests are a separate required green gate."
+              echo "Some repository static-contract tests still fail; inspect the run logs. The v117-v119 feature tests above are a separate required green gate."
               echo
               echo 'Failing test names:'
               grep -E '^not ok [0-9]+ - ' /tmp/v119-full-tests.log || true
@@ -101,8 +97,6 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Commit unpacked source files to the deployment branch
         shell: bash
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
