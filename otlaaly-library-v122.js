@@ -87,7 +87,7 @@ function scheduleSearch(){
  if(state.debounceTimer)clearTimeout(state.debounceTimer);
  const query=$('rimLibrarySearchInput').value.trim();
  if(query.length<2){
-  cancelPendingSearch();setResultMeta('بانتظار عبارة البحث');
+  cancelPendingSearch();$('rimLibraryLoadMore').hidden=true;setResultMeta('بانتظار عبارة البحث');
   status('اكتب كلمتين أو أكثر من حروف البحث، أو اختر موضوعًا مقترحًا.','info');
   $('rimLibraryResults').replaceChildren();return;
  }
