@@ -468,3 +468,6 @@ The user confirmed that the following are required Library roadmap items and mus
 - Offline eligibility depends on item metadata, actual file list, browser CORS, network, storage quota and source terms. If a normal public PDF cannot be fetched, the app leaves the book online-only.
 - No physical Android installed-PWA test has been completed by this change.
 - Render auto-deploy remains disabled. Do not call v126 live until exact-head CI gates pass and manual Render deployment reaches Live on the resulting SHA.
+
+- v126 follow-up hardening: the service worker now falls back from an exact query-string cache lookup to the pre-cached pathname, so versioned script requests can reuse the shell assets already cached for offline use.
+- v126 sync hardening: legacy saved-book imports receive an epoch timestamp so existing cloud tombstones win over older local favorites; overlapping writes set a queued resync flag instead of being silently dropped.

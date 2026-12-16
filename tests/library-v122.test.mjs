@@ -119,3 +119,9 @@ test('Open Library contributes catalogue metadata only when a valid Internet Arc
  assert.match(source,/if\(!safeId\(rawId\)\|\|seen\.has\(rawId\)\)return/);
  assert.match(source,/Open Library metadata/);
 });
+
+test('versioned PWA requests can reuse unversioned pre-cached shell assets while offline',()=>{
+ const sw=read('sw.js');
+ assert.match(sw,/c\.match\(q\)\|\|await c\.match\(u\.pathname\)/);
+ assert.ok(sw.includes("'/otlaaly-library-state-v126.js'"));
+});
