@@ -132,3 +132,59 @@ Build the Library in phases, integrating into the current app:
 ## 9. Conversation handoff instruction
 
 When continuing this project in a new conversation, first read this file from the GitHub branch `codex/otlaaly-stability-hardening`. Then verify the live branch HEAD and current Render status before editing. Treat this document as a checkpoint, not as proof that any not-yet-done implementation work exists. Update this document with a new commit SHA and new verified test/deploy facts at each milestone.
+
+
+## 10. Phase A — extended inspection and source research (2026-12-16)
+
+### Script order and authentication lifecycle
+- The relevant markup in `index.html` loads `scripts/legacy-local-shell-v90.js` first, then the authentication dialog and TUS client, then `scripts/supabase-bootstrap-v90.js`, followed by live-data/community/UI features.
+- The Supabase bootstrap creates the client and assigns `window.rimSupabase = sb` synchronously, then registers `sb.auth.onAuthStateChange` and calls `sb.auth.getSession()` to initialize the signed-in user/profile.
+- The authenticated `user` variable is closure-local inside the bootstrap IIFE; a library module must not depend on reading that variable. It should use the existing global Supabase client, its documented `auth.getSession()` and `auth.onAuthStateChange()` APIs, and its own explicit loading/auth state.
+- Load a new library module after the Supabase bootstrap script. It may render public catalogue discovery before sign-in if product policy allows, while requiring a valid session only for personal shelves, bookmarks, private uploads, and saved progress.
+- Preserve existing login code; do not introduce a second authentication implementation.
+
+### PWA cache and asset ordering
+- Current service worker cache is `otlaaly-shell-v121`.
+- `sw.js` has a manually maintained `CORE_ASSETS` list. Assets in this list are cached and served cache-first; a newly added library module, stylesheet, PDF.js worker/runtime, or other same-origin reader file must be handled deliberately.
+- For a library release: add the new app-owned assets to `CORE_ASSETS`, increment the shell cache version (e.g. v122 only when the release is ready), version the new script references consistently, and test first-install/update/old-cache cleanup on a real mobile PWA.
+- Third-party reader assets should be pinned to an exact release; do not use floating `latest` CDN URLs.
+
+### Current source research
+- Internet Archive has an official Advanced Search API and a cursor-based Scraping API. Sorted paged Advanced Search is limited to 10,000 results; the Scraping API is intended for cursor-based deeper paging. This is not a reason to crawl or pre-download their whole catalogue. Use user-initiated paged searches and cache carefully.
+  - Docs: https://doc-tools.readthedocs.io/en/ia-test-gsod/item-search-apis.html
+- Internet Archive's Book Services documentation distinguishes millions of publicly accessible texts from Open Library's much larger bibliographic catalogue, where many records are records-only or controlled reading/borrowing. Their documentation says content may be available in different capacities; do not claim all catalogue records are unrestricted books.
+  - Docs: https://doc-tools.readthedocs.io/en/ia-test-gsod/book-services.html
+- Internet Archive BookReader officially supports iframe embedding. Current BookReader repository docs list the `/embed/{identifier}` URL form and iframe messaging; Open Library's BookReader guide also documents `?ui=embed` and capabilities including zoom, page modes, RTL progression, and search. Confirm the exact URL and availability per item at runtime; only use the embed for items whose access status permits it.
+  - Docs: https://github.com/internetarchive/bookreader
+  - Docs: https://openlibrary.org/dev/docs/bookreader
+- BookReader v5 is currently described by its repository as beta and warns of possible public API changes. Prefer the stable hosted embed rather than bundling its beta JS into the app; monitor the project before any custom local integration.
+- Open Library API guidelines say its APIs are for human-centered, time-sensitive discovery, not bulk metadata harvesting or a high-traffic commercial backend. It asks applications to register their use case, identify themselves with a User-Agent/contact, cache responses, and notes 1 req/sec by default or 3 req/sec when identified. Do not rely on it as the sole catalogue backend.
+  - Docs: https://openlibrary.org/developers/api
+- Project Gutenberg's terms advise non-US users to verify local copyright status; prohibit large-scale deep-linking to its hosted ebook files; and require OPDS apps to use an identifying User-Agent/contact and limit requests. Avoid a Gutenberg file-mirroring or ad-supported proxy approach unless licensing/permissions and catalog-feed terms are reviewed and satisfied.
+  - Terms: https://www.gutenberg.org/policy/terms_of_use.html
+- Google Books has an official Embedded Viewer API for book previews. Use only where the specific record provides an allowed preview; never present a preview as a full free copy.
+  - Docs: https://developers.google.com/books/docs/viewer/developers_guide
+- Mozilla PDF.js official getting-started page currently identifies stable v6.5.438 and advises customizing/re-skinning the viewer if embedding it in an app. This is a candidate for in-app PDF rendering; pin the exact tested release and verify worker compatibility with this app's static/PWA setup.
+  - Docs: https://mozilla.github.io/pdf.js/getting_started/
+- EPUB.js latest release found in its official repository is v0.3.88. It is a candidate only after testing RTL, Arabic font rendering, navigation, and security on actual EPUB samples.
+  - Releases: https://github.com/futurepress/epub.js/releases
+
+### Updated technical direction
+- First source prototype should prioritize Internet Archive records with official in-app BookReader embedding, not an all-provider aggregator on day one.
+- Initial catalogue search must use one page at a time, show honest availability states, and preserve the provider identifier and canonical source metadata.
+- Reader navigation must stay on the Otlaaly screen; iframe navigation is contained in the reader area. Validate postMessage events by expected origin and expected iframe window before saving page/mode progress.
+- Private user-uploaded PDFs remain separate from public catalogue books. Their existing bucket stays private and owner-only.
+- Gutenberg integration is deferred pending a closer review of its catalog-feed/permission conditions and country-specific copyright implications. Open Library is optional discovery, subject to registration/rate limits/caching. Google Books is preview-only.
+
+## 11. Updated exact stopping point and next tasks
+
+- Additional completed work: verified script load order; verified Supabase client/auth lifecycle; verified current service worker cache strategy; checked official Internet Archive search/BookReader documentation, Open Library API guidelines, Project Gutenberg terms, Google Books embedded preview docs, and current PDF.js/EPUB.js release documentation.
+- Still no code changes to the library UI, no library migrations, no new Edge Functions, no installed reader runtime, and no library-related production DB changes.
+- The durable handoff document itself was added to this branch in commit `ef73285da79a5c1f2f4b46246f326e37a6799431`; this only changes documentation and was not deployed to Render.
+- Immediate next implementation steps:
+  1. Write tests for a normalized Internet Archive result model, status mapping, safe embed URL generation, iframe origin/message validation, and no top-level external navigation.
+  2. Add a dedicated library screen/module/style after Supabase bootstrap, keeping public discovery and personal user files separate.
+  3. Prototype one-page paginated Internet Archive search and BookReader embed with an explicitly verified sample identifier; manually test on desktop and Android/PWA before broadening providers.
+  4. Add PDF.js for supported private PDFs with a pinned release and local worker; add EPUB support only after separate RTL/security tests.
+  5. Design user reading-progress/bookmark tables and catalogue cache only after the MVP UI/data flow is validated; add a migration with explicit RLS and no changes to current private document policies.
+  6. Run targeted + full existing regression tests, then update this file before any release commit/deploy.
