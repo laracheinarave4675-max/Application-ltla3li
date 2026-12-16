@@ -1,0 +1,18 @@
+/* Otlaaly Library v122 */
+.rim-library-intro{margin-bottom:14px}.rim-library-note{line-height:1.75;color:var(--muted,#777)}
+.rim-library-searchbar{display:flex;gap:8px;align-items:center;margin:14px 0}.rim-library-searchbar input{flex:1;min-width:0}
+.rim-library-language{max-width:220px;margin:4px 0 12px}.rim-library-status{padding:10px 12px;border-radius:12px;background:var(--soft,#f4f6f5);margin:10px 0;font-size:.92rem}
+.rim-library-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 10px}.rim-library-section-head h3{margin:0}
+.rim-library-results,.rim-library-saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.rim-library-book{display:flex;gap:11px;min-width:0;padding:11px;border:1px solid var(--border,#ddd);border-radius:14px;background:var(--card,#fff)}
+.rim-library-book>img{width:76px;height:112px;object-fit:cover;border-radius:7px;background:var(--soft,#eee);flex:0 0 76px}
+.rim-library-cover-empty{visibility:hidden}.rim-library-book-body{min-width:0;display:flex;flex-direction:column;gap:5px}.rim-library-book h4{margin:0;font-size:.98rem;line-height:1.45;overflow-wrap:anywhere}.rim-library-book p{margin:0;font-size:.84rem;color:var(--muted,#777)}
+.rim-library-book small{color:var(--muted,#777)}.rim-library-availability{font-size:.75rem;color:var(--muted,#777)}
+.rim-library-book-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.rim-library-book-actions button{font-size:.8rem;padding:7px 9px}
+.rim-library-load-more{display:block;margin:16px auto}.rim-library-private{margin-top:24px;padding-top:12px;border-top:1px solid var(--border,#ddd)}
+.rim-library-private-file{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--border,#ddd)}.rim-library-private-file span{overflow-wrap:anywhere}
+.rim-library-reader{position:relative;min-height:70vh}.rim-library-reader-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;position:sticky;top:0;background:var(--bg,white);z-index:2}
+.rim-library-reader-titles{flex:1;min-width:120px;display:flex;flex-direction:column;gap:3px}.rim-library-reader-titles small{color:var(--muted,#777)}
+.rim-library-reader-frame{display:block;width:100%;height:min(78vh,900px);border:1px solid var(--border,#ddd);border-radius:12px;background:#fff}
+.rim-library-reader-footer{padding:10px;color:var(--muted,#777);font-size:.86rem}
+@media(max-width:520px){.rim-library-results,.rim-library-saved{grid-template-columns:1fr}.rim-library-searchbar{align-items:stretch}.rim-library-reader-frame{height:75vh}.rim-library-reader-head{gap:6px}.rim-library-reader-head button{font-size:.82rem}}

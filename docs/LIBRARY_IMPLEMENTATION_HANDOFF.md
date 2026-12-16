@@ -188,3 +188,19 @@ When continuing this project in a new conversation, first read this file from th
   4. Add PDF.js for supported private PDFs with a pinned release and local worker; add EPUB support only after separate RTL/security tests.
   5. Design user reading-progress/bookmark tables and catalogue cache only after the MVP UI/data flow is validated; add a migration with explicit RLS and no changes to current private document policies.
   6. Run targeted + full existing regression tests, then update this file before any release commit/deploy.
+
+
+## 12. Library v122 — first implementation committed (2026-12-16)
+
+- Implemented a new in-app Library catalogue screen in `index.html`.
+- Added client-side, paginated Internet Archive Advanced Search (20 results/page) for text items; supports Arabic/French/English language filter.
+- Normalizes provider records and rejects unsafe identifiers; creates only the official `https://archive.org/embed/{identifier}?ui=embed` reader URL.
+- Book cards show a clear note that availability must be checked at open time; they do not promise full free access or downloads.
+- Added in-app reader shell using the Internet Archive hosted BookReader embed. Reader stays in the Otlaaly screen; iframe is sandboxed with scripts/same-origin/forms only, and uses no top-level external navigation.
+- Added locally saved book list (device-local only) and separate private-PDF list. Legacy `rim_pdfs` data URLs remain on-device; the module adds a read-in-app action using a Blob URL in an iframe. It does not upload these files or change the existing private Supabase bucket.
+- Added dedicated CSS and script, updated PWA shell cache to v122 and precache list.
+- No Supabase migration, Edge Function, RLS or Storage policy changes were made.
+- Important limitation: the catalogue is a live search against Internet Archive, not a bulk local mirror. Some records will not have a full reader, may require a borrow/login, or may not be readable. No progress-position persistence for the embedded BookReader is implemented yet.
+- Important implementation caution: the existing legacy PDF upload still uses a 900 KB localStorage cap. This version does not claim cloud synchronization or offline PDF persistence.
+- QA status at commit time: syntax and automated app integration checks are still pending; do not deploy until these pass and a manual browser/mobile test confirms actual IA iframe behavior and PDF opening.
+- Immediate next step: run JS syntax checks and repository tests; inspect generated HTML/CSS/JS integration; fix issues; then verify the Internet Archive reader embed on desktop and Android/PWA before considering production deployment.
