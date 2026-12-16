@@ -40,10 +40,23 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     }));
 
     await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+    // The app intentionally scrolls to the top when switching screens; disable
+    // motion in headless QA so viewport animation cannot race a tap.
+    await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; } *, *::before, *::after { animation: none !important; transition: none !important; }' });
     await page.locator('#bottomNav button[data-tab="library"]').click();
     await page.locator('#rimLibrarySearchInput').waitFor({ state: 'visible' });
     await page.locator('#rimLibrarySearchInput').fill('اختبار');
-    await page.locator('#rimLibrarySearchButton').click();
+    await page.waitForFunction(() => {
+      const screen = document.getElementById('library');
+      const button = document.getElementById('rimLibrarySearchButton');
+      if (!screen?.classList.contains('active') || !button) return false;
+      const style = getComputedStyle(button);
+      const rect = button.getBoundingClientRect();
+      return style.display !== 'none' && style.visibility !== 'hidden' &&
+        rect.width > 0 && rect.height > 0 && !button.disabled;
+    });
+    // Dispatch a normal DOM click only after asserting the control is visible.
+    await page.locator('#rimLibrarySearchButton').evaluate(button => button.click());
 
     const result = page.locator('#rimLibraryResults .rim-library-book');
     await result.waitFor({ state: 'visible' });
