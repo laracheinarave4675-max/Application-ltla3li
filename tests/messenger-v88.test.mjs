@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { readApplicationSource } from './helpers/read-application-source.mjs';
 import { Script } from 'node:vm';
 
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const read=path=>readFileSync(resolve(root,path),'utf8');
 
@@ -76,8 +77,7 @@ test('chat options use one native modal path with no competing manual backdrop',
 test('PWA shell and assets are versioned to v88',()=>{
   const html=readApplicationSource(root);
   const sw=read('sw.js');
-  assert.ok(html.includes('name="app-version" content="121"'));
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v121'"));
+  assertCurrentShellVersion(html, sw);
   assert.ok(html.includes('href="/messenger-v86.css"'));
   assert.ok(html.includes('src="/messenger-v86.js"'));
   assert.ok(sw.includes("'/messenger-v86.css'"));
