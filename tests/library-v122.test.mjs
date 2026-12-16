@@ -23,3 +23,10 @@ test('library keeps personal PDFs in existing local storage and does not change 
  assert.match(source,/localStorage\.getItem\('rim_pdfs'\)/);
  assert.doesNotMatch(source,/SUPABASE_SERVICE_ROLE_KEY|service_role/i);
 });
+
+test('library pagination can be retried after a failed archive request',()=>{
+ const source=read('otlaaly-library-v122.js');
+ assert.match(source,/if\(reset\)\{state\.page=1;state\.items=\[\];state\.query=q;state\.language=\$\('rimLibraryLanguage'\)\.value;\$\('rimLibraryLoadMore'\)\.hidden=true\}/);
+ assert.match(source,/catch\(e\)\{if\(!reset\)state\.page=Math\.max\(1,state\.page-1\)/);
+ assert.match(source,/finally\{state\.loading=false;\$\('rimLibrarySearchButton'\)\.disabled=false;\$\('rimLibraryLoadMore'\)\.disabled=false\}/);
+});
