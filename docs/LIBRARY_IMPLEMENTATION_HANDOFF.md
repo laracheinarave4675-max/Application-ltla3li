@@ -394,3 +394,44 @@ The user confirmed that the following are required Library roadmap items and mus
 - Current Library saved shelf is stored locally under `rim_library_saved_v122` and capped at 200 items. No reading progress, in-reader bookmarks, or reading history are implemented. The PDF shelf still reads local `rim_pdfs`.
 - Existing v124 focused release gates: `library-regression`, `library-browser`, and `internet-archive-smoke`. The broader static-contract job has 17 known pre-existing unrelated group/messenger/social failures and must not be weakened or hidden.
 - Keep this roadmap section current after each milestone, noting exact commit SHA, tested Actions run and job results, Render deployment ID/status, and device-test limitations.
+
+## 22. Library v125 — localized reader loading feedback and locale limitation (2026-12-16)
+
+### Implemented on the working branch
+
+- Bumped the app shell to v125:
+  - HTML app version 125.
+  - Library CSS/JS query strings v125.
+  - Service-worker cache `otlaaly-shell-v125`.
+  - Legacy service-worker registration query v125.
+- Added a visible, accessible in-app reader loading overlay above the Internet Archive iframe and local PDF iframe. It includes an animated spinner, explanatory text, a polite live status announcement, and a retry button when the iframe navigation does not complete within 25 seconds.
+- Loading/timeout copy switches between Arabic and French based on the app's active `window.rimLanguage` / `rim_language` setting. The browser test changes the application language to French and verifies the reader loading message is French.
+- On iframe navigation completion the overlay moves to a short settling phase and then hides. Important limitation: a cross-origin iframe's generic `load` event confirms document navigation, not that every scanned page image is ready. This implementation prevents the immediate unexplained black-screen appearance during navigation, but it does not claim to detect the first fully rendered book page. The official hosted embed currently exposes no verified ready event for the parent app.
+- A 25-second navigation timeout presents a localized explanation and retry action rather than leaving the user with an unexplained blank surface.
+- Existing reader controls remain above the overlay so the user can close the reader while a book is loading.
+
+### Internet Archive embedded-menu localization investigation
+
+- The reported side/three-dot menu is rendered inside the cross-origin Internet Archive BookReader iframe, not by Otlaaly.
+- The active app language is already available in `window.rimLanguage` and `document.documentElement.lang`, and the new Otlaaly-owned loading UI respects it.
+- Inspection of the official BookReader options and iframe plugin found no documented reader-UI locale/language option in the hosted embed configuration. The documented iframe messaging plugin exposes the `bookReaderFragmentChange` message for page/mode fragment synchronization; it does not expose a parent API to translate or restyle the reader's internal menu.
+- Because the iframe is cross-origin, Otlaaly cannot safely change its internal menu DOM or CSS. Do not inject scripts/styles into it and do not append an undocumented `lang`/locale query parameter.
+- Therefore, the internal Archive menu language is **not yet fixed** by v125. A real solution requires a controlled reader UI: evaluate a self-hosted/customized BookReader with a complete Arabic/French UI, check its licence/deployment obligations and exact provider integration, and test it separately before replacing the hosted embed. An Otlaaly-native menu can only replace those controls for which an officially supported reader messaging/API exists; do not claim it is equivalent without testing.
+
+### Verification on exact commit
+
+- Working branch: `codex/otlaaly-stability-hardening`.
+- Exact branch HEAD after v125 feature commits: `64def5657ea2cc5b904dfc1ceb06e4d1ea2bf360`.
+- GitHub Actions run: `49894439714` — https://github.com/laracheinarave4675-max/Application-ltla3li/actions/runs/49894439714
+  - `library-regression`: success.
+  - `library-browser`: success; it holds the mocked reader navigation to assert the loading layer and French copy, then releases the iframe and checks that the overlay hides.
+  - `internet-archive-smoke`: success.
+  - `static-contract-tests`: failure with 196 passed / 17 failed (213 total); the same known unrelated group/messenger v100/v102 and social/Page v103/v104 contract family remains. No legacy assertions were deleted or weakened.
+- These checks use a mocked iframe document for browser behavior. The live smoke test validates Internet Archive search/CORS/metadata/embed endpoint reachability; neither proves every book's page imagery or a physical Android WebView/PWA render.
+
+### Release state
+
+- v125 changes are committed to the Render-tracked GitHub branch and the three focused Library gates pass.
+- **Not deployed to Render yet.** The public app remains on the previously confirmed v124 deployment, commit `09785c2529580f9dfdc47bb73e567acb7064ed5e`, deploy `dep-dchehgjl550s73f2uk20`. Do not claim that users can see the v125 loading overlay until a manual Render deploy is explicitly authorized and verified Live.
+- The previously recorded Library completion roadmap in section 21 remains open: progress persistence, in-reader bookmarks, reading history, Supabase sync, more lawful catalogue sources, permitted offline reading, private PDF storage improvements, physical Android/PWA QA, and a localized controlled reader.
+
