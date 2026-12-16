@@ -87,9 +87,13 @@ Deno.serve(async (req: Request) => {
   if (!url || !key) return respond(origin, 503, { error: "خدمة التسجيل غير متاحة." });
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  // At most 5 sign-ups per IP per hour, and 20 attempts per IP per 10 minutes.
-  if (await limited(admin, "register:ip:" + ip, 20, 600)) {
-    return respond(origin, 429, { error: "محاولات كثيرة. حاول بعد قليل." });
+  // Per-IP abuse limits: 10 registration attempts per hour and 20 per 10 minutes.
+  // The hourly ceiling is deliberately higher than five because mobile carriers may
+  // place many legitimate Mauritanian users behind the same NAT address.
+  const hourlyLimited = await limited(admin, "register:ip:hour:" + ip, 10, 3600);
+  const burstLimited = await limited(admin, "register:ip:" + ip, 20, 600);
+  if (hourlyLimited || burstLimited) {
+    return respond(origin, 429, { error: "محاولات كثيرة خلال فترة قصيرة. حاول لاحقاً." });
   }
   try {
     const p = await req.json();
