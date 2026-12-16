@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('comment times are relative with the full date as a tooltip, in both brand-ui copies', () => {
@@ -31,6 +32,5 @@ test('the comment panel has complete light and dark friendly styles built on the
 });
 
 test('v116 shell is aligned', () => {
-  assert.ok(read('index.html').includes('name="app-version" content="121"'));
-  assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v121'"));
+  assertCurrentShellVersion(read('index.html'), read('sw.js'));
 });
