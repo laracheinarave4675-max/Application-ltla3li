@@ -83,7 +83,7 @@
 #library .rim-library-private-details strong{overflow-wrap:anywhere;font-size:.87rem}
 #library .rim-library-private-details small{color:var(--rl-muted);font-size:.73rem}
 #library .rim-library-private-file button{flex:0 0 auto;margin:0;border-radius:10px}
-#library .rim-library-reader[hidden],#library .rim-library-reader-frame[hidden]{display:none!important}
+#library .rim-library-reader[hidden],#library .rim-library-reader-frame[hidden],#library #rimLibraryReaderReveal[hidden]{display:none!important}
 #library .rim-library-reader{
  position:fixed;inset:0;z-index:20000;width:100vw;height:100vh;height:100dvh;min-height:0;margin:0;padding:0;
  overflow:hidden;border:0;border-radius:0;background:var(--rl-bg);color:var(--rl-text);box-shadow:none;
@@ -102,7 +102,7 @@
 #library .rim-library-reader-titles small{overflow:hidden;color:rgba(255,255,255,.72);font-size:.7rem;white-space:nowrap;text-overflow:ellipsis}
 #library #rimLibraryBookmark{font-size:1.18rem}
 #library #rimLibraryReaderReveal{
- position:absolute;z-index:6;top:calc(env(safe-area-inset-top,0px) + 11px);right:11px;
+ position:absolute;z-index:6;bottom:calc(env(safe-area-inset-bottom,0px) + 15px);right:12px;
  display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:50%;
  background:rgba(17,35,28,.52);color:#fff;font-size:1rem;opacity:.28;transition:opacity .2s ease;
 }
