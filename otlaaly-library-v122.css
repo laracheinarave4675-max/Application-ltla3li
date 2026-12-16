@@ -168,3 +168,25 @@ html[data-theme="dark"] #library #rimLibraryReaderReveal{background:rgba(17,35,2
 @media(prefers-reduced-motion:reduce){
  #library *,#library *:before,#library *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+/* In-app reader loading feedback: visible while the external reader initializes. */
+#library .rim-library-reader-loading[hidden]{display:none!important}
+#library .rim-library-reader-loading{
+ position:absolute;z-index:4;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:15px;padding:28px 22px;background:rgba(7,18,14,.97);color:#f3fbf6;text-align:center;
+}
+#library .rim-library-reader-spinner{
+ width:42px;height:42px;flex:0 0 auto;border:3px solid rgba(255,255,255,.2);
+ border-top-color:#79d6a5;border-right-color:#79d6a5;border-radius:50%;
+ animation:rim-library-reader-spin .85s linear infinite;
+}
+@keyframes rim-library-reader-spin{to{transform:rotate(360deg)}}
+#library .rim-library-reader-loading-copy{display:grid;gap:8px;max-width:320px}
+#library .rim-library-reader-loading-copy strong{font-size:1rem;font-weight:800;line-height:1.55}
+#library .rim-library-reader-loading-copy small{color:rgba(243,251,246,.76);font-size:.82rem;line-height:1.8}
+#library #rimLibraryReaderRetry{
+ min-height:40px;padding:9px 18px;border:1px solid rgba(121,214,165,.55);border-radius:999px;
+ background:#126346;color:#fff;font:inherit;font-size:.86rem;font-weight:700;
+}
+#library #rimLibraryReaderRetry[hidden]{display:none!important}
+#library .rim-library-reader-loading.is-error .rim-library-reader-spinner{display:none}
+@media(prefers-reduced-motion:reduce){#library .rim-library-reader-spinner{animation:none;border-top-color:#79d6a5}}
