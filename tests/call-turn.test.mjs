@@ -39,7 +39,7 @@ test('the call client prefers free Cloudflare STUN while keeping Google STUN as 
   assert.ok(client.includes("stun:stun.l.google.com:19302"));
   assert.ok(client.includes("stun:stun1.l.google.com:19302"));
   assert.ok(client.includes('iceServers:await loadCallIceServers()'));
-  assert.doesNotMatch(client, /iceTransportPolicy\\s*:\\s*['"]relay['"]/);
+  assert.ok(!client.includes('iceTransportPolicy'));
 });
 
 test('Cloudflare TURN accepts a dedicated TURN key secret without exposing it to clients', () => {
