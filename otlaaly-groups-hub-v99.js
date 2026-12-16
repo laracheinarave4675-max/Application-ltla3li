@@ -43,7 +43,18 @@ async function decorate(){
   box.append(b);
  });
 }
-function openHub(g){cur=g;tab='posts';section.classList.add('gh-open');hub.hidden=false;shell();window.scrollTo({top:0})}
+function openHub(g,initialTab){cur=g;tab=['posts','announcements','polls','events'].indexOf(initialTab)>-1?initialTab:'posts';section.classList.add('gh-open');hub.hidden=false;shell();window.scrollTo({top:0})}
+window.rimOpenGroupHubV99=async function(groupId,initialTab){
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(groupId||'')))return false;
+ var me=await session();if(!me)return false;
+ var out=await Promise.all([
+  sb.from('groups').select('id,name').eq('id',groupId).maybeSingle(),
+  sb.from('group_members').select('role').eq('group_id',groupId).eq('user_id',me).maybeSingle()
+ ]);
+ if(out[0].error||!out[0].data||out[1].error||!out[1].data)return false;
+ openHub({id:out[0].data.id,name:out[0].data.name,role:out[1].data.role},initialTab);
+ return true;
+};
 function closeHub(){cur=null;section.classList.remove('gh-open');hub.hidden=true;hub.replaceChildren()}
 function shell(){
  hub.replaceChildren();
