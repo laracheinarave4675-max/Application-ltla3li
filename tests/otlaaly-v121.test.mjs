@@ -2,13 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const MIGRATION = 'supabase/migrations/20261216130756_v121_push_notifications.sql';
 
 test('v121 shell links, caches and versions the push module and handles push events in the service worker', () => {
   const html = read('index.html'), sw = read('sw.js');
   assert.ok(html.includes('src="/otlaaly-push-v121.js?v=121"') && sw.includes("'/otlaaly-push-v121.js'"));
-  assert.ok(html.includes('name="app-version" content="121"') && sw.includes("const CACHE_NAME='otlaaly-shell-v121'"));
+  assertCurrentShellVersion(html, sw);
   assert.ok(sw.includes("self.addEventListener('push'") && sw.includes("self.addEventListener('notificationclick'"));
   assert.ok(sw.includes("showNotification(d.title||'اطلعلي'") && sw.includes("type:'rim-open'"));
 });
