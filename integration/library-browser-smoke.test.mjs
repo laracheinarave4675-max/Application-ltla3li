@@ -4,7 +4,14 @@ import { chromium } from 'playwright';
 
 test('library catalogue search, saved shelf, and in-app reader work in Chromium', async () => {
   const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  // This smoke test targets library UI behavior. The app reloads once when a
+  // new service worker takes control; lifecycle/cache behavior is asserted by
+  // the PWA contract tests, so block service workers to avoid that reload race.
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    serviceWorkers: 'block'
+  });
+  const page = await context.newPage();
   try {
     await page.addInitScript(() => {
       localStorage.setItem('rim_pdfs', JSON.stringify([{
@@ -118,6 +125,7 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     assert.equal(await localFrame.isVisible(), true);
     assert.equal(await page.locator('#rimLibraryReaderFrame').isVisible(), false);
   } finally {
+    await context.close();
     await browser.close();
   }
 });
