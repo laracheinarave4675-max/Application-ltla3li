@@ -364,3 +364,33 @@ When continuing this project in a new conversation, first read this file from th
 - Render remains on the previously verified v123 commit 7ea43c10ed04392b5336bc5f7fc0fdd99506dffe (dep-dchd4eijnfac739f0op0). The v124 work is committed to the tracked GitHub branch but is NOT deployed to the public Render site.
 - Do not claim v124 is live or tested on a physical Android/PWA device. The Chromium test mocks Internet Archive search and iframe content; it verifies the application shell, theme styles, viewport dimensions, toolbar timing/reveal, and local-PDF Blob URL wiring, not every rendered page or the Android PDF engine.
 - Before a v124 release, verify branch HEAD matches the exact commit under test, require library-regression, library-browser, and internet-archive-smoke to pass on that exact head, then obtain/confirm release authorization and manually deploy because Render auto-deploy remains disabled. Confirm the deployment is Live at that exact SHA before announcing publication.
+
+## 21. Library completion roadmap and reader UX fixes (recorded 2026-12-16)
+
+### User-approved completion scope
+
+The user confirmed that the following are required Library roadmap items and must remain in this handoff across conversations:
+
+1. Expand the catalogue with additional lawful, technically supportable sources and clear per-record access states. Do not promise full text or downloads for metadata-only, preview-only, or controlled-borrowing records.
+2. Persist reading position/progress so a reader can resume where they stopped, using only provider-supported state signals and proper cross-origin message validation.
+3. Add in-book bookmarks/reading markers, distinct from the existing saved-books star.
+4. Add a reading history/recently opened shelf.
+5. Sync saved books, progress, bookmarks, and history with the authenticated user's account in Supabase; design dedicated tables and strict RLS before implementation. Existing localStorage saved books are device-local today.
+6. Add offline reading/download only for material whose source terms and item-level licence permit it. Do not cache restricted/borrow-only content.
+7. Improve personal PDF storage: current personal PDFs remain in legacy localStorage key `rim_pdfs`, and the legacy uploader enforces about 900 KB despite an outdated 10 MB notice. Plan a secure migration to the existing private Supabase document bucket/storage model, with owner-only access, suitable limits, graceful migration/failure handling, and no public bucket or service-role key.
+8. Verify actual Android installed-PWA reader behaviour and PDF rendering on a physical device; Chromium mock tests are not equivalent to this.
+
+### User-reported reader UX bugs to fix immediately
+
+- Opening an Internet Archive book can show a black/empty reader area before the book content appears. Add an obvious accessible loading layer inside the in-app reader (spinner/progress indication and localized text) so users know the book is loading rather than assuming the app is broken. Handle load completion, delayed loads, errors/timeouts, retry/return paths carefully. Do not treat the iframe's generic `load` event alone as proof that book pages are ready; it may only mean the iframe document navigated. Prefer a documented and origin-validated BookReader readiness signal if one is actually available; otherwise use honest staged status and a safe timeout fallback.
+- The Internet Archive BookReader has its own controls/menu inside a cross-origin iframe. The user reports that its side three-dot menu is in a different language from Otlaaly. Investigate official/verified locale support and whether the hosted embed accepts a supported locale parameter. Since the iframe is cross-origin, do not attempt DOM/CSS injection into it. If the hosted reader cannot be localized through a documented option, state that limitation and evaluate an Otlaaly-native control/menu using only the official documented iframe messaging API, or a separately hosted/localized reader architecture after testing and licensing review. Do not append an unverified language query parameter and claim it works.
+
+### Current baseline and immediate implementation task
+
+- v124 is confirmed live on Render at commit `09785c2529580f9dfdc47bb73e567acb7064ed5e`, deploy `dep-dchehgjl550s73f2uk20`, service `srv-dc85davlot8c73a81hcg`, URL https://otla3li-community.onrender.com.
+- Working branch: `codex/otlaaly-stability-hardening`; Render auto-deploy remains disabled.
+- Existing library reader iframe: `#rimLibraryReaderFrame`; wrapper: `#rimLibraryReader`; open/close lifecycle is in `otlaaly-library-v122.js`; styles in `otlaaly-library-v122.css`; the app HTML provides the iframe and reader shell.
+- Immediate task: first add localized, accessible loading/error feedback around the Archive iframe and test loading/timeout/close/retry behaviour. In parallel, establish whether a supported BookReader locale override exists for the actual hosted embed; if not, don't pretend the iframe's own menu can be translated by the parent app.
+- Current Library saved shelf is stored locally under `rim_library_saved_v122` and capped at 200 items. No reading progress, in-reader bookmarks, or reading history are implemented. The PDF shelf still reads local `rim_pdfs`.
+- Existing v124 focused release gates: `library-regression`, `library-browser`, and `internet-archive-smoke`. The broader static-contract job has 17 known pre-existing unrelated group/messenger/social failures and must not be weakened or hidden.
+- Keep this roadmap section current after each milestone, noting exact commit SHA, tested Actions run and job results, Render deployment ID/status, and device-test limitations.
