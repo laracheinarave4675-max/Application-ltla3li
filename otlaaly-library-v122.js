@@ -118,7 +118,14 @@ function bind(){
  $('rimLibraryReaderBack').addEventListener('click',closeReader);
  $('rimLibraryBookmark').addEventListener('click',()=>{if(state.reader&&state.reader.kind==='archive')toggleSaved(state.reader)});
  // Re-render the legacy local PDF list with an in-app reader action.
+ // The legacy show('library') handler also calls renderPdfs(), which replaces
+ // #pdfList with download-only links. Reapply our reader controls after that
+ // handler completes whenever the user enters the Library screen.
  localPdfs();
+ document.addEventListener('click',e=>{
+  const tab=e.target&&e.target.closest?e.target.closest('[data-tab="library"]'):null;
+  if(tab)queueMicrotask(localPdfs);
+ });
  const file=$('pdfFile');if(file){file.addEventListener('change',()=>setTimeout(localPdfs,0))}
  renderSaved();
 }
