@@ -38,6 +38,7 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
         }
       })
     }));
+    await page.route('https://openlibrary.org/search.json**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({docs:[]})}));
     await page.route('https://archive.org/embed/**', async route => {
       await readerResponseGate;
       await route.fulfill({
@@ -57,6 +58,7 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; } *, *::before, *::after { animation: none !important; transition: none !important; }' });
     await page.locator('#bottomNav button[data-tab="library"]').click();
     await page.locator('#rimLibrarySearchInput').waitFor({ state: 'visible' });
+    for (const id of ['rimLibraryRecent','rimLibraryBookmarks','rimLibraryOffline','rimLibraryAddBookmark','rimLibraryOfflineSave']) assert.ok(await page.locator('#'+id).count(), 'Missing v126 library feature: '+id);
     await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await page.locator('#rimLibrarySearchInput').fill('اختبار');
 
@@ -70,7 +72,7 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
 
     const result = page.locator('#rimLibraryResults .rim-library-book');
     await result.waitFor({ state: 'visible', timeout: 10000 });
-    assert.match(await page.locator('#rimLibraryResultMeta').innerText(), /سجل/);
+    assert.match(await page.locator('#rimLibraryResultMeta').innerText(), /نتيجة|سجل/);
     assert.match(await result.innerText(), /Otlaaly Browser Smoke Test Book/);
 
     await result.locator('button.ghost').evaluate(button => button.click());
@@ -106,6 +108,8 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     await page.locator('#languageToggle').click();
     await result.locator('button.primary').evaluate(button => button.click());
     await page.locator('#rimLibraryReader').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#rimLibraryAddBookmark').isVisible(), true);
+    assert.equal(await page.locator('#rimLibraryOfflineSave').isVisible(), true);
     const loading = page.locator('#rimLibraryReaderLoading');
     await loading.waitFor({ state: 'visible' });
     assert.match(await page.locator('#rimLibraryReaderLoadingTitle').innerText(), /Chargement du livre/);

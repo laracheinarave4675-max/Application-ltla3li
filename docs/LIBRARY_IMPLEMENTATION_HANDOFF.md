@@ -436,3 +436,35 @@ The user confirmed that the following are required Library roadmap items and mus
 - **Deployed to Render and verified Live.** Deployment `dep-dchf47c0916s73ctclj0` serves commit `55bba167df6c17bee61a93e96ff120510e8ef2f1` on service `srv-dc85davlot8c73a81hcg`; finished at `2026-12-16T20:18:45.522233Z`. Public app: https://otla3li-community.onrender.com. Focused Library gates passed on Actions run `49894742410` before deployment. The static-contract suite still has the 17 known unrelated legacy failures; no failures were hidden.
 - The previously recorded Library completion roadmap in section 21 remains open: progress persistence, in-reader bookmarks, reading history, Supabase sync, more lawful catalogue sources, permitted offline reading, private PDF storage improvements, physical Android/PWA QA, and a localized controlled reader.
 
+
+
+## 22. Library v126 — six-feature implementation checkpoint (2026-12-16)
+
+### Scope retained
+- The existing Internet Archive BookReader embed remains the reader. No reader replacement or cross-origin DOM injection was introduced.
+- Open Library is a supplemental metadata discovery source only. New results are admitted only when an "ia" identifier passes the same identifier validation and can be opened through the current Internet Archive reader. Its availability hints are not treated as proof of access.
+- Reading progress is accepted only from postMessage events whose origin is exactly https://archive.org, whose source is the current BookReader iframe window, and whose fragment matches the documented BookReader page-fragment shape. Resume sends the documented bookReaderFragmentChange message back to that same origin.
+- Account state is split into saved books, progress, bookmarks, and history. Guest data remains namespaced locally; authenticated data syncs through the normal Supabase publishable client and owner-only RLS tables. No service-role key is used.
+- Offline copies are deliberately conservative: only explicit item-level CC0 metadata plus a public, non-private PDF within the client size ceiling is eligible. Restricted, borrow-only, private, missing-license, or non-PDF records are not offered for offline download. This check is a conservative filter, not a legal guarantee about copyright in every jurisdiction. Offline files are stored in the user's browser IndexedDB, not mirrored to the app server.
+- The six approved features do not include migrating personal PDFs; existing local rim_pdfs behaviour remains unchanged.
+
+### Supabase schema
+- Applied migration name: library_personalization_v126.
+- Four new tables: library_saved_books, library_reading_progress, library_bookmarks, library_reading_history.
+- RLS is enabled on all four, table access is granted only to authenticated, and each table has SELECT/INSERT/UPDATE/DELETE policies bound to (select auth.uid()) = user_id. UPDATE includes USING and WITH CHECK.
+- Existing library_documents and private rim-documents policies were not changed.
+- Verify these tables, their policies, and Supabase advisors after implementation.
+
+### Frontend / PWA v126
+- otlaaly-library-state-v126.js adds account state, progress resume, in-book bookmarks, recent history, and IndexedDB offline shelf.
+- otlaaly-library-v122.js retains the existing reader and exposes the minimal state hooks required for the extension.
+- index.html adds three shelves and two reader actions; shell and library asset version is 126.
+- sw.js uses otlaaly-shell-v126 and precaches the state module; service worker registration requests /sw.js?v=126.
+- Updated tests cover state-message checks, RLS table wiring, licensed-download restrictions, Open Library ID validation, and UI controls.
+
+### Limitations / checks not to overstate
+- The BookReader fragment event is a page-navigation signal, not a precise scroll percentage. Some items/readers may not emit it until the reader changes page.
+- BookReader message behaviour must pass Chromium integration against a mock frame and then be checked with a real Internet Archive book on Android. A mock cannot prove all live archive records behave identically.
+- Offline eligibility depends on item metadata, actual file list, browser CORS, network, storage quota and source terms. If a normal public PDF cannot be fetched, the app leaves the book online-only.
+- No physical Android installed-PWA test has been completed by this change.
+- Render auto-deploy remains disabled. Do not call v126 live until exact-head CI gates pass and manual Render deployment reaches Live on the resulting SHA.

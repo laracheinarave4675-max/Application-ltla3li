@@ -190,3 +190,16 @@ html[data-theme="dark"] #library #rimLibraryReaderReveal{background:rgba(17,35,2
 #library #rimLibraryReaderRetry[hidden]{display:none!important}
 #library .rim-library-reader-loading.is-error .rim-library-reader-spinner{display:none}
 @media(prefers-reduced-motion:reduce){#library .rim-library-reader-spinner{animation:none;border-top-color:#79d6a5}}
+
+/* Library v126 account shelves and reading actions. */
+#library .rim-library-state-list{display:grid;gap:8px;margin:0 0 16px}
+#library .rim-library-state-row{display:flex;align-items:center;gap:8px;min-width:0;padding:11px 12px;border:1px solid var(--rl-border);border-radius:13px;background:var(--rl-surface);color:var(--rl-text)}
+#library .rim-library-state-info{display:flex;flex:1;flex-direction:column;gap:3px;min-width:0}
+#library .rim-library-state-info strong{overflow:hidden;font-size:.82rem;text-overflow:ellipsis;white-space:nowrap}
+#library .rim-library-state-info small{color:var(--rl-muted);font-size:.7rem}
+#library .rim-library-state-row button{flex:0 0 auto;min-width:52px;padding:7px 9px}
+#library #rimLibraryAddBookmark,#library #rimLibraryOfflineSave{font-size:.84rem}
+#library .rim-library-state-row .primary{color:#fff}
+html[data-theme="dark"] #library .rim-library-state-row{background:#17231e;border-color:#34473c;color:#e8f1eb}
+html[data-theme="dark"] #library .rim-library-state-row .ghost{background:#22342a;border-color:#3a5143;color:#dcebe1}
+@media(max-width:620px){#library .rim-library-state-row{gap:6px;padding:9px}#library .rim-library-state-row button{min-width:44px;padding:7px}}

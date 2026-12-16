@@ -61,17 +61,18 @@ test('library screens and fields use the dark app theme instead of fixed white s
  assert.match(css,/html\[data-theme="dark"\] #library \.rim-library-reader-frame/);
 });
 
-test('library v125 is linked after Supabase bootstrap and precached in the v125 PWA shell',()=>{
+test('library v126 is linked after Supabase bootstrap and precached in the v126 PWA shell',()=>{
  const html=read('index.html');
  const sw=read('sw.js');
  const registration=read('scripts/legacy-local-shell-v90.js');
- assert.match(html,/<meta name="app-version" content="125">/);
- assert.ok(html.includes('href="/otlaaly-library-v122.css?v=125"'));
- assert.ok(html.includes('src="/otlaaly-library-v122.js?v=125"'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v125'"));
+ assert.match(html,/<meta name="app-version" content="126">/);
+ assert.ok(html.includes('href="/otlaaly-library-v122.css?v=126"'));
+ assert.ok(html.includes('src="/otlaaly-library-v122.js?v=126"'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v126'"));
  assert.ok(sw.includes("'/otlaaly-library-v122.js'"));
  assert.ok(sw.includes("'/otlaaly-library-v122.css'"));
- assert.ok(registration.includes("serviceWorker.register('/sw.js?v=125'"));
+ assert.ok(sw.includes("'/otlaaly-library-state-v126.js'"));
+ assert.ok(registration.includes("serviceWorker.register('/sw.js?v=126'"));
  assert.ok(html.indexOf('supabase-bootstrap-v90.js') < html.indexOf('otlaaly-library-v122.js'));
 });
 
@@ -91,4 +92,30 @@ test('reader shows a localized loading state, a timeout recovery action, and a r
  assert.match(source,/addEventListener\('click',retryReader\)/);
  assert.match(css,/rim-library-reader-spinner/);
  assert.match(css,/rim-library-reader-loading\[hidden\]/);
+});
+
+test('library v126 state source validates BookReader frame messages, sync tables and no service-role key',()=>{
+ const source=read('otlaaly-library-state-v126.js');
+ assert.doesNotThrow(()=>new Script(source,{filename:'otlaaly-library-state-v126.js'}));
+ assert.match(source,/event\.origin!==IA/);
+ assert.match(source,/event\.source!==frame\.contentWindow/);
+ assert.match(source,/bookReaderFragmentChange/);
+ for(const table of ['library_reading_progress','library_bookmarks','library_reading_history','library_saved_books'])assert.ok(source.includes(table));
+ assert.doesNotMatch(source,/service_role|SUPABASE_SERVICE_ROLE_KEY/i);
+});
+test('offline storage is opt-in and limited to item-level CC0 public PDFs within the size cap',()=>{
+ const source=read('otlaaly-library-state-v126.js');
+ assert.match(source,/CC0='\/publicdomain\/zero\/1\.0\/'/);
+ assert.match(source,/function choosePdf|function cc0/);
+ assert.match(source,/f\.format/);
+ assert.match(source,/f\.private/);
+ assert.match(source,/MAX=25\*1024\*1024/);
+ assert.match(source,/indexedDB\.open/);
+ assert.match(source,/access-restricted-item/);
+});
+test('Open Library contributes catalogue metadata only when a valid Internet Archive identifier exists',()=>{
+ const source=read('otlaaly-library-v122.js');
+ assert.match(source,/https:\/\/openlibrary\.org\/search\.json/);
+ assert.match(source,/if\(!safeId\(rawId\)\|\|seen\.has\(rawId\)\)return/);
+ assert.match(source,/Open Library metadata/);
 });
