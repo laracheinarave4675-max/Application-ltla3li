@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { Script } from 'node:vm';
 
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 const migrationPath = 'supabase/migrations/20261203072335_group_messenger_addons_v102.sql';
@@ -14,10 +15,9 @@ test('group messenger v102 UI script parses and is linked from the application s
   const html = read('index.html');
   const sw = read('sw.js');
   assert.doesNotThrow(() => new Script(script, { filename: 'messenger-suite-v102.js' }));
-  assert.ok(html.includes('name="app-version" content="121"'));
+  assertCurrentShellVersion(html, sw);
   assert.ok(html.includes('/messenger-suite-v102.js'));
   assert.ok(html.includes('/messenger-suite-v102.css'));
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v121'"));
   assert.ok(sw.includes("'/messenger-suite-v102.css','/messenger-suite-v102.js'"));
 });
 
