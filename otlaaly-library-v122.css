@@ -14,5 +14,6 @@
 .rim-library-reader{position:relative;min-height:70vh}.rim-library-reader-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;position:sticky;top:0;background:var(--bg,white);z-index:2}
 .rim-library-reader-titles{flex:1;min-width:120px;display:flex;flex-direction:column;gap:3px}.rim-library-reader-titles small{color:var(--muted,#777)}
 .rim-library-reader-frame{display:block;width:100%;height:min(78vh,900px);border:1px solid var(--border,#ddd);border-radius:12px;background:#fff}
+.rim-library-reader-frame[hidden]{display:none!important}
 .rim-library-reader-footer{padding:10px;color:var(--muted,#777);font-size:.86rem}
 @media(max-width:520px){.rim-library-results,.rim-library-saved{grid-template-columns:1fr}.rim-library-searchbar{align-items:stretch}.rim-library-reader-frame{height:75vh}.rim-library-reader-head{gap:6px}.rim-library-reader-head button{font-size:.82rem}}
