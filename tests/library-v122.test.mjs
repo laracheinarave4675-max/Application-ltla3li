@@ -30,3 +30,17 @@ test('library pagination can be retried after a failed archive request',()=>{
  assert.match(source,/catch\(e\)\{if\(!reset\)state\.page=Math\.max\(1,state\.page-1\)/);
  assert.match(source,/finally\{state\.loading=false;\$\('rimLibrarySearchButton'\)\.disabled=false;\$\('rimLibraryLoadMore'\)\.disabled=false\}/);
 });
+
+test('library v122 is linked after Supabase bootstrap and precached in the v123 PWA shell',()=>{
+ const html=read('index.html');
+ const sw=read('sw.js');
+ const registration=read('scripts/legacy-local-shell-v90.js');
+ assert.match(html,/<meta name="app-version" content="123">/);
+ assert.ok(html.includes('href="/otlaaly-library-v122.css?v=123"'));
+ assert.ok(html.includes('src="/otlaaly-library-v122.js?v=123"'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v123'"));
+ assert.ok(sw.includes("'/otlaaly-library-v122.js'"));
+ assert.ok(sw.includes("'/otlaaly-library-v122.css'"));
+ assert.ok(registration.includes("serviceWorker.register('/sw.js?v=123'"));
+ assert.ok(html.indexOf('supabase-bootstrap-v90.js') < html.indexOf('otlaaly-library-v122.js'));
+});
