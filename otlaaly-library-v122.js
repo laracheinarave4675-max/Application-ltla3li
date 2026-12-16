@@ -111,7 +111,7 @@ async function search(reset){
  status('جارٍ البحث عن «'+state.query+'» في فهرس الكتب…','loading');setResultMeta('جارٍ تحميل النتائج');
  try{
   const params=new URLSearchParams();
-  params.set('q','('+state.query.replace(/[+\-!(){}\[\]^"~*?:\\/]/g,' ') +') AND mediatype:texts');
+  params.set('q','('+state.query.replace(/[+\-!(){}\[\]^"~*?:\/\\]/g,' ') +') AND mediatype:texts');
   if(state.language)params.set('q',params.get('q')+' AND language:'+({ar:'(ara OR ar)',fr:'(fre OR fra OR fr)',en:'(eng OR en)'}[state.language]));
   ['identifier','title','creator','language','year','publicdate','mediatype'].forEach(f=>params.append('fl[]',f));
   params.set('rows','20');params.set('page',String(state.page));params.set('output','json');params.set('sort[]','downloads desc');
