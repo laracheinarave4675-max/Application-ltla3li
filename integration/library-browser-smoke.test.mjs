@@ -63,7 +63,34 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     assert.match(await result.innerText(), /Otlaaly Browser Smoke Test Book/);
 
     await result.locator('button.ghost').click();
-    await page.locator('#rimLibrarySaved').getByText('Otlaaly Browser Smoke Test Book').waitFor();
+    await page.waitForFunction(() => {
+      const title = document.querySelector('#rimLibrarySaved h4');
+      return title?.textContent.includes('Otlaaly Browser Smoke Test Book');
+    });
+    const savedState = await page.evaluate(() => {
+      const root = document.getElementById('rimLibrarySaved');
+      const title = root?.querySelector('h4');
+      const chain = [];
+      for (let el = title; el && chain.length < 6; el = el.parentElement) {
+        const style = getComputedStyle(el);
+        chain.push({
+          tag: el.tagName, id: el.id, className: el.className,
+          hidden: el.hidden, display: style.display, visibility: style.visibility
+        });
+      }
+      return {
+        libraryClass: document.getElementById('library')?.className,
+        catalogHidden: document.getElementById('rimLibraryCatalogView')?.hidden,
+        savedText: root?.textContent,
+        chain
+      };
+    });
+    assert.ok(
+      savedState.libraryClass?.split(/\\s+/).includes('active') &&
+        savedState.catalogHidden === false &&
+        savedState.chain.every(x => x.display !== 'none' && x.visibility !== 'hidden' && !x.hidden),
+      'Saved item should be visible in the active Library screen: ' + JSON.stringify(savedState)
+    );
 
     await result.getByRole('button', { name: 'فتح داخل اطلعلي' }).click();
     await page.locator('#rimLibraryReader').waitFor({ state: 'visible' });
