@@ -214,3 +214,12 @@ When continuing this project in a new conversation, first read this file from th
 - A small reader-state correction is also applied so the bookmark control is shown again after switching from a local PDF to a catalogue book.
 - Restore the existing `otlaaly-v110.css` to its pre-v122 contents; all new Library styles belong only in `otlaaly-library-v122.css` to avoid unrelated stylesheet modification.
 - Do not deploy v122 yet. First obtain a green targeted syntax/contract run, investigate baseline failures, and perform real browser testing of Internet Archive iframe behavior.
+
+
+## 14. Follow-up test baseline analysis
+
+- The next Actions run for `4f4ead17e660509805e580c26333ad21e82edba5` still failed. The remaining version-contract failure was a second hard-coded assertion expecting app-version 121; it is updated to 122.
+- The run showed numerous legacy contract tests hard-coded to v90/v104/v113/v115/v116/v117/v118/v119/v120/v121 and one test expecting a removed duplicate v118 migration filename. These are historical snapshot assertions and need careful maintenance or a baseline comparison; they are not all evidence of a v122 runtime regression.
+- Social-core tests also fail on existing source-contract assumptions (e.g. FEED_SELECT query shape / Page wiring). Do not alter unrelated social implementation merely to make those legacy assertions green.
+- The newly added `tests/library-v122.test.mjs` provides focused static checks for syntax, safe reader URL generation, and separation from privileged Supabase credentials. Confirm its execution result in the next Actions run.
+- Current status: v122 is committed to the Render-tracked GitHub branch but NOT deployed. Existing CI is not green; deployment remains blocked pending focused tests, review of the test baseline, and actual reader/embed smoke testing.
