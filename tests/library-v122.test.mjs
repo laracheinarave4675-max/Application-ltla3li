@@ -51,7 +51,7 @@ test('reader fills the viewport and provides auto-hiding controls',()=>{
  assert.match(source,/setTimeout\(\(\)=>setReaderChrome\(false\),2800\)/);
  assert.ok(html.includes('id="rimLibraryReaderReveal"'));
  assert.match(css,/#library \.rim-library-reader\{[\s\S]*?position:fixed;inset:0/);
- assert.match(css,/rim-library-reader\.chrome-hidden \.rim-library-reader-head/);
+ assert.match(css,/rim-library-reader\.rim-library-chrome-hidden \.rim-library-reader-head/);
 });
 
 test('library screens and fields use the dark app theme instead of fixed white surfaces',()=>{
