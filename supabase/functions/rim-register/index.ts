@@ -87,7 +87,8 @@ Deno.serve(async (req: Request) => {
   if (!url || !key) return respond(origin, 503, { error: "خدمة التسجيل غير متاحة." });
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
   const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
-  // At most 5 sign-ups per IP per hour, and 20 attempts per IP per 10 minutes.
+  // Guard request bursts (20 per 10 minutes); successful-format signup attempts
+  // are separately capped at five per IP per hour immediately before account creation.
   if (await limited(admin, "register:ip:" + ip, 20, 600)) {
     return respond(origin, 429, { error: "محاولات كثيرة. حاول بعد قليل." });
   }
@@ -120,6 +121,11 @@ Deno.serve(async (req: Request) => {
       .from("account_private").select("user_id").eq("phone_e164", phone).maybeSingle();
     if (lookupError) return respond(origin, 503, { error: "تعذر التحقق من رقم الهاتف." });
     if (owner) return respond(origin, 409, { error: "رقم الهاتف مرتبط بحساب آخر." });
+
+    // Only count a new-account attempt after its fields and phone uniqueness are valid.
+    if (await limited(admin, "register:signup:ip:" + ip, 5, 3600)) {
+      return respond(origin, 429, { error: "تم بلوغ حد إنشاء الحسابات لهذا الاتصال. حاول لاحقاً." });
+    }
 
     const email = "r-" + crypto.randomUUID() + "@login.rim.invalid";
     const { data: created, error: createError } = await admin.auth.admin.createUser({
