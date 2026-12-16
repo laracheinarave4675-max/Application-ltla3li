@@ -61,18 +61,34 @@ test('library screens and fields use the dark app theme instead of fixed white s
  assert.match(css,/html\[data-theme="dark"\] #library \.rim-library-reader-frame/);
 });
 
-test('library v124 is linked after Supabase bootstrap and precached in the v124 PWA shell',()=>{
+test('library v125 is linked after Supabase bootstrap and precached in the v125 PWA shell',()=>{
  const html=read('index.html');
  const sw=read('sw.js');
  const registration=read('scripts/legacy-local-shell-v90.js');
- assert.match(html,/<meta name="app-version" content="124">/);
- assert.ok(html.includes('href="/otlaaly-library-v122.css?v=124"'));
- assert.ok(html.includes('src="/otlaaly-library-v122.js?v=124"'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v124'"));
+ assert.match(html,/<meta name="app-version" content="125">/);
+ assert.ok(html.includes('href="/otlaaly-library-v122.css?v=125"'));
+ assert.ok(html.includes('src="/otlaaly-library-v122.js?v=125"'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v125'"));
  assert.ok(sw.includes("'/otlaaly-library-v122.js'"));
  assert.ok(sw.includes("'/otlaaly-library-v122.css'"));
- assert.ok(registration.includes("serviceWorker.register('/sw.js?v=124'"));
+ assert.ok(registration.includes("serviceWorker.register('/sw.js?v=125'"));
  assert.ok(html.indexOf('supabase-bootstrap-v90.js') < html.indexOf('otlaaly-library-v122.js'));
 });
 
 // v124 release checks cover adaptive theming, live discovery, and immersive reader chrome.
+
+
+test('reader shows a localized loading state, a timeout recovery action, and a retry path',()=>{
+ const source=read('otlaaly-library-v122.js');
+ const html=read('index.html');
+ const css=read('otlaaly-library-v122.css');
+ assert.ok(html.includes('id="rimLibraryReaderLoading"'));
+ assert.ok(html.includes('id="rimLibraryReaderRetry"'));
+ assert.match(source,/window\.rimLanguage/);
+ assert.match(source,/Chargement du livre/);
+ assert.match(source,/جارٍ تحميل الكتاب/);
+ assert.match(source,/setTimeout\(\(\)=>\{[\s\S]*?setReaderLoading\('timeout'\)[\s\S]*?\},25000\)/);
+ assert.match(source,/addEventListener\('click',retryReader\)/);
+ assert.match(css,/rim-library-reader-spinner/);
+ assert.match(css,/rim-library-reader-loading\[hidden\]/);
+});
