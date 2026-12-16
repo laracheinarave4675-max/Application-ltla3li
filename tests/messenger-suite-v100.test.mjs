@@ -79,6 +79,6 @@ test('conversation pin, archive, favorite, mute and theme preferences persist pe
     assert.ok(prefs.includes(column));
   }
   assert.ok(muteMigration.includes('cp.muted_until > pg_catalog.now()'));
-  assert.ok(prefs.includes('conversation_preferences').includes === undefined ? prefs.includes("from('conversation_preferences')") : true);
+  assert.ok(prefs.includes("from('conversation_preferences')"));
   assert.ok(prefs.includes('mute_group_mentions'));
 });
