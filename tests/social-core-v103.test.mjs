@@ -16,7 +16,7 @@ const bootstrap = read('scripts/supabase-bootstrap-v90.js');
 const audience = read('otlaaly-audience-v120.js');
 const repostActions = read('otlaaly-repost-v96.js');
 const repostFeed = read('otlaaly-repost-feed-v119.js');
-const pageSchema = read('supabase/migrations/20261203112547_social_pages_and_post_audience_v103.sql');
+const pageSchema = read('supabase/migrations/20261216071827_v120_advanced_audiences.sql');
 const pageBootstrap = read('supabase/migrations/20261203113115_social_feed_reposts_and_page_bootstrap_v103.sql');
 
 test('active Pages directory and page creation form are linked into the current shell', () => {
