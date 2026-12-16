@@ -172,6 +172,14 @@ $('submitPlace').onclick=async()=>{
  const {error}=await sb.from('places').insert({submitted_by:user.id,name,category,city,address_text:address_text||null,phone:phone||null,description:description||null,verification_status:'pending'});button.disabled=false;
  if(error){toast('تعذر إرسال الاقتراح: '+error.message);return}$('placeDialog').close();toast('وصل اقتراحك وسيظهر لك بانتظار المراجعة');await loadPlaces();
 };
+async function openGroupMentionConversation(groupId){
+ const fallback=function(){showTab('groups');setTimeout(()=>void window.rimOpenGroupHubV99?.(groupId,'posts'),400)};
+ if(!groupId||!window.rimOpenConversation){fallback();return}
+ const {data,error}=await sb.from('conversations').select('id,title,group_id').eq('group_id',groupId).eq('is_group',true).limit(1).maybeSingle();
+ if(error||!data){fallback();return}
+ showTab('messages');
+ await window.rimOpenConversation(data.id,data.title||'محادثة المجموعة',{groupId:data.group_id});
+}
 function notificationText(n){const actor=n.actor?.display_name||'عضو اطلعلي';const items={like:actor+' أعجب بمنشورك',comment:actor+' علّق على منشورك',follow:actor+' بدأ بمتابعتك',group_invite:actor+' دعاك إلى الانضمام إلى مجموعة',group_join_request:actor+' طلب الانضمام إلى إحدى مجموعاتك',group_announcement:'إعلان جديد في إحدى مجموعاتك',group_mention:actor+' أشار إليك في محادثة مجموعة',friend_request:actor+' أرسل إليك طلب صداقة',friend_accepted:actor+' قبل طلب الصداقة',message:actor+' أرسل إليك رسالة'};return items[n.kind]||'لديك نشاط جديد في اطلعلي'}
 function updateNotificationBadge(rows){
  const button=$('notifications');if(!button)return;let badge=$('rimNotificationCount');if(!badge){badge=document.createElement('span');badge.id='rimNotificationCount';button.append(badge)}
@@ -188,7 +196,7 @@ async function loadNotifications(isOpen){
   const row=document.createElement('button');row.type='button';row.className='rim-notification'+(!n.read_at?' unread':'');
   const icon=document.createElement('span');icon.className='rim-notification-icon';icon.textContent=({like:'♥',comment:'💬',follow:'➕',group_invite:'👥',group_join_request:'👥',friend_request:'👤',friend_accepted:'🤝',message:'✉️'})[n.kind]||'🔔';
   const copy=document.createElement('span');copy.className='rim-notification-copy';const msg=document.createElement('span');msg.textContent=notificationText(n);const stamp=document.createElement('small');stamp.textContent=fmt(n.created_at);copy.append(msg,stamp);row.append(icon,copy);
-  row.onclick=async()=>{if(!n.read_at)await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('id',n.id).eq('recipient_id',user.id);$('notificationDialog').close();if(n.kind==='message')showTab('messages');else if(n.kind==='friend_request'||n.kind==='friend_accepted'){showTab('profile');window.dispatchEvent(new Event('rim:open-friend-center'))}else if(n.kind==='group_invite'||n.kind==='group_join_request'){showTab('groups');setTimeout(()=>window.dispatchEvent(new Event('rim:open-group-access')),400)}else if(n.kind==='group_announcement'||n.kind==='group_mention'){showTab('groups');setTimeout(()=>void window.rimOpenGroupHubV99?.(n.entity_id,n.kind==='group_announcement'?'announcements':'posts'),400)}else if(n.kind==='follow'){showTab('home');await window.rimOpenPublicProfile?.(n.actor_id)}else showTab('home');await loadNotifications(false)};
+  row.onclick=async()=>{if(!n.read_at)await sb.from('notifications').update({read_at:new Date().toISOString()}).eq('id',n.id).eq('recipient_id',user.id);$('notificationDialog').close();if(n.kind==='message')showTab('messages');else if(n.kind==='friend_request'||n.kind==='friend_accepted'){showTab('profile');window.dispatchEvent(new Event('rim:open-friend-center'))}else if(n.kind==='group_invite'||n.kind==='group_join_request'){showTab('groups');setTimeout(()=>window.dispatchEvent(new Event('rim:open-group-access')),400)}else if(n.kind==='group_announcement'){showTab('groups');setTimeout(()=>void window.rimOpenGroupHubV99?.(n.entity_id,'announcements'),400)}else if(n.kind==='group_mention'){await openGroupMentionConversation(n.entity_id)}else if(n.kind==='follow'){showTab('home');await window.rimOpenPublicProfile?.(n.actor_id)}else showTab('home');await loadNotifications(false)};
   host.append(row);
  });
 }
