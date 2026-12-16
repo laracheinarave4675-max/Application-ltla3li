@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 const MIGRATION = 'supabase/migrations/20261216071827_v120_advanced_audiences.sql';
 
@@ -9,7 +10,7 @@ test('v120 shell links, caches and versions the audience module after the modal 
   const html = read('index.html'), sw = read('sw.js');
   assert.ok(html.includes('src="/otlaaly-audience-v120.js?v=121"') && sw.includes("'/otlaaly-audience-v120.js'"));
   assert.ok(html.indexOf('otlaaly-group-access-v117.js') < html.indexOf('otlaaly-audience-v120.js'));
-  assert.ok(html.includes('name="app-version" content="121"') && sw.includes("const CACHE_NAME='otlaaly-shell-v121'"));
+  assertCurrentShellVersion(html, sw);
 });
 
 test('the migration changes only the read decision, adds owner-only tables and documents the rollback', () => {
