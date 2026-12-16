@@ -22,25 +22,23 @@ jobs:
           set -euo pipefail
           mkdir -p /tmp/otlaaly-v121
           cat .release/parts/*.b64 > /tmp/otlaaly-v121/release.b64
-          base64 --decode /tmp/otlaaly-v121/release.b64 > /tmp/otlaaly-v121/release.zip
+          base64 --decode /tmp/otlaaly-v121/release.b64 > /tmp/otlaaly-v121/release.tar.xz
           python - <<'PY'
-          import pathlib, zipfile
-          archive = pathlib.Path('/tmp/otlaaly-v121/release.zip')
-          with zipfile.ZipFile(archive) as z:
-              bad = z.testzip()
-              if bad:
-                  raise SystemExit(f'Corrupt member: {bad}')
-              for name in z.namelist():
-                  p = pathlib.PurePosixPath(name)
-                  if p.is_absolute() or '..' in p.parts or not name or name.endswith('/'):
-                      raise SystemExit(f'Unsafe archive path: {name}')
-              print(f'Validated {len(z.namelist())} release files')
+          import pathlib, tarfile
+          archive = pathlib.Path('/tmp/otlaaly-v121/release.tar.xz')
+          with tarfile.open(archive, 'r:xz') as t:
+              members = t.getmembers()
+              for m in members:
+                  p = pathlib.PurePosixPath(m.name)
+                  if p.is_absolute() or '..' in p.parts or not m.isfile():
+                      raise SystemExit(f'Unsafe archive member: {m.name}')
+              print(f'Validated {len(members)} release files')
           PY
       - name: Apply release files and commit
         shell: bash
         run: |
           set -euo pipefail
-          unzip -oq /tmp/otlaaly-v121/release.zip -d .
+          tar -xJf /tmp/otlaaly-v121/release.tar.xz -C .
           rm -f .release/otlaaly-v121-github-delta.zip.b64
           rmdir .release 2>/dev/null || true
           rm -f .github/workflows/import-otlaaly-v121-release.yml
