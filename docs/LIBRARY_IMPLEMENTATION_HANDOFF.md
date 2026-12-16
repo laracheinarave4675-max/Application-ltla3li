@@ -471,3 +471,18 @@ The user confirmed that the following are required Library roadmap items and mus
 
 - v126 follow-up hardening: the service worker now falls back from an exact query-string cache lookup to the pre-cached pathname, so versioned script requests can reuse the shell assets already cached for offline use.
 - v126 sync hardening: legacy saved-book imports receive an epoch timestamp so existing cloud tombstones win over older local favorites; overlapping writes set a queued resync flag instead of being silently dropped.
+
+
+## 23. Library v126 deployment record (2026-12-16)
+
+- Production Render service: srv-dc85davlot8c73a81hcg.
+- Exact deployed commit: 2dd2d06c5092cd1911e96fc2994e3ed5c1cff35a.
+- Render deploy ID: dep-dchfh6mtlv9c73dvjfv0; Render reported status live at 2026-12-16T20:46:28.238818Z.
+- GitHub Actions run 49900518131 on the exact deployed commit:
+  - library-regression: success.
+  - library-browser: success.
+  - internet-archive-smoke: success.
+  - static-contract-tests: failure with 17 pre-existing unrelated group/messenger/Pages/social contract failures. The new v126 shell-version expectation was corrected before this run; the remaining failures match the known baseline and were not suppressed.
+- The follow-up commits after initial v126 work include a legacy-save tombstone precedence fix, queued retry for sync events that arrive during an active sync, and service-worker pathname fallback for versioned requests to pre-cached assets.
+- The Supabase migration library_personalization_v126 is applied. Verification confirms four RLS policies per new table (SELECT/INSERT/UPDATE/DELETE).
+- Keep the existing Internet Archive reader. Next required validation is a user-side check on a real Android installed PWA with a real permitted book: progress/resume, add/jump/delete a bookmark, cross-account isolation, and one item that qualifies for CC0 offline download. Do not promise all archive records will be available offline.
