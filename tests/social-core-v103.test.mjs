@@ -30,7 +30,7 @@ test('the active Pages directory is wired separately from personal profile and c
   assert.ok(pages.includes("from('pages')"));
   assert.ok(pages.includes("from('page_members')"));
   assert.ok(pages.includes("from('page_followers')"));
-  assert.ok(pages.includes("from('posts').insert({id:uuid(),author_id:uid,page_id:p.id"));
+  assert.ok(pages.includes("page_id:p.id,body:body,visibility:'public'"));
   assert.ok(pages.includes("visibility:'public'"));
 });
 
@@ -54,7 +54,7 @@ test('the home feed selects visible Page identity and integrates repost feed ent
   assert.ok(feed.includes('pages!posts_page_id_fkey'));
   assert.ok(feed.includes('page_id,visibility'));
   assert.ok(feed.includes('window.rimRepostFeedV119'));
-  assert.ok(feed.includes('dataset.rimPageId'));
+  assert.ok(feed.includes("p.pages?'صفحة @'+p.pages.handle"));
   assert.ok(repost.includes("from('post_reposts').insert"));
   assert.ok(repost.includes("from('post_reposts').delete"));
   assert.ok(repostFeed.includes("from('post_reposts').select"));
@@ -78,7 +78,7 @@ test('follow, comment replies and comment likes use their active v110 modules', 
   assert.ok(comments.includes("select('parent_id')"));
   assert.ok(comments.includes("from('comment_likes')"));
   assert.ok(comments.includes('window.rimCommentsV110'));
-  assert.ok(followMigration.includes('CREATE TABLE IF NOT EXISTS public.user_follows'));
+  assert.ok(followMigration.includes('create table if not exists public.user_follows'));
   assert.ok(followMigration.includes('parent_id'));
   assert.ok(followMigration.includes('comment_likes'));
 });
