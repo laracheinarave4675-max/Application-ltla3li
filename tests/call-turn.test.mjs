@@ -35,7 +35,6 @@ test('the call client requests ephemeral TURN details and safely retains STUN fa
 test('the call client prefers free Cloudflare STUN while keeping Google STUN as fallback', () => {
   const client = read('scripts/live-data-v90.js');
   assert.ok(client.includes("stun:stun.cloudflare.com:3478"));
-  assert.ok(client.includes("stun:stun.cloudflare.com:443"));
   assert.ok(client.includes("stun:stun.l.google.com:19302"));
   assert.ok(client.includes("stun:stun1.l.google.com:19302"));
   assert.ok(client.includes('iceServers:await loadCallIceServers()'));
@@ -48,4 +47,11 @@ test('Cloudflare TURN accepts a dedicated TURN key secret without exposing it to
   assert.ok(source.includes('CLOUDFLARE_TURN_KEY_SECRET'));
   assert.ok(source.includes('CLOUDFLARE_TURN_API_TOKEN'));
   assert.ok(source.includes('credentials/generate-ice-servers'));
+});
+
+
+test('Cloudflare STUN uses its documented UDP port, not the TURN-over-TLS port', () => {
+  const client = read('scripts/live-data-v90.js');
+  assert.ok(client.includes("stun:stun.cloudflare.com:3478"));
+  assert.ok(!client.includes("stun:stun.cloudflare.com:443"));
 });
