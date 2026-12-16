@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const MIGRATION = 'supabase/migrations/20261215120140_v118_reactions_quotes_story_views.sql';
+const MIGRATION = 'supabase/migrations/20261214120000_v118_reactions_quotes_story_views.sql';
 
 test('v118 shell links, caches and versions the three new modules', () => {
   const html = read('index.html'), sw = read('sw.js');
   for (const f of ['otlaaly-reactions-v118.js', 'otlaaly-quotes-v118.js', 'otlaaly-story-views-v118.js']) {
-    assert.ok(html.includes(`src="/${f}?v=119"`), f);
+    assert.ok(html.includes(`src="/${f}?v=121"`), f);
     assert.ok(sw.includes(`'/${f}'`), f);
   }
-  assert.ok(html.includes('name="app-version" content="119"') && sw.includes("const CACHE_NAME='otlaaly-shell-v119'"));
+  assert.ok(html.includes('name="app-version" content="121"') && sw.includes("const CACHE_NAME='otlaaly-shell-v121'"));
   assert.ok(html.indexOf('otlaaly-group-access-v117.js') < html.indexOf('otlaaly-quotes-v118.js'), 'rimModal exists before the quote sheet is used');
 });
 

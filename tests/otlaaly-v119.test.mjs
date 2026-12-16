@@ -6,8 +6,8 @@ const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('v119 shell links, caches and versions the repost feed module', () => {
   const html = read('index.html'), sw = read('sw.js');
-  assert.ok(html.includes('src="/otlaaly-repost-feed-v119.js?v=119"') && sw.includes("'/otlaaly-repost-feed-v119.js'"));
-  assert.ok(html.includes('name="app-version" content="119"') && sw.includes("const CACHE_NAME='otlaaly-shell-v119'"));
+  assert.ok(html.includes('src="/otlaaly-repost-feed-v119.js?v=121"') && sw.includes("'/otlaaly-repost-feed-v119.js'"));
+  assert.ok(html.includes('name="app-version" content="121"') && sw.includes("const CACHE_NAME='otlaaly-shell-v121'"));
 });
 
 test('the feed merges reposts from friends and followed members through RLS, skips duplicates, blocked authors and own reposts', () => {

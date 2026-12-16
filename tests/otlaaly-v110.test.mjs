@@ -44,8 +44,8 @@ test('mobile message long press has a native touch path and desktop pointer path
 });
 
 test('PWA and service worker shell are aligned at v113',()=>{
- assert.ok(read('index.html').includes('name="app-version" content="119"'));
- assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v119'"));
+ assert.ok(read('index.html').includes('name="app-version" content="121"'));
+ assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v121'"));
 });
 
 test('private media URL helper batches signed URLs and resolves image/video elements',async()=>{

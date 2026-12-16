@@ -31,6 +31,6 @@ test('the comment panel has complete light and dark friendly styles built on the
 });
 
 test('v116 shell is aligned', () => {
-  assert.ok(read('index.html').includes('name="app-version" content="119"'));
-  assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v119'"));
+  assert.ok(read('index.html').includes('name="app-version" content="121"'));
+  assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v121'"));
 });

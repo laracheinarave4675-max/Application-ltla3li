@@ -113,3 +113,15 @@ html body .o-repost-icon{color:var(--o-brand);font-weight:700}
 html body .o-repost-quote{margin:0;color:var(--o-ink);font-size:15px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-wrap}
 html body .bubble.rim-message-withdrawn{opacity:.8;background:transparent!important;border:1px dashed var(--o-line);box-shadow:none}
 html body .bubble.rim-message-withdrawn .rim-message-copy{font-style:italic;color:var(--o-muted)!important}
+
+/* v120: اختيار الأصدقاء والجمهور المتقدم */
+html body .o-gpick{max-height:46vh;overflow:auto}
+html body .o-gpick-row{cursor:pointer}
+html body .o-gpick-row input[type=checkbox]{width:22px;height:22px;flex:none;accent-color:var(--o-brand)}
+html body #rimAudienceCardV120 button{width:100%;margin-top:8px}
+html body dialog .o-modal-body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+html body .o-gpick{max-height:38vh}
+
+/* v121: إشعارات الجهاز */
+html body #rimPushCardV121 .o-push-body{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+html body #rimPushCardV121 button{width:100%}

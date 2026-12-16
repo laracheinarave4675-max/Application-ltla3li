@@ -16,7 +16,8 @@ test('the composer offers the three audiences the database supports and sends on
 
 test('the main feed shows public, friends and own-only posts but never group posts; RLS decides who sees what', () => {
   const feed = read('scripts/community-features-v90.js');
-  assert.ok(feed.includes(".in('visibility',['public','friends','only_me'])"));
+  assert.ok(feed.includes(".in('visibility',['public','friends','friends_except','specific_friends','only_me'])"));
+  assert.ok(!/in\('visibility',\[[^\]]*'group'/.test(feed), 'group posts never appear in the main feed');
   assert.ok(!feed.includes(".eq('visibility','public').order('created_at',{ascending:false}).limit(60)"));
   assert.ok(feed.includes("p.visibility==='friends'?'للأصدقاء · '") && feed.includes("p.visibility==='only_me'?'أنا فقط · '"));
 });

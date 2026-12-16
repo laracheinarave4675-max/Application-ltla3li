@@ -83,7 +83,7 @@ async function loadFeed(options={}){
   document.querySelectorAll('#rimFeedFilters button').forEach(node=>node.classList.toggle('active',node.dataset.filter==='all'));
  }
  if(savedMode){const ok=await loadSavedIds();if(requestId!==feedLoadSequence)return postIsRendered();if(!ok)return false;if(!savedIds.size){feedRows=[];renderFeed();return true}}
- let query=sb.from('posts').select(FEED_SELECT).eq('status','published').in('visibility',['public','friends','only_me']).order('created_at',{ascending:false}).limit(60);
+ let query=sb.from('posts').select(FEED_SELECT).eq('status','published').in('visibility',['public','friends','friends_except','specific_friends','only_me']).order('created_at',{ascending:false}).limit(60);
  const cityFilter=options.afterPublish?'':(window.rimFeedCity||'');if(cityFilter&&!savedMode&&feedMode!=='mine')query=query.eq('city',cityFilter);
  if(savedMode)query=query.in('id',Array.from(savedIds));
  else if(feedMode==='mine')query=query.eq('author_id',user.id);

@@ -37,10 +37,10 @@ test('a member profile can load its posts: publicTab is declared in the strict-m
 
 test('v115 shell is aligned and the changed scripts are cache-busted', () => {
   const html = read('index.html');
-  assert.ok(html.includes('name="app-version" content="119"'));
-  assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v119'"));
-  assert.ok(read('scripts/legacy-local-shell-v90.js').includes('/sw.js?v=119'));
-  for (const f of ['/brand-ui-v29.js?v=119', '/brand-ui-v33.js?v=119', '/otlaaly-comments-v110.js?v=119', '/otlaaly-follow-v110.js?v=119']) {
+  assert.ok(html.includes('name="app-version" content="121"'));
+  assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v121'"));
+  assert.ok(read('scripts/legacy-local-shell-v90.js').includes('/sw.js?v=121'));
+  for (const f of ['/brand-ui-v29.js?v=121', '/brand-ui-v33.js?v=121', '/otlaaly-comments-v110.js?v=121', '/otlaaly-follow-v110.js?v=121']) {
     assert.ok(html.includes(`src="${f}"`), f);
   }
   assert.ok(read('otlaaly-v110.css').includes('.rim-comment-replies'));

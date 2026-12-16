@@ -60,7 +60,8 @@ window.rimOpenPostMenu=function(o){
    update(o,{body:v},'تم تعديل المنشور');
   }});
   if(o.visibility!=='group')rows.push({icon:'globe',label:'تغيير الجمهور',run:function(){
-   sheet('من يرى هذا المنشور؟',AUDIENCE.map(function(a){return {icon:a[2],label:a[1],checked:a[0]===o.visibility,run:function(){if(a[0]!==o.visibility)update(o,{visibility:a[0]},'تم تغيير الجمهور')}}}));
+   var list=AUDIENCE.concat(window.rimAudienceV120?window.rimAudienceV120.menuItems():[]);
+    sheet('من يرى هذا المنشور؟',list.map(function(a){return {icon:a[2],label:a[1],checked:a[0]===o.visibility,run:function(){if(a[3]){window.rimAudienceV120.change(o,a[0]).then(function(ok){if(ok){toast('تم تغيير الجمهور');if(o.onChange)o.onChange()}});return}if(a[0]!==o.visibility)update(o,{visibility:a[0]},'تم تغيير الجمهور')}}}));
   }});
  }
  rows.push({icon:'link',label:'نسخ رابط المنشور',run:function(){copyLink(o.id)}});
