@@ -1,19 +1,170 @@
-/* Otlaaly Library v122 */
-.rim-library-intro{margin-bottom:14px}.rim-library-note{line-height:1.75;color:var(--muted,#777)}
-.rim-library-searchbar{display:flex;gap:8px;align-items:center;margin:14px 0}.rim-library-searchbar input{flex:1;min-width:0}
-.rim-library-language{max-width:220px;margin:4px 0 12px}.rim-library-status{padding:10px 12px;border-radius:12px;background:var(--soft,#f4f6f5);margin:10px 0;font-size:.92rem}
-.rim-library-section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:20px 0 10px}.rim-library-section-head h3{margin:0}
-.rim-library-results,.rim-library-saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
-.rim-library-book{display:flex;gap:11px;min-width:0;padding:11px;border:1px solid var(--border,#ddd);border-radius:14px;background:var(--card,#fff)}
-.rim-library-book>img{width:76px;height:112px;object-fit:cover;border-radius:7px;background:var(--soft,#eee);flex:0 0 76px}
-.rim-library-cover-empty{visibility:hidden}.rim-library-book-body{min-width:0;display:flex;flex-direction:column;gap:5px}.rim-library-book h4{margin:0;font-size:.98rem;line-height:1.45;overflow-wrap:anywhere}.rim-library-book p{margin:0;font-size:.84rem;color:var(--muted,#777)}
-.rim-library-book small{color:var(--muted,#777)}.rim-library-availability{font-size:.75rem;color:var(--muted,#777)}
-.rim-library-book-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.rim-library-book-actions button{font-size:.8rem;padding:7px 9px}
-.rim-library-load-more{display:block;margin:16px auto}.rim-library-private{margin-top:24px;padding-top:12px;border-top:1px solid var(--border,#ddd)}
-.rim-library-private-file{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border-bottom:1px solid var(--border,#ddd)}.rim-library-private-file span{overflow-wrap:anywhere}
-.rim-library-reader{position:relative;min-height:70vh}.rim-library-reader-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;position:sticky;top:0;background:var(--bg,white);z-index:2}
-.rim-library-reader-titles{flex:1;min-width:120px;display:flex;flex-direction:column;gap:3px}.rim-library-reader-titles small{color:var(--muted,#777)}
-.rim-library-reader-frame{display:block;width:100%;height:min(78vh,900px);border:1px solid var(--border,#ddd);border-radius:12px;background:#fff}
-.rim-library-reader-frame[hidden]{display:none!important}
-.rim-library-reader-footer{padding:10px;color:var(--muted,#777);font-size:.86rem}
-@media(max-width:520px){.rim-library-results,.rim-library-saved{grid-template-columns:1fr}.rim-library-searchbar{align-items:stretch}.rim-library-reader-frame{height:75vh}.rim-library-reader-head{gap:6px}.rim-library-reader-head button{font-size:.82rem}}
+/* Otlaaly Library — adaptive catalogue and immersive reading surface. */
+#library{
+ --rl-bg:#f5f8f6;--rl-surface:#fff;--rl-soft:#edf4ef;--rl-text:#183027;--rl-muted:#6a7a71;
+ --rl-border:#dfe9e2;--rl-accent:#075b45;--rl-accent-2:#0b7657;--rl-accent-soft:#e4f2e9;
+ --rl-shadow:0 12px 32px rgba(24,58,43,.07);
+ color:var(--rl-text);background:transparent;color-scheme:light;
+ padding-bottom:28px;
+}
+#library *{box-sizing:border-box}
+#library .rim-library-intro{
+ position:relative;display:flex;align-items:center;justify-content:space-between;gap:20px;
+ overflow:hidden;margin:0 0 18px;padding:24px 24px 22px;border:1px solid var(--rl-border);
+ border-radius:24px;background:linear-gradient(125deg,#eff8f2 0%,#e5f2e9 52%,#f8faf8 100%);
+ color:var(--rl-text);box-shadow:var(--rl-shadow);
+}
+#library .rim-library-intro-copy{position:relative;z-index:1;max-width:620px}
+#library .rim-library-eyebrow{display:inline-flex;align-items:center;gap:7px;margin-bottom:9px;color:var(--rl-accent);font-size:.77rem;font-weight:800;letter-spacing:.03em}
+#library .rim-library-eyebrow:before{content:"";width:18px;height:2px;border-radius:4px;background:var(--rl-accent)}
+#library .rim-library-intro h2{margin:0 0 8px;color:var(--rl-text);font-size:clamp(1.45rem,3vw,2rem);line-height:1.35;font-weight:800}
+#library .rim-library-note{margin:0;color:var(--rl-muted);line-height:1.9;font-size:.94rem;max-width:64ch}
+#library .rim-library-hero-art{position:relative;flex:0 0 136px;height:126px;display:grid;place-items:center;isolation:isolate}
+#library .rim-library-hero-art:before,#library .rim-library-hero-art:after{content:"";position:absolute;border-radius:18px;transform:rotate(-12deg)}
+#library .rim-library-hero-art:before{width:72px;height:102px;background:#0b684e;box-shadow:12px 5px 0 #c0daca,22px 10px 0 #dce9df;z-index:-1}
+#library .rim-library-hero-art:after{width:45px;height:80px;border:1px solid rgba(255,255,255,.65);border-right:0;left:46px;top:24px;transform:rotate(-12deg)}
+#library .rim-library-hero-mark{color:#fff;font-size:2rem;font-family:Georgia,serif;font-weight:700;transform:rotate(-12deg);text-shadow:0 2px 6px rgba(0,0,0,.2)}
+#library .rim-library-discovery{padding:16px;border:1px solid var(--rl-border);border-radius:20px;background:var(--rl-surface);box-shadow:var(--rl-shadow)}
+#library .rim-library-searchbar{display:flex;align-items:stretch;gap:9px;margin:0}
+#library .rim-library-searchbox{position:relative;display:flex;align-items:center;flex:1;min-width:0}
+#library .rim-library-search-symbol{position:absolute;right:15px;top:50%;transform:translateY(-50%);color:var(--rl-muted);font-size:1.45rem;pointer-events:none}
+#library #rimLibrarySearchInput{width:100%;min-width:0;min-height:50px;margin:0;padding:12px 46px 12px 14px;border:1px solid var(--rl-border);border-radius:14px;background:var(--rl-bg);color:var(--rl-text);font:inherit;outline:none;box-shadow:none}
+#library #rimLibrarySearchInput:focus{border-color:var(--rl-accent-2);box-shadow:0 0 0 3px color-mix(in srgb,var(--rl-accent) 15%,transparent)}
+#library #rimLibrarySearchInput::placeholder{color:var(--rl-muted);opacity:.88}
+#library #rimLibrarySearchButton{min-width:92px;margin:0;border-radius:14px;font-weight:800}
+#library .rim-library-search-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px}
+#library .rim-library-language{width:auto;max-width:220px;min-height:38px;margin:0;padding:7px 34px 7px 10px;border:1px solid var(--rl-border);border-radius:11px;background:var(--rl-bg);color:var(--rl-text);font:inherit}
+#library .rim-library-quick-searches{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#library .rim-library-quick-searches button{border:1px solid var(--rl-border);border-radius:999px;background:var(--rl-soft);color:var(--rl-text);padding:7px 11px;font-size:.78rem;font-weight:700;cursor:pointer}
+#library .rim-library-quick-searches button:hover{border-color:var(--rl-accent);color:var(--rl-accent)}
+#library .rim-library-status{display:flex;align-items:center;gap:9px;min-height:44px;margin:13px 0 0;padding:10px 13px;border:1px solid var(--rl-border);border-radius:12px;background:var(--rl-bg);color:var(--rl-muted);font-size:.86rem;line-height:1.6}
+#library .rim-library-status[data-state="loading"]:before{content:"";width:15px;height:15px;flex:0 0 15px;border:2px solid var(--rl-border);border-top-color:var(--rl-accent);border-radius:50%;animation:rimLibrarySpin .8s linear infinite}
+#library .rim-library-status[data-state="success"]{border-color:#b9ddc7;background:var(--rl-accent-soft);color:var(--rl-accent)}
+#library .rim-library-status[data-state="error"]{border-color:#e8c5c0;background:#fff2f0;color:#9e332b}
+@keyframes rimLibrarySpin{to{transform:rotate(360deg)}}
+#library .rim-library-section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:24px 2px 12px}
+#library .rim-library-section-head h3{margin:0;color:var(--rl-text);font-size:1.05rem;font-weight:800}
+#library .rim-library-section-head small{color:var(--rl-muted);font-size:.78rem}
+#library .rim-library-results,#library .rim-library-saved{display:grid;grid-template-columns:repeat(auto-fill,minmax(245px,1fr));gap:12px}
+#library .rim-library-book{display:flex;align-items:stretch;gap:12px;min-width:0;padding:12px;border:1px solid var(--rl-border);border-radius:16px;background:var(--rl-surface);color:var(--rl-text);box-shadow:0 4px 14px rgba(25,60,42,.035);transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+#library .rim-library-book:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--rl-accent) 38%,var(--rl-border));box-shadow:var(--rl-shadow)}
+#library .rim-library-cover{position:relative;display:grid;place-items:center;flex:0 0 82px;width:82px;height:120px;overflow:hidden;border-radius:8px;background:linear-gradient(145deg,#d9e9de,#a8cbb8);box-shadow:2px 3px 8px rgba(14,47,32,.16)}
+#library .rim-library-cover:after{content:"";position:absolute;inset:0 0 0 6px;border-left:1px solid rgba(255,255,255,.42);pointer-events:none}
+#library .rim-library-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#library .rim-library-cover-fallback{color:#19543d;font:700 2rem Georgia,serif}
+#library .rim-library-cover.is-placeholder{background:linear-gradient(145deg,#e4eee6,#b5d0bf)}
+#library .rim-library-book-body{display:flex;flex-direction:column;align-items:flex-start;gap:5px;flex:1;min-width:0}
+#library .rim-library-book h4{display:-webkit-box;overflow:hidden;-webkit-line-clamp:3;-webkit-box-orient:vertical;margin:0;color:var(--rl-text);font-size:.93rem;line-height:1.55;font-weight:800;overflow-wrap:anywhere}
+#library .rim-library-book-author{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin:0;color:var(--rl-muted);font-size:.79rem;line-height:1.5}
+#library .rim-library-book-meta{color:var(--rl-muted);font-size:.73rem}
+#library .rim-library-availability{display:inline-flex;align-items:center;gap:5px;color:var(--rl-accent);font-size:.7rem;font-weight:700}
+#library .rim-library-availability:before{content:"";width:6px;height:6px;border-radius:50%;background:#c18a37}
+#library .rim-library-book-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:5px}
+#library .rim-library-book-actions button{min-height:32px;margin:0;padding:6px 9px;border-radius:9px;font-size:.75rem;line-height:1.25}
+#library .rim-library-book-actions .ghost{border:1px solid var(--rl-border);background:var(--rl-soft);color:var(--rl-text)}
+#library .rim-library-load-more{display:block;margin:16px auto 4px;padding:9px 18px;border-radius:12px}
+#library .rim-library-empty,#library .rim-library-saved-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:118px;padding:18px;border:1px dashed var(--rl-border);border-radius:15px;background:var(--rl-bg);color:var(--rl-muted);text-align:center;grid-column:1/-1}
+#library .rim-library-empty strong{color:var(--rl-text)}
+#library .rim-library-empty small{font-size:.8rem}
+#library .rim-library-empty-icon{font-size:1.65rem;opacity:.7}
+#library .rim-library-skeleton{display:flex;flex-direction:column;gap:9px;min-height:145px;padding:15px 15px 15px 112px;border:1px solid var(--rl-border);border-radius:16px;background:var(--rl-surface);position:relative;overflow:hidden}
+#library .rim-library-skeleton:before{content:"";position:absolute;right:15px;top:15px;width:82px;height:115px;border-radius:8px;background:var(--rl-soft)}
+#library .rim-library-skeleton span,#library .rim-library-skeleton i,#library .rim-library-skeleton b{display:block;height:10px;border-radius:8px;background:var(--rl-soft);animation:rimLibraryPulse 1.15s ease-in-out infinite alternate}
+#library .rim-library-skeleton span{width:90%;height:14px}
+#library .rim-library-skeleton i{width:70%}
+#library .rim-library-skeleton b{width:48%;height:28px;margin-top:auto}
+@keyframes rimLibraryPulse{to{opacity:.42}}
+#library .rim-library-private{margin-top:27px;padding:4px 0 0;border-top:1px solid var(--rl-border)}
+#library .rim-library-private .rim-library-note{color:var(--rl-muted);font-size:.83rem}
+#library .rim-library-private>label.primary{display:inline-flex;align-items:center;min-height:40px;margin-top:10px;padding:8px 13px;border-radius:11px}
+#library .rim-library-private .notice{margin:10px 0;padding:9px 11px;border-radius:11px;background:var(--rl-soft);color:var(--rl-muted);font-size:.78rem}
+#library #pdfList{display:grid;gap:8px;margin-top:9px;padding:0;border:0;background:transparent}
+#library .rim-library-private-file{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid var(--rl-border);border-radius:13px;background:var(--rl-surface);color:var(--rl-text)}
+#library .rim-library-private-details{display:flex;flex-direction:column;gap:4px;min-width:0}
+#library .rim-library-private-details strong{overflow-wrap:anywhere;font-size:.87rem}
+#library .rim-library-private-details small{color:var(--rl-muted);font-size:.73rem}
+#library .rim-library-private-file button{flex:0 0 auto;margin:0;border-radius:10px}
+#library .rim-library-reader[hidden],#library .rim-library-reader-frame[hidden]{display:none!important}
+#library .rim-library-reader{
+ position:fixed;inset:0;z-index:20000;width:100vw;height:100vh;height:100dvh;min-height:0;margin:0;padding:0;
+ overflow:hidden;border:0;border-radius:0;background:var(--rl-bg);color:var(--rl-text);box-shadow:none;
+}
+#library .rim-library-reader-head{
+ position:absolute;z-index:5;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;left:12px;
+ display:flex;align-items:center;gap:10px;min-height:50px;padding:7px 9px;
+ border:1px solid rgba(255,255,255,.16);border-radius:15px;background:rgba(17,35,28,.88);color:#fff;
+ box-shadow:0 8px 28px rgba(0,0,0,.2);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+ transition:opacity .24s ease,transform .24s ease;
+}
+#library .rim-library-reader.chrome-hidden .rim-library-reader-head{opacity:0;transform:translateY(-12px);pointer-events:none}
+#library .rim-library-reader-head button{display:inline-grid;place-items:center;flex:0 0 auto;min-width:36px;height:36px;margin:0;padding:5px 9px;border:1px solid rgba(255,255,255,.2);border-radius:10px;background:rgba(255,255,255,.1);color:#fff;font-size:1rem}
+#library .rim-library-reader-titles{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+#library .rim-library-reader-titles strong{overflow:hidden;color:#fff;font-size:.83rem;white-space:nowrap;text-overflow:ellipsis}
+#library .rim-library-reader-titles small{overflow:hidden;color:rgba(255,255,255,.72);font-size:.7rem;white-space:nowrap;text-overflow:ellipsis}
+#library #rimLibraryBookmark{font-size:1.18rem}
+#library #rimLibraryReaderReveal{
+ position:absolute;z-index:6;top:calc(env(safe-area-inset-top,0px) + 11px);right:11px;
+ display:grid;place-items:center;width:34px;height:34px;padding:0;border:1px solid rgba(255,255,255,.3);border-radius:50%;
+ background:rgba(17,35,28,.52);color:#fff;font-size:1rem;opacity:.28;transition:opacity .2s ease;
+}
+#library #rimLibraryReaderReveal:focus-visible,#library #rimLibraryReaderReveal:hover{opacity:1}
+#library .rim-library-reader-frame{
+ position:absolute;inset:0;display:block;width:100%;height:100%;margin:0;padding:0;border:0;border-radius:0;
+ background:var(--rl-bg);color-scheme:light;
+}
+#library .rim-library-reader-footer{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+body.rim-library-reading{overflow:hidden!important;overscroll-behavior:none!important}
+html.rim-library-reading{overscroll-behavior:none!important}
+html[data-theme="dark"] #library{
+ --rl-bg:#0d1512;--rl-surface:#17231e;--rl-soft:#202f28;--rl-text:#e8f1eb;--rl-muted:#a4b5aa;
+ --rl-border:#34473c;--rl-accent:#72c69c;--rl-accent-2:#8bd5ad;--rl-accent-soft:#1d3b2d;
+ --rl-shadow:0 12px 32px rgba(0,0,0,.2);
+ color-scheme:dark;
+}
+html[data-theme="dark"] #library .rim-library-intro{background:linear-gradient(125deg,#182e24 0%,#1b3729 55%,#17251e 100%);border-color:#344d3e}
+html[data-theme="dark"] #library .rim-library-intro h2{color:#edf7f0}
+html[data-theme="dark"] #library .rim-library-intro .rim-library-note{color:#b4c6ba}
+html[data-theme="dark"] #library .rim-library-discovery,
+html[data-theme="dark"] #library .rim-library-book,
+html[data-theme="dark"] #library .rim-library-private-file{background:var(--rl-surface);border-color:var(--rl-border);color:var(--rl-text)}
+html[data-theme="dark"] #library #rimLibrarySearchInput,
+html[data-theme="dark"] #library .rim-library-language{background:#121d17!important;color:#edf5ef!important;border-color:#3a5143!important;color-scheme:dark}
+html[data-theme="dark"] #library #rimLibrarySearchInput::placeholder{color:#9eafa3!important}
+html[data-theme="dark"] #library .rim-library-quick-searches button,
+html[data-theme="dark"] #library .rim-library-book-actions .ghost{background:#22342a;color:#dcebe1;border-color:#3a5143}
+html[data-theme="dark"] #library .rim-library-status{background:#121d17;border-color:#34473c;color:#b5c5b9}
+html[data-theme="dark"] #library .rim-library-status[data-state="success"]{background:#1d3b2d;border-color:#37644c;color:#9ce0b8}
+html[data-theme="dark"] #library .rim-library-status[data-state="error"]{background:#3a2421;border-color:#70403a;color:#f1b3aa}
+html[data-theme="dark"] #library .rim-library-section-head h3,
+html[data-theme="dark"] #library .rim-library-book h4,
+html[data-theme="dark"] #library .rim-library-empty strong{color:var(--rl-text)}
+html[data-theme="dark"] #library .rim-library-cover{background:linear-gradient(145deg,#345a45,#1e382b)}
+html[data-theme="dark"] #library .rim-library-cover-fallback{color:#d7f0df}
+html[data-theme="dark"] #library .rim-library-cover.is-placeholder{background:linear-gradient(145deg,#2c4938,#1b3024)}
+html[data-theme="dark"] #library .rim-library-empty,
+html[data-theme="dark"] #library .rim-library-saved-empty{background:#121d17;border-color:#405548;color:#aabaae}
+html[data-theme="dark"] #library .rim-library-skeleton{background:#17231e;border-color:#34473c}
+html[data-theme="dark"] #library .rim-library-skeleton:before,
+html[data-theme="dark"] #library .rim-library-skeleton span,
+html[data-theme="dark"] #library .rim-library-skeleton i,
+html[data-theme="dark"] #library .rim-library-skeleton b{background:#2a3a31}
+html[data-theme="dark"] #library .rim-library-private .notice{background:#202f28;color:#b4c6ba}
+html[data-theme="dark"] #library .rim-library-reader{background:#0b1411;color:#e8f1eb}
+html[data-theme="dark"] #library .rim-library-reader-frame{background:#0b1411;color-scheme:dark}
+html[data-theme="dark"] #library #rimLibraryReaderReveal{background:rgba(17,35,28,.65)}
+@media(max-width:620px){
+ #library .rim-library-intro{padding:19px 16px;border-radius:18px;gap:8px}
+ #library .rim-library-hero-art{flex-basis:76px;height:94px;transform:scale(.78);transform-origin:center}
+ #library .rim-library-discovery{padding:12px;border-radius:16px}
+ #library .rim-library-searchbar{gap:7px}
+ #library #rimLibrarySearchButton{min-width:68px;padding:8px 10px}
+ #library .rim-library-search-tools{align-items:flex-start}
+ #library .rim-library-quick-searches{width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:3px}
+ #library .rim-library-quick-searches button{flex:0 0 auto}
+ #library .rim-library-results,#library .rim-library-saved{grid-template-columns:1fr}
+ #library .rim-library-book{padding:10px}
+ #library .rim-library-reader-head{right:9px;left:9px;gap:7px;min-height:46px;padding:6px}
+ #library .rim-library-reader-frame{height:100%;height:100dvh}
+}
+@media(prefers-reduced-motion:reduce){
+ #library *,#library *:before,#library *:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
