@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { readApplicationSource } from './helpers/read-application-source.mjs';
 import { Script } from 'node:vm';
 
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
@@ -14,8 +15,7 @@ test('Messenger v85 assets are loaded by the PWA shell', () => {
   const worker = read('sw.js');
   assert.ok(html.includes('href="/messenger-v85.css"'));
   assert.ok(html.includes('src="/messenger-v85.js"'));
-  assert.ok(html.includes('name="app-version" content="121"'));
-  assert.ok(worker.includes("const CACHE_NAME='otlaaly-shell-v121'"));
+  assertCurrentShellVersion(html, worker);
   assert.ok(worker.includes("'/messenger-v85.css'"));
   assert.ok(worker.includes("'/messenger-v85.js'"));
 });
