@@ -52,21 +52,20 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; } *, *::before, *::after { animation: none !important; transition: none !important; }' });
     await page.locator('#bottomNav button[data-tab="library"]').click();
     await page.locator('#rimLibrarySearchInput').waitFor({ state: 'visible' });
+    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
     await page.locator('#rimLibrarySearchInput').fill('اختبار');
-    await page.waitForFunction(() => {
-      const screen = document.getElementById('library');
-      const button = document.getElementById('rimLibrarySearchButton');
-      if (!screen?.classList.contains('active') || !button) return false;
-      const style = getComputedStyle(button);
-      const rect = button.getBoundingClientRect();
-      return style.display !== 'none' && style.visibility !== 'hidden' &&
-        rect.width > 0 && rect.height > 0 && !button.disabled;
-    });
-    // Dispatch a normal DOM click only after asserting the control is visible.
-    await page.locator('#rimLibrarySearchButton').evaluate(button => button.click());
+
+    const darkInput = await page.locator('#rimLibrarySearchInput').evaluate(input => ({
+      background: getComputedStyle(input).backgroundColor,
+      color: getComputedStyle(input).color,
+      colorScheme: getComputedStyle(input).colorScheme
+    }));
+    assert.notEqual(darkInput.background, 'rgb(255, 255, 255)', 'Library search must not stay white in dark mode');
+    assert.equal(darkInput.colorScheme, 'dark');
 
     const result = page.locator('#rimLibraryResults .rim-library-book');
-    await result.waitFor({ state: 'visible' });
+    await result.waitFor({ state: 'visible', timeout: 10000 });
+    assert.match(await page.locator('#rimLibraryResultMeta').innerText(), /سجل/);
     assert.match(await result.innerText(), /Otlaaly Browser Smoke Test Book/);
 
     await result.locator('button.ghost').evaluate(button => button.click());
@@ -108,6 +107,25 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     });
     assert.equal(new URL(await frame.getAttribute('src')).origin, 'https://archive.org');
     assert.equal(await page.locator('#rimLibraryCatalogView').isVisible(), false);
+    const readerLayout = await page.locator('#rimLibraryReader').evaluate(reader => ({
+      position: getComputedStyle(reader).position,
+      width: reader.getBoundingClientRect().width,
+      height: reader.getBoundingClientRect().height,
+      viewportWidth: window.innerWidth,
+      viewportHeight: window.innerHeight
+    }));
+    assert.equal(readerLayout.position, 'fixed', 'Reader should cover the viewport');
+    assert.equal(readerLayout.width, readerLayout.viewportWidth);
+    assert.equal(readerLayout.height, readerLayout.viewportHeight);
+    await page.waitForFunction(() => {
+      const head = document.querySelector('#rimLibraryReader .rim-library-reader-head');
+      return head && Number.parseFloat(getComputedStyle(head).opacity) < 0.1;
+    }, null, { timeout: 7000 });
+    await page.locator('#rimLibraryReaderReveal').evaluate(button => button.click());
+    await page.waitForFunction(() => {
+      const head = document.querySelector('#rimLibraryReader .rim-library-reader-head');
+      return head && Number.parseFloat(getComputedStyle(head).opacity) > 0.9;
+    });
 
     await page.locator('#rimLibraryReaderBack').evaluate(button => button.click());
     assert.equal(await page.locator('#rimLibraryCatalogView').isVisible(), true);
