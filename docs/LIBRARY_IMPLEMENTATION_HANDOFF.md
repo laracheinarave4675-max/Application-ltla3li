@@ -223,3 +223,18 @@ When continuing this project in a new conversation, first read this file from th
 - Social-core tests also fail on existing source-contract assumptions (e.g. FEED_SELECT query shape / Page wiring). Do not alter unrelated social implementation merely to make those legacy assertions green.
 - The newly added `tests/library-v122.test.mjs` provides focused static checks for syntax, safe reader URL generation, and separation from privileged Supabase credentials. Confirm its execution result in the next Actions run.
 - Current status: v122 is committed to the Render-tracked GitHub branch but NOT deployed. Existing CI is not green; deployment remains blocked pending focused tests, review of the test baseline, and actual reader/embed smoke testing.
+
+
+## 15. Latest verified CI result (commit `edaa23debcc485d10e767222cdc6706838f923e7`)
+
+- GitHub Actions run `49855248542` completed with failure: 175 passed, 32 failed.
+- All four new Library v122 tests passed:
+  1. Library module parses as classic JavaScript.
+  2. Embed URL is restricted to the official Internet Archive origin and does not navigate the top-level window.
+  3. Invalid identifiers are rejected before URL construction.
+  4. Personal PDFs remain in the existing local storage flow and no privileged Supabase secret is introduced.
+- The PWA layout/version contract test passed after aligning the app version, worker cache name, and worker registration URL to v122.
+- The remaining 32 failures are predominantly legacy snapshot tests that hard-code earlier feature/app versions (v88–v121), plus existing social/Page contract failures and the historical v118 migration filename assertion. A previous pre-feature checkpoint run `49847057746` had 186 passed / 17 failed, so not all failures are newly introduced. The increase includes old tests that now reject a correctly bumped v122 shell. Do not mask these failures; update or retire stale assertions carefully in a separate test-maintenance pass.
+- Feature implementation is committed to the deployment branch, latest code commit at the time of this note is `edaa23debcc485d10e767222cdc6706838f923e7`.
+- NOT deployed to Render. Reason: full CI is not green and the live Internet Archive embed has not yet been smoke-tested in a real browser/PWA.
+- Next: (a) isolate stale version-specific assertions and update them to test feature presence rather than old app version; (b) manually test IA search API + reader embed on Android and desktop; (c) fix any provider/CSP/iframe issues; (d) only then request/trigger a Render deploy.
