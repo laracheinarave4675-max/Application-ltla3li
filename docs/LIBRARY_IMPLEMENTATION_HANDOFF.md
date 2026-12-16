@@ -334,3 +334,33 @@ When continuing this project in a new conversation, first read this file from th
 1. Ask the user to open the app and check Library search, opening a permitted record, saved books, and especially opening one of their own local PDFs after updating/reloading the installed PWA.
 2. If the phone still shows the old UI, close/reopen the installed PWA and use its normal refresh/update flow; do not assume Render deployment automatically clears every existing client cache.
 3. Keep the 17 legacy group/messenger/social test failures as separate triage; do not alter them to make the Library release appear green.
+
+## 20. Library v124 visual and reading-experience upgrade (2026-12-16)
+
+### Scope and UI work
+- Replaced the previous plain search/list presentation with a bookstore-style discovery screen: a refined library hero, clearer hierarchy, topical quick-search chips, language filtering, result metadata, saved shelf, and a distinct personal-PDF shelf.
+- Refined result cards with typographic hierarchy, language/year metadata, a clear availability disclaimer, cover fallback artwork, and compact actions. Missing provider covers no longer leave an invisible image hole.
+- Search now reacts while the user types (460 ms debounce), displays the entered query while waiting, uses skeleton placeholders, reports result counts, and has explicit empty/error states. Previous requests are aborted so slower older responses cannot overwrite the latest query. The provider still returns a completed page response; the interface does not claim token-by-token/streaming search results.
+- Rebuilt the reader shell as a fixed viewport overlay (100vw × 100dvh) that removes the surrounding app navigation and page scroll while reading. The title/control strip floats over the reader, auto-hides after 2.8 seconds, and a small reveal control remains available. Escape closes the reader. Both Internet Archive and locally stored PDFs use this shell.
+- Added theme-aware library tokens for light and dark modes. Search input, filters, cards, statuses, skeletons, private files, reader background, and buttons have dark-mode values; the library no longer uses white fallback surfaces in dark mode. The BookReader/PDF content itself is rendered by the embedded source/browser viewer, so the colour of the scanned paper/page is source-controlled and is not forcibly recoloured.
+- Kept the existing local rim_pdfs storage model and official Internet Archive embed origin. No Supabase schema, RLS policy, storage bucket, or privileged key was changed.
+
+### PWA cache and asset alignment
+- Application shell/meta version is now 124.
+- Library CSS/JS are referenced with ?v=124.
+- Service worker cache is otlaaly-shell-v124; legacy registration now requests /sw.js?v=124.
+- Updated tests/source-contracts.test.mjs so the shell contract checks v124 instead of the prior v123 identifiers.
+
+### Automated verification
+- Dedicated library regression suite: 9 passed on workflow run 49880017808.
+- Internet Archive API/CORS/reader endpoint smoke test: success on workflow run 49880017808.
+- Chromium mobile viewport test: previously passed toolbar hide/reveal on run 49879770740 after correcting the selector; this run also checked the new dark-mode search field and full-viewport reader layout. The latest run 49880017808 was still running its browser job at the time this checkpoint was written; re-check the final job status before release.
+- Full historical static-contract suite: 195 passed / 17 failed (212 total) on run 49880017808. The 17 failures are the already known unrelated group/messenger v100/v102 and social/Page v103/v104 compatibility/source-contract failures (including an old missing v118 migration path). They were not changed or suppressed. Overall workflow conclusion remains failure due to those existing tests.
+- The initial v124 browser run exposed a stale test selector, which has been corrected: JavaScript toggles .rim-library-chrome-hidden and the CSS selector now targets .rim-library-reader.rim-library-chrome-hidden .rim-library-reader-head.
+- Test-only adjustments followed the redesigned local PDF action label (قراءة) and the updated shell version.
+
+### Release state
+- Latest implementation commit before this handoff update: 2a807a6d22308f977665ab2d06de29ab5d1e3db6.
+- Render remains on the previously verified v123 commit 7ea43c10ed04392b5336bc5f7fc0fdd99506dffe (dep-dchd4eijnfac739f0op0). The v124 work is committed to the tracked GitHub branch but is NOT deployed to the public Render site.
+- Do not claim v124 is live or tested on a physical Android/PWA device. The Chromium test mocks Internet Archive search and iframe content; it verifies the application shell, theme styles, viewport dimensions, toolbar timing/reveal, and local-PDF Blob URL wiring, not every rendered page or the Android PDF engine.
+- Before a v124 release, verify branch HEAD matches the exact commit under test, require library-regression, library-browser, and internet-archive-smoke to pass on that exact head, then obtain/confirm release authorization and manually deploy because Render auto-deploy remains disabled. Confirm the deployment is Live at that exact SHA before announcing publication.
