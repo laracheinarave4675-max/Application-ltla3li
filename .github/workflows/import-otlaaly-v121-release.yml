@@ -21,7 +21,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p /tmp/otlaaly-v121
-          base64 --decode .release/otlaaly-v121-github-delta.zip.b64 > /tmp/otlaaly-v121/release.zip
+          cat .release/parts/*.b64 > /tmp/otlaaly-v121/release.b64
+          base64 --decode /tmp/otlaaly-v121/release.b64 > /tmp/otlaaly-v121/release.zip
           python - <<'PY'
           import pathlib, zipfile
           archive = pathlib.Path('/tmp/otlaaly-v121/release.zip')
