@@ -1301,7 +1301,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   async function loadCallIceServers(){
     const stun=[
       {urls:'stun:stun.cloudflare.com:3478'},
-      {urls:'stun:stun.cloudflare.com:443'},
       {urls:'stun:stun.l.google.com:19302'},
       {urls:'stun:stun1.l.google.com:19302'}
     ];
