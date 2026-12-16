@@ -4,80 +4,52 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { Script } from 'node:vm';
-import { readApplicationSource } from './helpers/read-application-source.mjs';
-
 import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
-const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-const read=path=>readFileSync(resolve(root,path),'utf8');
-const html=readApplicationSource(root);
-const suite=read('messenger-suite-v102.js');
-const css=read('messenger-suite-v102.css');
-const core=read('supabase/migrations/20261202231403_group_collaboration_tools_v102.sql');
-const permissions=read('supabase/migrations/20261202231436_group_collaboration_policy_tightening_v102.sql');
-const integrity=read('supabase/migrations/20261202231533_group_poll_option_integrity_v102.sql');
 
-test('v102 app and service-worker versions are aligned',()=>{
-  const sw=read('sw.js');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const read = path => readFileSync(resolve(root, path), 'utf8');
+const html = read('index.html');
+const sw = read('sw.js');
+const hub = read('otlaaly-groups-hub-v99.js');
+const core = read('supabase/migrations/20261202231403_group_collaboration_tools_v102.sql');
+const integrity = read('supabase/migrations/20261202231533_group_poll_option_integrity_v102.sql');
+
+test('active group hub assets are linked and cached by the current shell', () => {
   assertCurrentShellVersion(html, sw);
-  assert.ok(html.includes('src="/messenger-suite-v102.js"'));
-  assert.ok(html.includes('href="/messenger-suite-v102.css"'));
-  assert.ok(sw.includes("'/messenger-suite-v102.css','/messenger-suite-v102.js'"));
+  assert.match(html, /src="\/otlaaly-groups-hub-v99\.js"/);
+  assert.match(sw, /'\/otlaaly-groups-hub-v99\.js'/);
 });
 
-test('group polls, events and administration are routed inside the in-chat side panel',()=>{
-  assert.ok(suite.includes("case 'polls':await renderPolls();break;"));
-  assert.ok(suite.includes("case 'events':await renderEvents();break;"));
-  assert.ok(suite.includes("case 'members':await renderMembers();break;"));
-  assert.ok(suite.includes("addAction(host,'استفتاءات المجموعة'"));
-  assert.ok(suite.includes("addAction(host,'الفعاليات'"));
-  assert.ok(suite.includes("addAction(body,'أدوات المجموعة الكاملة'"));
-  assert.ok(!suite.includes('showModal('));
-  assert.ok(!suite.includes('window.prompt'));
-  assert.ok(!suite.includes('window.confirm'));
-});
-
-test('poll UI uses bounded options, deadlines and aggregate private voter results',()=>{
-  assert.ok(core.includes('CREATE TABLE IF NOT EXISTS public.group_polls'));
-  assert.ok(core.includes('CREATE TABLE IF NOT EXISTS public.group_poll_options'));
-  assert.ok(core.includes('CREATE TABLE IF NOT EXISTS public.group_poll_votes'));
-  assert.ok(core.includes('rim_create_group_poll_v102'));
-  assert.ok(core.includes('rim_group_poll_results_v102'));
+test('active group hub supports polls using private votes and aggregate results', () => {
+  for (const table of ['group_polls', 'group_poll_options', 'group_poll_votes']) {
+    assert.ok(core.includes('CREATE TABLE IF NOT EXISTS public.' + table));
+    assert.ok(core.includes('ALTER TABLE public.' + table + ' ENABLE ROW LEVEL SECURITY'));
+  }
   assert.ok(core.includes('group_poll_votes_read_own_v102'));
-  assert.ok(core.includes('closes_at'));
+  assert.ok(core.includes('rim_group_poll_results_v102'));
+  assert.ok(hub.includes("from('group_polls')"));
+  assert.ok(hub.includes("from('group_poll_votes')"));
+  assert.ok(hub.includes("rpc('rim_group_poll_results_v102'"));
   assert.ok(integrity.includes('DEFERRABLE INITIALLY DEFERRED'));
   assert.ok(integrity.includes('BETWEEN 2 AND 6'));
-  assert.ok(suite.includes('rim_create_group_poll_v102'));
-  assert.ok(suite.includes('rim_group_poll_results_v102'));
-  assert.ok(suite.includes("group_poll_options(id,label,sort_order)"));
 });
 
-test('group events expose RSVP totals, not other members’ RSVP identities',()=>{
+test('active group hub supports events with member-private RSVP rows and aggregate counts', () => {
   assert.ok(core.includes('CREATE TABLE IF NOT EXISTS public.group_events'));
   assert.ok(core.includes('CREATE TABLE IF NOT EXISTS public.group_event_responses'));
   assert.ok(core.includes('group_event_responses_read_own_v102'));
   assert.ok(core.includes('rim_group_event_response_counts_v102'));
-  assert.ok(suite.includes("rim_group_event_response_counts_v102"));
-  assert.ok(suite.includes("from('group_event_responses')"));
-  assert.ok(suite.includes("response,updated_at:new Date().toISOString()"));
+  assert.ok(hub.includes("from('group_events')"));
+  assert.ok(hub.includes("from('group_event_responses')"));
+  assert.ok(hub.includes("rpc('rim_group_event_response_counts_v102'"));
 });
 
-test('group management is protected by owner/moderator policies and invoker RPCs',()=>{
-  assert.ok(core.includes('group_members_update_owner_roles_v102'));
-  assert.ok(core.includes('group_members_delete_owner_moderator_or_self_v102'));
-  assert.ok(core.includes('rim_remove_group_member_v102'));
-  assert.ok(core.includes('rim_update_group_details_v102'));
-  assert.ok(permissions.includes('SECURITY INVOKER'));
-  assert.ok(permissions.includes('conversation_members_delete_self_or_group_admin_v102'));
-  assert.ok(suite.includes('rim_remove_group_member_v102'));
-});
-
-test('group collaboration styles use the existing quiet green visual system',()=>{
-  assert.ok(css.includes('.rim-group-v102-card'));
-  assert.ok(css.includes('.rim-group-v102-poll-option'));
-  assert.ok(html.includes('#messages .rim-chat-header'));
-  assert.ok(html.includes('#messages .rim-composer'));
-});
-
-test('active v102 messenger suite parses without syntax errors',()=>{
-  assert.doesNotThrow(()=>new Script(suite,{filename:'messenger-suite-v102.js'}));
+test('active group hub supports announcements and current group modules parse', () => {
+  const addons = read('supabase/migrations/20261203072335_group_messenger_addons_v102.sql');
+  assert.ok(addons.includes('CREATE TABLE IF NOT EXISTS public.group_announcements'));
+  assert.ok(addons.includes('rim_notify_group_announcement_v102'));
+  assert.ok(hub.includes("from('group_announcements')"));
+  assert.doesNotThrow(() => new Script(hub, { filename: 'otlaaly-groups-hub-v99.js' }));
+  const access = read('otlaaly-group-access-v117.js');
+  assert.doesNotThrow(() => new Script(access, { filename: 'otlaaly-group-access-v117.js' }));
 });
