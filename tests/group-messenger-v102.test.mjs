@@ -60,6 +60,8 @@ test('group announcement and mention notifications have copy and open the releva
   assert.ok(community.includes("group_announcement:'إعلان جديد في إحدى مجموعاتك'"));
   assert.ok(community.includes("group_mention:actor+' أشار إليك في محادثة مجموعة'"));
   assert.ok(community.includes("window.rimOpenGroupHubV99?.(n.entity_id"));
+  assert.ok(community.includes('window.rimOpenConversation(data.id'));
+  assert.ok(community.includes("eq('group_id',groupId).eq('is_group',true)"));
   assert.ok(groups.includes('window.rimOpenGroupHubV99=async function(groupId,initialTab)'));
   assert.ok(groups.includes('openHub({id:out[0].data.id,name:out[0].data.name,role:out[1].data.role},initialTab)'));
 });
