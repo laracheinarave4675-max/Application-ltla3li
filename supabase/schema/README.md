@@ -1,31 +1,37 @@
 # Supabase schema recovery reference
 
-This directory is the recovery baseline for the live application database as observed on 2026-12-02.
+This directory contains a historical schema reference generated on 2026-12-02, not a current complete export of production.
+
+## Current production inventory (checked 2026-12-16)
+
+- Supabase has **77 applied migration records**.
+- The repository tracks **28 SQL migration files**, which are only a partial historical set and cannot reproduce the database from an empty project.
+- `production_snapshot.sql` is dated 2026-12-02. It predates later production changes including v110, v118, v120, v121, v126, and the account-phone privilege hardening.
+- The snapshot is therefore **stale** and must not be described or treated as the current production schema, nor used as a one-click disaster-recovery artifact without refresh and validation.
 
 ## Why this exists
 
-The live project reported **60 applied migration records**, while the repository tracked eight migration SQL files. The original historical SQL bodies are not present in this repository. Reconstructing those old migration bodies from version labels would be unsafe.
+The original historical SQL bodies for many applied migrations are not present in this repository. Reconstructing those old migration bodies from version labels would be unsafe.
 
-To close the operational gap, this directory now contains:
-
-- `production_snapshot.sql`: a schema-only baseline generated from PostgreSQL catalogs. It captures application-owned `public` and `private` objects, current function definitions, indexes, triggers, policies, row-level security settings, and grants. Storage policies are included because Storage is part of the application access model.
-- `applied_migrations.md`: the exact version/name inventory returned by Supabase for the live project at snapshot time.
+The directory currently contains:
+- `production_snapshot.sql`: a schema-only reference captured on 2026-12-02. It contains useful historical schema information, but does not include all later production changes.
+- `applied_migrations.md`: the exact version/name inventory returned by Supabase for production on 2026-12-16.
 
 The snapshot is **not** an incremental migration and must never be applied to the existing live database.
 
-## Restore procedure
+## Recovery status and required next step
 
-1. Create a new Supabase project in the same region/data residency required by the application.
-2. Confirm the standard Supabase `auth` and `storage` schemas exist, and that required extensions are available.
-3. Review `production_snapshot.sql` before running it. Apply it only to the new, empty project's SQL editor or a controlled restore process.
-4. Recreate the Storage buckets below with the exact privacy and MIME settings. The SQL snapshot captures Storage RLS policies but does not create provider-managed buckets.
-5. Deploy the five Edge Functions from `supabase/functions/` and set their secrets in the new project. Never copy secret values into GitHub.
-6. Configure Authentication settings, redirect URLs, SMTP, rate limits, leaked-password protection, and any enabled providers explicitly in the new project.
-7. Run the acceptance checklist in `OPERATIONS_REQUIRED.md` before changing any application endpoint to the new project.
+A reliable recovery baseline is not yet complete. Before relying on this repository for disaster recovery:
 
-The baseline has not yet been validated against a disposable Supabase project. Treat it as a highly useful recovery reference, not as a certified one-click restore.
+1. Generate a fresh schema-only export from the current production database, including application-owned schemas, functions, policies, grants, indexes, triggers, and Storage policies.
+2. Compare the export with the tracked source and review every difference.
+3. Restore the export to a disposable Supabase project.
+4. Recreate Storage buckets, Edge Functions, secrets, Auth configuration, and other provider-managed settings separately.
+5. Run the application acceptance suite against the disposable project before calling recovery validated.
 
-## Storage buckets (live configuration observed 2026-12-02)
+Do not use `supabase db push` against production to compensate for missing historical migration files. Reconcile migration history deliberately and verify the target project before applying any migration.
+
+## Storage buckets (configuration observed on 2026-12-02)
 
 | Bucket | Public | Max size | Allowed types |
 |---|---:|---:|---|
@@ -36,57 +42,18 @@ The baseline has not yet been validated against a disposable Supabase project. T
 | `rim-posts` | No | 25 MiB | JPEG, PNG, WebP, MP4, WebM |
 | `rim-products` | Yes | 5 MiB | JPEG, PNG, WebP |
 
-Public reads are intentional only for the avatar and product buckets. Chat, documents, group media, and post media remain private and depend on Storage RLS plus signed URLs.
+Public reads are intentional only for the avatar and product buckets. Chat, documents, group media, and post media remain private and depend on Storage RLS plus signed URLs. Recheck live bucket configuration before restoring.
 
-## Edge Function inventory
+## Edge Functions
 
-The live project had these functions active at snapshot time:
+The 2026-12-02 inventory listed the original account, recovery, delete-account, and TURN functions. The live project now has later versions and an additional `rim-push` function. Always query the live Edge Function inventory and compare source before restoring; do not rely on the old version numbers in the historical SQL snapshot.
 
-| Function | Live version | JWT gateway check |
-|---|---:|---|
-| `rim-register` | 12 | Disabled; validates request/origin and rate-limits internally |
-| `rim-username-auth` | 11 | Disabled; validates credentials/session internally |
-| `rim-recovery` | 3 | Disabled; validates recovery flow internally |
-| `rim-delete-account` | 4 | Disabled; validates bearer session and current password internally |
-| `rim-turn-credentials` | 1 | Enabled; requires a valid signed-in user JWT |
-
-Their source files are stored under `supabase/functions/`. For a new project, review each function's verification mode and origin allow-list before deployment. TURN remains optional; the endpoint returns `configured:false` until both TURN secrets are configured.
-
-Required function secrets include `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and a publishable/anon key where used. Add provider-specific TURN secrets only after a TURN server is provisioned. Never commit secret values.
+Required function secrets include `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and a publishable/anon key where used. Never commit secret values. Provider-specific TURN and Web Push secrets must be recreated securely in the target project.
 
 ## Important exclusions
 
-This snapshot does not include user rows, Auth users/password hashes, Storage objects, Supabase-managed internals, organization settings, Auth leaked-password configuration, SMTP credentials, redirect URL settings, Edge Function secrets, DNS, or external TURN infrastructure. Those must be reconfigured and verified separately.
+The historical SQL snapshot does not include user rows, Auth users/password hashes, Storage objects, Supabase-managed internals, organization settings, Auth leaked-password configuration, SMTP credentials, redirect URL settings, Edge Function secrets, DNS, or external TURN infrastructure. Those must be reconfigured and verified separately.
 
-## TURN credential endpoint added after this snapshot
+## Later schema additions
 
-On 2026-12-02, `rim-turn-credentials` was added and deployed separately from the original four-function inventory. It requires a signed-in user JWT (`verify_jwt=true`) and rate-limits each user. It does not require any TURN secret to exist: without both `TURN_SERVER_URLS` and `TURN_SHARED_SECRET`, it returns `configured:false`. Configure both secrets only after provisioning a TURN server that uses the same shared-secret HMAC authentication. See `OPERATIONS_REQUIRED.md`.
-
-
-## Messenger Suite v100 schema additions
-
-The v100 migrations add three RLS-protected user/message relationship tables:
-
-- `message_hidden_for_users`: hides one message for the current user only.
-- `saved_messages`: stores the current user's saved messages.
-- `message_pins`: conversation-wide pinned messages, with expiry and a server-enforced maximum of four active pins per conversation.
-
-They also add soft-withdrawal metadata to messages, per-conversation archive/pin/favorite/mute/theme preferences, and widen allowed reaction strings. A database trigger enforces a 15-minute edit window and a 48-hour delete-for-everyone window. The notification trigger now checks each recipient's `muted_until` preference before creating a message notification.
-
-All three tables are RLS-enabled; direct anonymous access is revoked. The SQL snapshot appends both v100 migrations after the original schema baseline.
-
-
-The migration `20261202215542_messenger_suite_v100_legacy_delete_compatibility.sql` restores a temporary, sender-only DELETE policy for the already-serving v93 client, limited to messages no older than 48 hours. The v100 frontend uses the soft-withdrawal UPDATE path. This compatibility policy should be removed only after the new frontend is deployed and its rollout is confirmed.
-
-
-## Group collaboration v102 schema additions
-
-The three v102 migrations add five RLS-enabled tables: `group_polls`, `group_poll_options`, `group_poll_votes`, `group_events`, and `group_event_responses`.
-
-Poll creation is atomic and validates 2–6 unique choices. Poll authors can edit the question for 15 minutes; voting closes at the configured deadline or when an owner/moderator closes the poll. Votes are private per member: a member can read only their own vote row, while a guarded aggregate RPC returns option totals without voter identities.
-
-Group events support scheduled/cancelled state and member RSVP values (`going`, `maybe`, `not_going`). Members read only their own RSVP row; an aggregate RPC returns event response totals without member identities.
-
-Group owners can edit group details and promote/demote members. Owners and moderators can remove members within their permitted roles. Removal from `group_members` and `conversation_members` is atomic. The v102 migration SQL files are appended to `production_snapshot.sql` for recovery reference.
-
-The live project has 60 applied migrations at this snapshot point.
+Later migrations add Messenger lifecycle and preferences, group collaboration tools, social Pages and managed Page identities, follows and replies, reactions and story views, advanced post audiences, Web Push subscriptions, Library personalization, and the account-private write restriction. Their exact versions and names are listed in `applied_migrations.md`. The 2026-12-02 snapshot does not contain all these later additions.
