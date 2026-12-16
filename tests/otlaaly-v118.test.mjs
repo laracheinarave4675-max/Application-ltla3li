@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 
 import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
-const MIGRATION = 'supabase/migrations/20261214120000_v118_reactions_quotes_story_views.sql';
+const MIGRATION = 'supabase/migrations/20261215120140_v118_reactions_quotes_story_views.sql';
 
 test('v118 shell links, caches and versions the three new modules', () => {
   const html = read('index.html'), sw = read('sw.js');

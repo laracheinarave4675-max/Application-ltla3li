@@ -1,11 +1,12 @@
 # Applied Supabase migration inventory
 
-Generated from the live `rim-mauritania` project on 2026-12-02. This is a **version/name inventory**, not a copy of the historical migration bodies.
+Generated from the live production project on 2026-12-16. This is a **version/name inventory**, not a copy of every historical migration body.
 
-- Applied migration records: **60**
-- SQL migration files currently tracked under `supabase/migrations/`: **11**
-- The executable current-state schema reference is `production_snapshot.sql`.
-- Do not infer that historical migrations can be replayed from this inventory alone.
+- Applied migration records: **77**
+- SQL migration files currently tracked under \`supabase/migrations/\`: **28**
+- The tracked SQL files are a partial historical set, not a complete replayable migration chain.
+- \`production_snapshot.sql\` was generated on 2026-12-02. It predates later live changes (including v110, v118, v120, v121, v126, and the account-phone privilege hardening) and is **not a current production snapshot**.
+- Do not use this inventory or the 2026-12-02 snapshot as a certified one-click restore. Refresh and test a full schema-only export on a disposable Supabase project before relying on it for disaster recovery.
 
 | Version | Migration |
 |---|---|
@@ -66,7 +67,23 @@ Generated from the live `rim-mauritania` project on 2026-12-02. This is a **vers
 | `20261202213014` | `messenger_suite_v100_message_lifecycle_and_preferences` |
 | `20261202213718` | `messenger_suite_v100_respect_conversation_mute` |
 | `20261202215542` | `messenger_suite_v100_legacy_delete_compatibility` |
-
 | `20261202231403` | `group_collaboration_tools_v102` |
 | `20261202231436` | `group_collaboration_policy_tightening_v102` |
 | `20261202231533` | `group_poll_option_integrity_v102` |
+| `20261203072335` | `group_messenger_addons_v102` |
+| `20261203074258` | `fix_group_members_creator_rls_v102` |
+| `20261203112547` | `social_pages_and_post_audience_v103` |
+| `20261203113115` | `social_feed_reposts_and_page_bootstrap_v103` |
+| `20261203113335` | `restrict_post_scope_trigger_execution_v103` |
+| `20261203113428` | `consolidate_social_post_write_policies_v103` |
+| `20261203114223` | `protect_page_creator_identity_v103` |
+| `20261203115252` | `profile_managed_page_identity_v104` |
+| `20261203121146` | `page_team_role_management_v104` |
+| `20261203121528` | `page_identity_interactions_v104` |
+| `20261203121844` | `index_page_identity_foreign_keys_v104` |
+| `20261213154419` | `v110_follows_comment_replies_likes` |
+| `20261215120140` | `v118_reactions_quotes_story_views` |
+| `20261216071827` | `v120_advanced_audiences` |
+| `20261216130756` | `v121_push_notifications` |
+| `20261216203244` | `library_personalization_v126` |
+| `20261216214347` | `restrict_account_private_phone_updates` |
