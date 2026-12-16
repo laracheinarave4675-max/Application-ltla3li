@@ -57,7 +57,7 @@ test('service worker cache and HTML app version are aligned', () => {
   const html = readApplicationSource(root);
   assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v126'"));
   assert.ok(sw.includes("'/otlaaly-maskable-icon.svg'"));
-  assert.ok(html.includes('name="app-version" content="125"'));
+  assert.ok(html.includes('name="app-version" content="126"'));
 });
 
 test('recovery UI JavaScript parses without syntax errors', () => {
