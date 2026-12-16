@@ -56,7 +56,7 @@ async function search(reset){
  if(state.loading)return;
  const q=$('rimLibrarySearchInput').value.trim();
  if(q.length<2){status('اكتب حرفين على الأقل للبحث.');return}
- if(reset){state.page=1;state.items=[];state.query=q;state.language=$('rimLibraryLanguage').value}
+ if(reset){state.page=1;state.items=[];state.query=q;state.language=$('rimLibraryLanguage').value;$('rimLibraryLoadMore').hidden=true}
  state.loading=true;$('rimLibrarySearchButton').disabled=true;$('rimLibraryLoadMore').disabled=true;status('جارٍ البحث في فهرس الكتب…');
  try{
   const params=new URLSearchParams();params.set('q','('+state.query.replace(/[+\-!(){}\[\]^"~*?:\\/]/g,' ') +') AND mediatype:texts');
@@ -71,8 +71,8 @@ async function search(reset){
   state.items=reset?items:state.items.concat(items);renderResults(items,!reset);
   const total=Number(data.response.numFound)||0;status('عُثر على '+total.toLocaleString('ar')+' سجل. النتائج المعروضة لا تعني أن كل كتاب متاح بالكامل.');
   $('rimLibraryLoadMore').hidden=items.length<20;$('rimLibraryLoadMore').disabled=false;
- }catch(e){status('تعذر الاتصال بفهرس الكتب الآن. حاول مجددًا لاحقًا.');console.warn('Library search failed',e)}
- finally{state.loading=false;$('rimLibrarySearchButton').disabled=false}
+ }catch(e){if(!reset)state.page=Math.max(1,state.page-1);status('تعذر الاتصال بفهرس الكتب الآن. حاول مجددًا لاحقًا.');console.warn('Library search failed',e)}
+ finally{state.loading=false;$('rimLibrarySearchButton').disabled=false;$('rimLibraryLoadMore').disabled=false}
 }
 function validEmbedUrl(id){if(!safeId(id))return null;return IA_ORIGIN+'/embed/'+encodeURIComponent(id)+'?ui=embed'}
 function openArchive(book){
