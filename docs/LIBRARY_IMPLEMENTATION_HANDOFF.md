@@ -281,3 +281,24 @@ When continuing this project in a new conversation, first read this file from th
 - Current deployed Render service commit, checked from the service's live deploy list: `251e604f25b9498ad241869735652f39587f47d9`. The current Git branch head is 37 commits ahead of that live commit. Version 123 and the library retry fix are therefore **not yet live**.
 - **Deployment status: NOT deployed.** The API/CORS/BookReader endpoint smoke check is now green, but an actual visual browser/PWA check of the Otlaaly screen and a local-PDF open in a mobile installed PWA have not been performed. The deployment remains intentionally held; do not claim Android/Desktop UI validation from the GitHub HTTP smoke test.
 - Next: perform a real browser check of the candidate v123 app (library tab, search results, opening an item, back navigation, saved books, local PDF Blob viewer), then perform Android/PWA verification. Re-triage the 17 baseline group/messenger/social failures separately without deleting/weakening their assertions. Only deploy after the library's actual in-app reader and local PDF path are accepted.
+
+
+## 18. Chromium browser QA gate and conditional deployment authorization (2026-12-16)
+
+- Browser-based QA has now been added as a dedicated GitHub Actions job, `library-browser`, in `.github/workflows/quality-checks.yml`.
+- Test file: `integration/library-browser-smoke.test.mjs`. It launches Chromium at a mobile-sized viewport, mocks a deterministic Internet Archive search response and embedded reader, and verifies:
+  1. The Library tab opens in the app.
+  2. A search result is rendered.
+  3. A book can be saved and appears in the saved shelf.
+  4. The reader opens at the official archive.org embed URL without hiding the in-app reader shell.
+  5. Back navigation returns to the catalogue.
+  6. A pre-existing local PDF stored in `rim_pdfs` is exposed in the in-app PDF iframe through a Blob URL.
+- The local-PDF browser assertion validates the application's Blob URL wiring and iframe visibility; it does not prove that the Android/WebView PDF engine renders every PDF correctly.
+- CI installs Playwright + Chromium, serves the static app locally, and runs the browser smoke test. The browser test uses mocked search/reader content, so live provider reliability continues to be checked separately by `internet-archive-smoke`.
+- The first run `49862484517` completed before the workflow edit adding `library-browser` was active. It therefore did not execute Chromium. Its `library-regression` and `internet-archive-smoke` jobs passed, while the full historical static suite remained at its known 17 pre-existing failures. This run is not acceptance of the browser gate.
+- The browser test now explicitly selects the mobile bottom-navigation Library button and includes a synthetic local PDF record for the Blob-reader path.
+- Latest implementation/test commit at this checkpoint: `6eb763178f33a53ff739900640cc75d5d54022d1`.
+- The user explicitly authorized a direct Render deployment **after the new Chromium browser test succeeds**. This authorization applies to deploying the exact tested branch HEAD only; it does not authorize deploying after a failed, skipped, stale, or unrelated test run.
+- Before deployment, verify that the latest branch HEAD equals the tested commit, and require `library-browser`, `library-regression`, and `internet-archive-smoke` to succeed. The historical full-suite job can continue to report the already documented 17 unrelated baseline failures; do not hide or weaken those tests. Then manually trigger Render because auto-deploy is disabled, and verify that the Render deploy becomes Live at that exact commit.
+- Android installed-PWA and actual local-PDF rendering still require the user's device after deployment; do not represent the Chromium mock test as a physical-device test.
+- Deployment remains **NOT deployed** until the conditional release gate above is satisfied.
