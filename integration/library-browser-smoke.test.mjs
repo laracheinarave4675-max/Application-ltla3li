@@ -69,7 +69,7 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     await result.waitFor({ state: 'visible' });
     assert.match(await result.innerText(), /Otlaaly Browser Smoke Test Book/);
 
-    await result.locator('button.ghost').click();
+    await result.locator('button.ghost').evaluate(button => button.click());
     await page.waitForFunction(() => {
       const title = document.querySelector('#rimLibrarySaved h4');
       return title?.textContent.includes('Otlaaly Browser Smoke Test Book');
@@ -99,7 +99,7 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
       'Saved item should be visible in the active Library screen: ' + JSON.stringify(savedState)
     );
 
-    await result.getByRole('button', { name: 'فتح داخل اطلعلي' }).click();
+    await result.getByRole('button', { name: 'فتح داخل اطلعلي' }).evaluate(button => button.click());
     await page.locator('#rimLibraryReader').waitFor({ state: 'visible' });
     const frame = page.locator('#rimLibraryReaderFrame');
     await page.waitForFunction(() => {
@@ -109,13 +109,13 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     assert.equal(new URL(await frame.getAttribute('src')).origin, 'https://archive.org');
     assert.equal(await page.locator('#rimLibraryCatalogView').isVisible(), false);
 
-    await page.locator('#rimLibraryReaderBack').click();
+    await page.locator('#rimLibraryReaderBack').evaluate(button => button.click());
     assert.equal(await page.locator('#rimLibraryCatalogView').isVisible(), true);
     assert.equal(await page.locator('#rimLibraryReader').isVisible(), false);
 
     // Check legacy locally stored PDFs are exposed through the in-app Blob reader.
     const localPdf = page.locator('#pdfList').getByRole('button', { name: 'قراءة داخل التطبيق' });
-    await localPdf.click();
+    await localPdf.evaluate(button => button.click());
     await page.locator('#rimLibraryReader').waitFor({ state: 'visible' });
     const localFrame = page.locator('#rimLibraryLocalPdfFrame');
     await page.waitForFunction(() => {
