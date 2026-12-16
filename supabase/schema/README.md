@@ -1,5 +1,13 @@
 # Supabase schema recovery reference
 
+> **Current-state warning — 16 December 2026**
+>
+> The live Supabase project now reports **77 applied migrations**. This repository tracks **28 SQL migration files**: 21 filenames match a live migration version, seven use version prefixes that do not exist in the live ledger, and 56 live records have no same-version SQL file here. See [applied_migrations.md](./applied_migrations.md) for the complete ledger and mismatch list.
+>
+> `production_snapshot.sql` remains a **2 December 2026 historical baseline**, not the current v126 schema and not a certified restore. It misses later audience, push, library-personalization, and phone-privilege changes. Do not replay the migration folder or apply this snapshot to production. A restore must first be tested on a separate, disposable Supabase project.
+>
+> The live `account_private` privileges were checked on 16 December: authenticated users can SELECT under the existing row policy but cannot INSERT or UPDATE. The matching source file for migration `20261216214347` has been restored to the repository.
+>
 This directory is the recovery baseline for the live application database as observed on 2026-12-02.
 
 ## Why this exists
