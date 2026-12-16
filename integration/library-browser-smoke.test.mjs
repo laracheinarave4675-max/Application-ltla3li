@@ -86,14 +86,14 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
         });
       }
       return {
-        libraryClass: document.getElementById('library')?.className,
+        libraryActive: document.getElementById('library')?.classList.contains('active'),
         catalogHidden: document.getElementById('rimLibraryCatalogView')?.hidden,
         savedText: root?.textContent,
         chain
       };
     });
     assert.ok(
-      savedState.libraryClass?.split(/\\s+/).includes('active') &&
+      savedState.libraryActive === true &&
         savedState.catalogHidden === false &&
         savedState.chain.every(x => x.display !== 'none' && x.visibility !== 'hidden' && !x.hidden),
       'Saved item should be visible in the active Library screen: ' + JSON.stringify(savedState)
