@@ -74,3 +74,5 @@ test('library v124 is linked after Supabase bootstrap and precached in the v124 
  assert.ok(registration.includes("serviceWorker.register('/sw.js?v=124'"));
  assert.ok(html.indexOf('supabase-bootstrap-v90.js') < html.indexOf('otlaaly-library-v122.js'));
 });
+
+// v124 release checks cover adaptive theming, live discovery, and immersive reader chrome.
