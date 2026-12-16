@@ -22,9 +22,15 @@ async function session(){
  uid=s&&s.data&&s.data.session?s.data.session.user.id:null;return uid;
 }
 function muted(p){return !!(p&&p.muted_until&&new Date(p.muted_until)>new Date())}
+function activeConversationIsGroup(){
+ var id=window.rimActiveConversationId;if(!id)return false;
+ var host=$('chatList');if(!host)return false;
+ var row=host.querySelector('.rim-chat-row[data-conversation-id="'+id+'"]');
+ return !!(row&&row.dataset.group==='1');
+}
 async function loadPrefs(){
  if(!await session())return;
- var r=await sb.from('conversation_preferences').select('conversation_id,pinned_at,archived_at,is_favorite,muted_until,theme_key').eq('user_id',uid);
+ var r=await sb.from('conversation_preferences').select('conversation_id,pinned_at,archived_at,is_favorite,muted_until,theme_key,mute_group_mentions').eq('user_id',uid);
  if(r.error)return;
  prefs=new Map((r.data||[]).map(function(x){return [x.conversation_id,x]}));
 }
@@ -92,6 +98,8 @@ function refreshCard(){
  set(card.pin,!!p.pinned_at,'إلغاء تثبيت المحادثة','تثبيت المحادثة');
  set(card.fav,!!p.is_favorite,'إزالة من المفضلة','إضافة إلى المفضلة');
  set(card.arch,!!p.archived_at,'إلغاء الأرشفة','أرشفة المحادثة');
+ set(card.mention,!!p.mute_group_mentions,'إلغاء كتم إشارات @all','كتم إشارات @all');
+ card.mention.hidden=!activeConversationIsGroup();
  var m=muted(p)?(new Date(p.muted_until).getFullYear()>=2090?'forever':'custom'):'';
  card.mute.value=m==='custom'?'':m;
  Array.prototype.forEach.call(card.swatches.children,function(b){var on=(b.dataset.key||'')===(p.theme_key||'');b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false')});
@@ -106,6 +114,7 @@ function augment(d){
  card.pin=toggleBtn('pin','تثبيت المحادثة',function(){var p=prefs.get(cur())||{};save(cur(),{pinned_at:p.pinned_at?null:new Date().toISOString()}).then(refreshCard)});
  card.fav=toggleBtn('star','إضافة إلى المفضلة',function(){var p=prefs.get(cur())||{};save(cur(),{is_favorite:!p.is_favorite}).then(refreshCard)});
  card.arch=toggleBtn('pin','أرشفة المحادثة',function(){var p=prefs.get(cur())||{};save(cur(),{archived_at:p.archived_at?null:new Date().toISOString()}).then(function(ok){refreshCard();if(ok&&!p.archived_at)toast('أُرشفت المحادثة. تجدها في «المؤرشفة»')})});
+ card.mention=toggleBtn('mute','كتم إشارات @all',function(){var p=prefs.get(cur())||{};save(cur(),{mute_group_mentions:!p.mute_group_mentions}).then(refreshCard)});
  var ml=el('label','o-pref-label','كتم الإشعارات');
  card.mute=el('select');card.mute.setAttribute('aria-label','كتم الإشعارات');
  MUTES.forEach(function(m){card.mute.append(new Option(m[1],m[0]))});
@@ -121,7 +130,7 @@ function augment(d){
   b.addEventListener('click',function(){save(cur(),{theme_key:t[0]||null}).then(function(){refreshCard();applyTheme()})});
   card.swatches.append(b);
  });
- card.append(card.pin,card.fav,card.arch,ml,tl,card.swatches);
+ card.append(card.pin,card.fav,card.arch,card.mention,ml,tl,card.swatches);
  box.parentNode.insertBefore(card,box);
  new MutationObserver(function(){if(d.open)refreshCard()}).observe(d,{attributes:true,attributeFilter:['open']});
  refreshCard();
