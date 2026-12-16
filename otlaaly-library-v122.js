@@ -1,8 +1,8 @@
-/* Otlaaly Library v122 — in-app catalogue and reader shell. */
+/* Otlaaly Library — live discovery and immersive in-app reader. */
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const state={page:1,query:'',language:'',loading:false,items:[],reader:null,localUrl:null};
+const state={page:1,query:'',language:'',loading:false,items:[],reader:null,localUrl:null,controller:null,requestId:0,debounceTimer:null,chromeTimer:null,previousScroll:0};
 const STORAGE_KEY='rim_library_saved_v122';
 const IA_SEARCH='https://archive.org/advancedsearch.php';
 const IA_ORIGIN='https://archive.org';
@@ -20,115 +20,206 @@ function normalize(doc){
 function readSaved(){try{const x=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');return Array.isArray(x)?x.filter(x=>x&&safeId(x.id)).slice(0,200):[]}catch(_){return[]}}
 function saveSaved(items){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(items.slice(0,200)));return true}catch(_){return false}}
 function isSaved(id){return readSaved().some(x=>x.id===id)}
+function status(message,kind){
+ const el=$('rimLibraryStatus');if(!el)return;
+ el.textContent=message;el.dataset.state=kind||'info';
+}
 function toggleSaved(book){
  const all=readSaved(),i=all.findIndex(x=>x.id===book.id);
  if(i>=0)all.splice(i,1);else all.unshift({id:book.id,title:book.title,creator:book.creator,language:book.language});
- if(!saveSaved(all))status('تعذر حفظ القائمة على هذا الجهاز.');renderSaved();updateBookmark();
+ if(!saveSaved(all))status('تعذر حفظ القائمة على هذا الجهاز.','error');
+ renderSaved();updateBookmark();
 }
-function status(s){const el=$('rimLibraryStatus');if(el)el.textContent=s}
+function coverFor(book){
+ const wrap=document.createElement('div');wrap.className='rim-library-cover';
+ const fallback=document.createElement('span');fallback.className='rim-library-cover-fallback';fallback.textContent=(book.title||'ك').trim().slice(0,1)||'ك';
+ const img=document.createElement('img');img.loading='lazy';img.alt='غلاف '+book.title;img.src=IA_ORIGIN+'/services/img/'+encodeURIComponent(book.id);
+ img.onerror=()=>{img.remove();wrap.classList.add('is-placeholder')};
+ wrap.append(fallback,img);return wrap;
+}
 function card(book){
  const el=document.createElement('article');el.className='rim-library-book';
- const cover=document.createElement('img');cover.loading='lazy';cover.alt='غلاف '+book.title;cover.src=IA_ORIGIN+'/services/img/'+encodeURIComponent(book.id);
- cover.onerror=()=>{cover.removeAttribute('src');cover.classList.add('rim-library-cover-empty');cover.alt='لا يتوفر غلاف'};
+ const cover=coverFor(book);
  const body=document.createElement('div');body.className='rim-library-book-body';
  const h=document.createElement('h4');h.textContent=book.title;
- const author=document.createElement('p');author.textContent=book.creator;
- const meta=document.createElement('small');meta.textContent=[book.language||'لغة غير محددة',book.year].filter(Boolean).join(' · ');
- const badge=document.createElement('span');badge.className='rim-library-availability';badge.textContent='تحقق من الإتاحة عند الفتح';
+ const author=document.createElement('p');author.className='rim-library-book-author';author.textContent=book.creator;
+ const meta=document.createElement('small');meta.className='rim-library-book-meta';meta.textContent=[({ar:'العربية',fr:'الفرنسية',en:'الإنجليزية'})[book.language]||'لغة غير محددة',book.year].filter(Boolean).join(' · ');
+ const badge=document.createElement('span');badge.className='rim-library-availability';badge.textContent='الإتاحة تُحدّد عند الفتح';
  const actions=document.createElement('div');actions.className='rim-library-book-actions';
  const open=document.createElement('button');open.type='button';open.className='primary';open.textContent='فتح داخل اطلعلي';open.addEventListener('click',()=>openArchive(book));
- const save=document.createElement('button');save.type='button';save.className='ghost';save.textContent=isSaved(book.id)?'★ محفوظ':'☆ حفظ';save.addEventListener('click',()=>toggleSaved(book));
+ const save=document.createElement('button');save.type='button';save.className='ghost';save.textContent=isSaved(book.id)?'★ محفوظ':'☆ حفظ';save.setAttribute('aria-label',isSaved(book.id)?'إزالة من الكتب المحفوظة':'حفظ الكتاب');save.addEventListener('click',()=>toggleSaved(book));
  actions.append(open,save);body.append(h,author,meta,badge,actions);el.append(cover,body);return el;
 }
 function renderResults(items,append){
- const root=$('rimLibraryResults');if(!append)root.replaceChildren();
- if(!items.length&&!append){const p=document.createElement('p');p.className='muted';p.textContent='لا توجد نتائج مطابقة.';root.append(p);return}
- items.forEach(x=>root.append(card(x)));
+ const root=$('rimLibraryResults');if(!root)return;
+ if(!append)root.replaceChildren();
+ if(!items.length&&!append){
+  const empty=document.createElement('div');empty.className='rim-library-empty';
+  empty.innerHTML='<span class="rim-library-empty-icon" aria-hidden="true">⌕</span><strong>لا توجد نتائج مطابقة</strong><small>جرّب عنوانًا آخر أو غيّر لغة البحث.</small>';
+  root.append(empty);return;
+ }
+ items.forEach(item=>root.append(card(item)));
+}
+function renderLoading(){
+ const root=$('rimLibraryResults');if(!root)return;root.replaceChildren();
+ for(let i=0;i<4;i++){const skeleton=document.createElement('div');skeleton.className='rim-library-skeleton';skeleton.innerHTML='<span></span><i></i><i></i><b></b>';root.append(skeleton)}
 }
 function renderSaved(){
  const root=$('rimLibrarySaved');if(!root)return;root.replaceChildren();
  const items=readSaved();
- if(!items.length){root.textContent='لم تحفظ كتبًا بعد.';return}
- items.forEach(x=>root.append(card({...x,source:'محفوظ'})));
+ if(!items.length){const empty=document.createElement('div');empty.className='rim-library-saved-empty';empty.textContent='كتبك التي تحفظها ستظهر هنا لتعود إليها بسهولة.';root.append(empty);return}
+ items.forEach(item=>root.append(card({...item,source:'محفوظ'})));
 }
-function updateBookmark(){const b=$('rimLibraryBookmark');if(b&&state.reader)b.textContent=isSaved(state.reader.id)?'★ إزالة من المحفوظات':'☆ حفظ الكتاب'}
+function updateBookmark(){
+ const b=$('rimLibraryBookmark');if(!b||!state.reader)return;
+ b.textContent=isSaved(state.reader.id)?'★':'☆';
+ b.setAttribute('aria-label',isSaved(state.reader.id)?'إزالة من المحفوظات':'حفظ الكتاب');
+}
+function setResultMeta(message){const el=$('rimLibraryResultMeta');if(el)el.textContent=message}
+function cancelPendingSearch(){
+ if(state.debounceTimer){clearTimeout(state.debounceTimer);state.debounceTimer=null}
+ if(state.controller){state.controller.abort();state.controller=null}
+ state.requestId++;state.loading=false;
+ const button=$('rimLibrarySearchButton'),more=$('rimLibraryLoadMore');
+ if(button)button.disabled=false;if(more)more.disabled=false;
+}
+function scheduleSearch(){
+ if(state.debounceTimer)clearTimeout(state.debounceTimer);
+ const query=$('rimLibrarySearchInput').value.trim();
+ if(query.length<2){
+  cancelPendingSearch();setResultMeta('بانتظار عبارة البحث');
+  status('اكتب كلمتين أو أكثر من حروف البحث، أو اختر موضوعًا مقترحًا.','info');
+  $('rimLibraryResults').replaceChildren();return;
+ }
+ if(state.controller){state.controller.abort();state.controller=null}
+ state.requestId++;state.loading=false;
+ $('rimLibrarySearchButton').disabled=false;
+ status('نبحث عن «'+query+'» عند اكتمال كتابة العبارة…','loading');
+ setResultMeta('بحث مباشر');
+ state.debounceTimer=setTimeout(()=>search(true),460);
+}
 async function search(reset){
- if(state.loading)return;
+ if(reset){
+  if(state.debounceTimer){clearTimeout(state.debounceTimer);state.debounceTimer=null}
+  if(state.controller){state.controller.abort();state.controller=null}
+ }else if(state.loading)return;
  const q=$('rimLibrarySearchInput').value.trim();
- if(q.length<2){status('اكتب حرفين على الأقل للبحث.');return}
- if(reset){state.page=1;state.items=[];state.query=q;state.language=$('rimLibraryLanguage').value;$('rimLibraryLoadMore').hidden=true}
- state.loading=true;$('rimLibrarySearchButton').disabled=true;$('rimLibraryLoadMore').disabled=true;status('جارٍ البحث في فهرس الكتب…');
+ if(q.length<2){status('اكتب حرفين على الأقل للبحث.','info');return}
+ if(reset){state.page=1;state.items=[];state.query=q;state.language=$('rimLibraryLanguage').value;$('rimLibraryLoadMore').hidden=true;renderLoading()}
+ const requestId=++state.requestId,controller=new AbortController();state.controller=controller;
+ state.loading=true;$('rimLibrarySearchButton').disabled=true;$('rimLibraryLoadMore').disabled=true;
+ status('جارٍ البحث عن «'+state.query+'» في فهرس الكتب…','loading');setResultMeta('جارٍ تحميل النتائج');
  try{
-  const params=new URLSearchParams();params.set('q','('+state.query.replace(/[+\-!(){}\[\]^"~*?:\\/]/g,' ') +') AND mediatype:texts');
+  const params=new URLSearchParams();
+  params.set('q','('+state.query.replace(/[+\-!(){}\[\]^"~*?:\\/]/g,' ') +') AND mediatype:texts');
   if(state.language)params.set('q',params.get('q')+' AND language:'+({ar:'(ara OR ar)',fr:'(fre OR fra OR fr)',en:'(eng OR en)'}[state.language]));
   ['identifier','title','creator','language','year','publicdate','mediatype'].forEach(f=>params.append('fl[]',f));
   params.set('rows','20');params.set('page',String(state.page));params.set('output','json');params.set('sort[]','downloads desc');
-  const response=await fetch(IA_SEARCH+'?'+params.toString(),{headers:{'Accept':'application/json'}});
+  const response=await fetch(IA_SEARCH+'?'+params.toString(),{headers:{'Accept':'application/json'},signal:controller.signal});
   if(!response.ok)throw new Error('HTTP '+response.status);
   const data=await response.json();const docs=data?.response?.docs;
   if(!Array.isArray(docs))throw new Error('صيغة نتائج غير متوقعة');
+  if(requestId!==state.requestId)return;
   const items=docs.map(normalize).filter(Boolean);
   state.items=reset?items:state.items.concat(items);renderResults(items,!reset);
-  const total=Number(data.response.numFound)||0;status('عُثر على '+total.toLocaleString('ar')+' سجل. النتائج المعروضة لا تعني أن كل كتاب متاح بالكامل.');
+  const total=Number(data.response.numFound)||0;
+  setResultMeta(total.toLocaleString('ar')+' سجل');
+  status(total?'عُثر على '+total.toLocaleString('ar')+' سجل لعبارة «'+state.query+'». قد تختلف الإتاحة بين كتاب وآخر.':'لم نعثر على كتب تطابق «'+state.query+'». جرّب عبارة أقصر أو لغة أخرى.',total?'success':'empty');
   $('rimLibraryLoadMore').hidden=items.length<20;$('rimLibraryLoadMore').disabled=false;
- }catch(e){if(!reset)state.page=Math.max(1,state.page-1);status('تعذر الاتصال بفهرس الكتب الآن. حاول مجددًا لاحقًا.');console.warn('Library search failed',e)}
- finally{state.loading=false;$('rimLibrarySearchButton').disabled=false;$('rimLibraryLoadMore').disabled=false}
+ }catch(error){
+  if(error&&error.name==='AbortError')return;
+  if(requestId!==state.requestId)return;
+  if(!reset)state.page=Math.max(1,state.page-1);
+  renderResults([],false);status('تعذر الاتصال بفهرس الكتب الآن. تحقق من اتصالك ثم أعد المحاولة.','error');setResultMeta('لم تكتمل عملية البحث');
+  console.warn('Library search failed',error);
+ }finally{
+  if(requestId===state.requestId){state.loading=false;state.controller=null;$('rimLibrarySearchButton').disabled=false;$('rimLibraryLoadMore').disabled=false}
+ }
 }
 function validEmbedUrl(id){if(!safeId(id))return null;return IA_ORIGIN+'/embed/'+encodeURIComponent(id)+'?ui=embed'}
+function setReaderChrome(visible){
+ const reader=$('rimLibraryReader');if(!reader)return;
+ reader.classList.toggle('rim-library-chrome-hidden',!visible);
+ if(state.chromeTimer){clearTimeout(state.chromeTimer);state.chromeTimer=null}
+ if(visible)state.chromeTimer=setTimeout(()=>setReaderChrome(false),2800);
+}
+function readerActivity(){if(state.reader)setReaderChrome(true)}
+function enterReader(book,kind,url){
+ state.previousScroll=window.scrollY||0;state.reader={...book,kind};
+ const reader=$('rimLibraryReader');
+ $('rimLibraryCatalogView').hidden=true;reader.hidden=false;reader.dataset.kind=kind;
+ $('rimLibraryReaderTitle').textContent=book.title||'كتاب';
+ $('rimLibraryReaderAuthor').textContent=book.creator||'';
+ $('rimLibraryProgress').textContent=kind==='local'?'ملف PDF خاص على هذا الجهاز.':'قارئ مضمّن من Internet Archive؛ قد يتطلب بعض الكتب تسجيلًا أو استعارة لدى المصدر.';
+ $('rimLibraryReaderFrame').hidden=kind!=='archive';$('rimLibraryLocalPdfFrame').hidden=kind!=='local';
+ $('rimLibraryBookmark').hidden=kind==='local';$('rimLibraryReaderReveal').hidden=false;
+ if(kind==='archive')$('rimLibraryReaderFrame').src=url;else $('rimLibraryLocalPdfFrame').src=url;
+ document.documentElement.classList.add('rim-library-reading');document.body.classList.add('rim-library-reading');
+ window.scrollTo(0,0);setReaderChrome(true);updateBookmark();
+}
 function openArchive(book){
- const url=validEmbedUrl(book.id);if(!url){status('معرّف الكتاب غير صالح.');return}
- state.reader={...book,kind:'archive'};
- $('rimLibraryCatalogView').hidden=true;$('rimLibraryReader').hidden=false;
- $('rimLibraryLocalPdfFrame').hidden=true;$('rimLibraryReaderFrame').hidden=false;
- $('rimLibraryReaderTitle').textContent=book.title;$('rimLibraryReaderAuthor').textContent=book.creator;
- $('rimLibraryProgress').textContent='قارئ Internet Archive داخل التطبيق. قد يتطلب بعض المحتوى تسجيلًا أو استعارة لدى المصدر.';
- $('rimLibraryReaderFrame').src=url;$('rimLibraryBookmark').hidden=false;updateBookmark();window.scrollTo({top:0,behavior:'instant'});
+ const url=validEmbedUrl(book.id);if(!url){status('معرّف الكتاب غير صالح.','error');return}
+ enterReader(book,'archive',url);
 }
 function closeReader(){
+ if(state.chromeTimer){clearTimeout(state.chromeTimer);state.chromeTimer=null}
  $('rimLibraryReaderFrame').src='about:blank';$('rimLibraryLocalPdfFrame').src='about:blank';
  $('rimLibraryReader').hidden=true;$('rimLibraryCatalogView').hidden=false;
+ $('rimLibraryReader').classList.remove('rim-library-chrome-hidden');
  if(state.localUrl){URL.revokeObjectURL(state.localUrl);state.localUrl=null}
- state.reader=null;updateBookmark();
+ state.reader=null;
+ document.documentElement.classList.remove('rim-library-reading');document.body.classList.remove('rim-library-reading');
+ window.scrollTo(0,state.previousScroll||0);updateBookmark();
+}
+function openLocalPdf(p,i){
+ try{
+  const raw=atob(p.data.split(',')[1]||''),bytes=new Uint8Array(raw.length);
+  for(let n=0;n<raw.length;n++)bytes[n]=raw.charCodeAt(n);
+  if(state.localUrl){URL.revokeObjectURL(state.localUrl);state.localUrl=null}
+  state.localUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+  enterReader({id:'local-'+i,title:String(p.name||'ملف PDF'),creator:'ملفاتي'},'local',state.localUrl);
+ }catch(error){status('تعذر فتح هذا الملف. قد يكون ملف PDF تالفًا.','error')}
 }
 function localPdfs(){
  let list=[];try{list=JSON.parse(localStorage.getItem('rim_pdfs')||'[]')}catch(_){}
  const root=$('pdfList');if(!root)return;root.replaceChildren();
- if(!Array.isArray(list)||!list.length){root.textContent='لم تضف ملفات PDF بعد.';return}
+ if(!Array.isArray(list)||!list.length){const empty=document.createElement('div');empty.className='rim-library-saved-empty';empty.textContent='لم تضف ملفات PDF شخصية بعد.';root.append(empty);return}
  list.forEach((p,i)=>{
   if(!p||typeof p.data!=='string'||!p.data.startsWith('data:application/pdf'))return;
   const row=document.createElement('div');row.className='rim-library-private-file';
-  const name=document.createElement('span');name.textContent=String(p.name||'ملف PDF').slice(0,160);
-  const open=document.createElement('button');open.type='button';open.className='primary';open.textContent='قراءة داخل التطبيق';
-  open.addEventListener('click',()=>{
-   closeReader();state.reader={id:'local-'+i,title:String(p.name||'ملف PDF'),creator:'ملفك الشخصي',kind:'local'};
-   $('rimLibraryCatalogView').hidden=true;$('rimLibraryReader').hidden=false;$('rimLibraryReaderFrame').hidden=true;$('rimLibraryLocalPdfFrame').hidden=false;
-   $('rimLibraryReaderTitle').textContent=state.reader.title;$('rimLibraryReaderAuthor').textContent='ملف خاص على هذا الجهاز';
-   const raw=atob(p.data.split(',')[1]||'');const bytes=new Uint8Array(raw.length);for(let n=0;n<raw.length;n++)bytes[n]=raw.charCodeAt(n);
-   state.localUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));$('rimLibraryLocalPdfFrame').src=state.localUrl;
-   $('rimLibraryBookmark').hidden=true;$('rimLibraryProgress').textContent='يُعرض ملف PDF داخل شاشة اطلعلي. لا تتم مزامنته مع حسابك.';
-  });
-  row.append(name,open);root.append(row);
+  const details=document.createElement('div');details.className='rim-library-private-details';
+  const name=document.createElement('strong');name.textContent=String(p.name||'ملف PDF').slice(0,160);
+  const kind=document.createElement('small');kind.textContent='ملف محفوظ على هذا الجهاز';
+  details.append(name,kind);
+  const open=document.createElement('button');open.type='button';open.className='primary';open.textContent='قراءة';
+  open.addEventListener('click',()=>openLocalPdf(p,i));
+  row.append(details,open);root.append(row);
  });
 }
 function bind(){
  $('rimLibrarySearchButton').addEventListener('click',()=>search(true));
- $('rimLibrarySearchInput').addEventListener('keydown',e=>{if(e.key==='Enter')search(true)});
+ $('rimLibrarySearchInput').addEventListener('input',scheduleSearch);
+ $('rimLibrarySearchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search(true)}});
  $('rimLibraryLanguage').addEventListener('change',()=>{if($('rimLibrarySearchInput').value.trim().length>=2)search(true)});
  $('rimLibraryLoadMore').addEventListener('click',()=>{state.page++;search(false)});
  $('rimLibraryReaderBack').addEventListener('click',closeReader);
+ $('rimLibraryReaderReveal').addEventListener('click',readerActivity);
+ $('rimLibraryReader').addEventListener('pointermove',readerActivity,{passive:true});
+ $('rimLibraryReader').addEventListener('pointerdown',readerActivity,{passive:true});
+ document.addEventListener('keydown',e=>{if(!state.reader)return;if(e.key==='Escape'){e.preventDefault();closeReader()}else readerActivity()},true);
  $('rimLibraryBookmark').addEventListener('click',()=>{if(state.reader&&state.reader.kind==='archive')toggleSaved(state.reader)});
- // Re-render the legacy local PDF list with an in-app reader action.
- // The legacy show('library') handler also calls renderPdfs(), which replaces
- // #pdfList with download-only links. Reapply our reader controls after that
- // handler completes whenever the user enters the Library screen.
+ document.querySelectorAll('[data-library-query]').forEach(button=>button.addEventListener('click',()=>{
+  const input=$('rimLibrarySearchInput');input.value=button.getAttribute('data-library-query')||'';search(true);
+ }));
  localPdfs();
  document.addEventListener('click',e=>{
   const tab=e.target&&e.target.closest?e.target.closest('[data-tab="library"]'):null;
   if(tab)queueMicrotask(localPdfs);
  });
- const file=$('pdfFile');if(file){file.addEventListener('change',()=>setTimeout(localPdfs,0))}
+ const file=$('pdfFile');if(file)file.addEventListener('change',()=>setTimeout(localPdfs,0));
  renderSaved();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
-window.rimLibraryV122={normalize,validEmbedUrl,safeId,readSaved};
+window.rimLibraryV122={normalize,validEmbedUrl,safeId,readSaved,scheduleSearch,closeReader};
+window.rimLibraryV124=window.rimLibraryV122;
 })();
