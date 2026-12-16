@@ -170,7 +170,8 @@ Deno.serve(async (req: Request) => {
 
   // Preferred provider: Cloudflare Realtime TURN (free tier: 1,000 GB / month).
   const cloudflareKeyId = Deno.env.get("CLOUDFLARE_TURN_KEY_ID") ?? "";
-  const cloudflareToken = Deno.env.get("CLOUDFLARE_TURN_API_TOKEN") ?? "";
+  const cloudflareToken = Deno.env.get("CLOUDFLARE_TURN_KEY_SECRET") ??
+    Deno.env.get("CLOUDFLARE_TURN_API_TOKEN") ?? "";
   if (cloudflareKeyId || cloudflareToken) {
     if (!cloudflareKeyId || !cloudflareToken) {
       return json({ error: "Cloudflare TURN is only partially configured." }, 503, origin);
