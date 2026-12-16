@@ -432,6 +432,6 @@ The user confirmed that the following are required Library roadmap items and mus
 ### Release state
 
 - v125 changes are committed to the Render-tracked GitHub branch and the three focused Library gates pass.
-- **Not deployed to Render yet.** The public app remains on the previously confirmed v124 deployment, commit `09785c2529580f9dfdc47bb73e567acb7064ed5e`, deploy `dep-dchehgjl550s73f2uk20`. Do not claim that users can see the v125 loading overlay until a manual Render deploy is explicitly authorized and verified Live.
+- **Deployed to Render and verified Live.** Deployment `dep-dchf47c0916s73ctclj0` serves commit `55bba167df6c17bee61a93e96ff120510e8ef2f1` on service `srv-dc85davlot8c73a81hcg`; finished at `2026-12-16T20:18:45.522233Z`. Public app: https://otla3li-community.onrender.com. Focused Library gates passed on Actions run `49894742410` before deployment. The static-contract suite still has the 17 known unrelated legacy failures; no failures were hidden.
 - The previously recorded Library completion roadmap in section 21 remains open: progress persistence, in-reader bookmarks, reading history, Supabase sync, more lawful catalogue sources, permitted offline reading, private PDF storage improvements, physical Android/PWA QA, and a localized controlled reader.
 
