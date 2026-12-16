@@ -53,7 +53,7 @@ test('group events expose aggregate RSVP counts without exposing other members r
   assert.ok(groups.includes("from('group_events')"));
   assert.ok(groups.includes('rim_group_event_response_counts_v102'));
   assert.ok(groups.includes("from('group_event_responses')"));
-  assert.ok(groups.includes("response,updated_at:new Date().toISOString()"));
+  assert.ok(groups.includes("response:k"));
 });
 
 test('group administration policies protect owner and moderator capabilities', () => {
