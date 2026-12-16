@@ -132,7 +132,7 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     assert.equal(await page.locator('#rimLibraryReader').isVisible(), false);
 
     // Check legacy locally stored PDFs are exposed through the in-app Blob reader.
-    const localPdf = page.locator('#pdfList').getByRole('button', { name: 'قراءة داخل التطبيق' });
+    const localPdf = page.locator('#pdfList').getByRole('button', { name: 'قراءة' });
     await localPdf.evaluate(button => button.click());
     await page.locator('#rimLibraryReader').waitFor({ state: 'visible' });
     const localFrame = page.locator('#rimLibraryLocalPdfFrame');
