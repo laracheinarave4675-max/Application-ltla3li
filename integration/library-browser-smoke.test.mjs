@@ -12,6 +12,8 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
     serviceWorkers: 'block'
   });
   const page = await context.newPage();
+  let releaseReaderResponse;
+  const readerResponseGate = new Promise(resolve => { releaseReaderResponse = resolve; });
   try {
     await page.addInitScript(() => {
       localStorage.setItem('rim_pdfs', JSON.stringify([{
@@ -36,11 +38,14 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
         }
       })
     }));
-    await page.route('https://archive.org/embed/**', route => route.fulfill({
-      status: 200,
-      contentType: 'text/html',
-      body: '<!doctype html><title>Mock BookReader</title><p>Reader frame test</p>'
-    }));
+    await page.route('https://archive.org/embed/**', async route => {
+      await readerResponseGate;
+      await route.fulfill({
+        status: 200,
+        contentType: 'text/html',
+        body: '<!doctype html><title>Mock BookReader</title><p>Reader frame test</p>'
+      });
+    });
     await page.route('https://archive.org/services/img/**', route => route.fulfill({
       status: 404,
       body: ''
@@ -98,8 +103,15 @@ test('library catalogue search, saved shelf, and in-app reader work in Chromium'
       'Saved item should be visible in the active Library screen: ' + JSON.stringify(savedState)
     );
 
-    await result.getByRole('button', { name: 'فتح داخل اطلعلي' }).evaluate(button => button.click());
+    await page.locator('#languageToggle').click();
+    await result.locator('button.primary').evaluate(button => button.click());
     await page.locator('#rimLibraryReader').waitFor({ state: 'visible' });
+    const loading = page.locator('#rimLibraryReaderLoading');
+    await loading.waitFor({ state: 'visible' });
+    assert.match(await page.locator('#rimLibraryReaderLoadingTitle').innerText(), /Chargement du livre/);
+    assert.equal(await loading.getAttribute('aria-live'), 'polite');
+    releaseReaderResponse();
+    await loading.waitFor({ state: 'hidden', timeout: 10000 });
     const frame = page.locator('#rimLibraryReaderFrame');
     await page.waitForFunction(() => {
       const f = document.getElementById('rimLibraryReaderFrame');
