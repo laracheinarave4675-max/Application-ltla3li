@@ -255,3 +255,29 @@ When continuing this project in a new conversation, first read this file from th
 - Internet Archive's Advanced Search API has a 10,000-result limit for sorted offset/page results; deep paging is provided by its cursor-based Scraping API. Keep the current user-driven paginated discovery model and do not bulk-mirror the catalogue. Reference: https://doc-tools.readthedocs.io/en/ia-test-gsod/item-search-apis.html
 - **Deployment status: NOT deployed.** Render service `srv-dc85davlot8c73a81hcg` remains a static site on this branch with manual deploy / autoDeploy disabled. Do not trigger deployment until the hosted API and BookReader are tested in a real browser, including at least one sample for each supported language and a local-PDF open test on a mobile/PWA device.
 - Next: perform those real-browser checks; if any fail, fix and add focused integration coverage. Then investigate the 17 pre-existing group/messenger/social contracts separately, record a new Actions result, and only consider Render deployment after the reader behavior and required regression gates are accepted.
+
+
+## 17. Library v122 retry fix, PWA v123 and independent QA gates (2026-12-16)
+
+- Latest verified branch HEAD at this update: `ae33803753d9adaefe4b8831778696a0ba6255d8`.
+- The library module remains named `otlaaly-library-v122.js`; the app shell/cache were bumped to **v123** so service workers and installed PWAs fetch the retry fix rather than reusing the v122 shell.
+- Fixed paginated-search retry state:
+  - A fresh search hides the previous page's “load more” control until results are returned.
+  - If a later-page request fails, the page counter is rolled back so retry does not skip a page.
+  - Both the search and “load more” buttons are re-enabled in `finally`, including on network/JSON failures.
+- Added a dedicated test for this behavior.
+- Added explicit PWA contract assertions: HTML app version 123, the library CSS/JS query version 123, the v123 service-worker cache, both library assets in the precache list, the service-worker registration query v123, and script ordering after Supabase bootstrap.
+- Added `integration/internet-archive-smoke.test.mjs` and a separate GitHub Actions job that performs live HTTPS requests to Internet Archive:
+  - Advanced Search for Arabic, French and English text items.
+  - Browser CORS response header for the deployed app origin.
+  - Metadata retrieval for a sample result in each language.
+  - The official hosted BookReader embed response for a documented sample item.
+- Added a separate `library-regression` Actions job that runs `node --check otlaaly-library-v122.js` and all focused tests in `tests/library-v122.test.mjs`.
+- Latest Actions run: `49861289431`, on commit `ae33803753d9adaefe4b8831778696a0ba6255d8`.
+  - `library-regression`: **success**.
+  - `internet-archive-smoke`: **success**.
+  - Full static contract suite: **192 passed / 17 failed (209 total)**.
+  - The 17 failing test names are exactly the same pre-existing failures seen in baseline run `49847057746`; the library's added tests all pass. Those unrelated failures are group/messenger v102/v100 wiring contracts, the historical v118 migration path, and Page/social-core v103 wiring contracts. They remain open product/maintenance work and are not represented as a clean full-suite result.
+- Current deployed Render service commit, checked from the service's live deploy list: `251e604f25b9498ad241869735652f39587f47d9`. The current Git branch head is 37 commits ahead of that live commit. Version 123 and the library retry fix are therefore **not yet live**.
+- **Deployment status: NOT deployed.** The API/CORS/BookReader endpoint smoke check is now green, but an actual visual browser/PWA check of the Otlaaly screen and a local-PDF open in a mobile installed PWA have not been performed. The deployment remains intentionally held; do not claim Android/Desktop UI validation from the GitHub HTTP smoke test.
+- Next: perform a real browser check of the candidate v123 app (library tab, search results, opening an item, back navigation, saved books, local PDF Blob viewer), then perform Android/PWA verification. Re-triage the 17 baseline group/messenger/social failures separately without deleting/weakening their assertions. Only deploy after the library's actual in-app reader and local PDF path are accepted.
