@@ -2,13 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('v117 shell links and caches the group access module', () => {
   assert.ok(read('index.html').includes('src="/otlaaly-group-access-v117.js?v=121"'));
   assert.ok(read('sw.js').includes("'/otlaaly-group-access-v117.js'"));
-  assert.ok(read('index.html').includes('name="app-version" content="121"'));
-  assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v121'"));
+  assertCurrentShellVersion(read('index.html'), read('sw.js'));
 });
 
 test('invitations and join requests go through the existing v102 database functions and policies', () => {
