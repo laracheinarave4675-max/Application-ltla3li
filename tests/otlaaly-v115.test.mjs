@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('the inline comment panel that users actually see renders replies and likes and keeps edit/delete', () => {
@@ -37,9 +38,7 @@ test('a member profile can load its posts: publicTab is declared in the strict-m
 
 test('v115 shell is aligned and the changed scripts are cache-busted', () => {
   const html = read('index.html');
-  assert.ok(html.includes('name="app-version" content="121"'));
-  assert.ok(read('sw.js').includes("const CACHE_NAME='otlaaly-shell-v121'"));
-  assert.ok(read('scripts/legacy-local-shell-v90.js').includes('/sw.js?v=121'));
+  assertCurrentShellVersion(html, read('sw.js'), read('scripts/legacy-local-shell-v90.js'));
   for (const f of ['/brand-ui-v29.js?v=121', '/brand-ui-v33.js?v=121', '/otlaaly-comments-v110.js?v=121', '/otlaaly-follow-v110.js?v=121']) {
     assert.ok(html.includes(`src="${f}"`), f);
   }
