@@ -11,9 +11,11 @@ const html = read('index.html');
 const sw = read('sw.js');
 const pages = read('otlaaly-pages-v98.js');
 const feed = read('scripts/community-features-v90.js');
+const postDetail = read('otlaaly-social-v103.js');
 const bootstrap = read('scripts/supabase-bootstrap-v90.js');
 const audience = read('otlaaly-audience-v120.js');
-const reposts = read('otlaaly-repost-feed-v119.js');
+const repostActions = read('otlaaly-repost-v96.js');
+const repostFeed = read('otlaaly-repost-feed-v119.js');
 const pageSchema = read('supabase/migrations/20261203112547_social_pages_and_post_audience_v103.sql');
 const pageBootstrap = read('supabase/migrations/20261203113115_social_feed_reposts_and_page_bootstrap_v103.sql');
 
@@ -29,37 +31,43 @@ test('active Pages directory and page creation form are linked into the current 
   assert.ok(pages.includes("from('page_members')"));
 });
 
-test('post audience choices and specific-friend selection are supported by the active publisher', () => {
-  for (const value of ['public', 'friends', 'group', 'only_me', 'friends_except', 'specific_friends']) {
-    assert.ok(html.includes('value="' + value + '"'), 'missing audience choice ' + value);
+test('post visibility controls and advanced friend audiences are backed by the active publisher', () => {
+  for (const value of ['public', 'friends', 'only_me']) {
+    assert.ok(html.includes('value="' + value + '"'), 'missing default audience choice ' + value);
   }
   assert.ok(bootstrap.includes('visibility:'));
   assert.ok(bootstrap.includes('rimAudienceV120'));
+  assert.ok(audience.includes("var ADV=['friends_except','specific_friends']"));
+  assert.ok(audience.includes('new Option(LABEL[v],v)'));
   assert.ok(audience.includes("from('post_audience_members').insert"));
   assert.ok(audience.includes("from('posts').update({visibility:selection.mode})"));
   assert.ok(pageSchema.includes('post_audience_members'));
   assert.ok(pageSchema.includes('private.can_read_post'));
 });
 
-test('home feed loads Page identity and public Page posts through the current feed module', () => {
+test('home feed selects Page-linked posts and post detail identifies Page authors', () => {
   assert.ok(feed.includes('page_id'));
   assert.ok(feed.includes('pages!posts_page_id_fkey'));
-  assert.ok(feed.includes("feedMode==='pages'"));
-  assert.ok(feed.includes("pageOnlyFeed"));
-  assert.ok(feed.includes('rimPageId'));
+  assert.ok(feed.includes('FEED_SELECT'));
+  assert.ok(postDetail.includes('pages!posts_page_id_fkey'));
+  assert.ok(postDetail.includes('p.pages'));
+  assert.ok(pages.includes('page_id:p.id'));
 });
 
-test('reposts are persisted through the active repost-feed module', () => {
+test('personal repost actions and reposted-feed aggregation are wired into the current app', () => {
+  assert.ok(html.includes('src="/otlaaly-repost-v96.js"'));
   assert.ok(html.includes('src="/otlaaly-repost-feed-v119.js?v=121"'));
+  assert.ok(sw.includes("'/otlaaly-repost-v96.js'"));
   assert.ok(sw.includes("'/otlaaly-repost-feed-v119.js'"));
-  assert.ok(reposts.includes("from('post_reposts')"));
-  assert.ok(reposts.includes('.insert('));
-  assert.ok(reposts.includes('.delete('));
+  assert.ok(repostActions.includes("from('post_reposts').insert"));
+  assert.ok(repostActions.includes("from('post_reposts').delete"));
+  assert.ok(repostFeed.includes('window.rimRepostFeedV119'));
+  assert.ok(feed.includes('window.rimRepostFeedV119'));
   assert.ok(pageBootstrap.includes('post_reposts'));
 });
 
-test('active Page and audience assets remain cached by the current service worker', () => {
-  for (const asset of ['/otlaaly-pages-v98.js', '/otlaaly-audience-v120.js', '/otlaaly-repost-feed-v119.js']) {
+test('active social assets remain cached by the current service worker', () => {
+  for (const asset of ['/otlaaly-pages-v98.js', '/otlaaly-social-v103.js', '/otlaaly-audience-v120.js', '/otlaaly-repost-v96.js', '/otlaaly-repost-feed-v119.js']) {
     assert.ok(sw.includes("'" + asset + "'"), 'service worker must cache ' + asset);
   }
 });
