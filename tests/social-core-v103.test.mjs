@@ -31,7 +31,7 @@ test('active Pages directory and page creation form are linked into the current 
   assert.ok(pages.includes("from('page_members')"));
 });
 
-test('post visibility controls and advanced friend audiences are backed by the active publisher', () => {
+test('default and advanced friend audiences are backed by the active publisher', () => {
   for (const value of ['public', 'friends', 'only_me']) {
     assert.ok(html.includes('value="' + value + '"'), 'missing default audience choice ' + value);
   }
@@ -45,7 +45,7 @@ test('post visibility controls and advanced friend audiences are backed by the a
   assert.ok(pageSchema.includes('private.can_read_post'));
 });
 
-test('home feed selects Page-linked posts and post detail identifies Page authors', () => {
+test('home feed and post detail load Page-linked posts through the Page foreign key', () => {
   assert.ok(feed.includes('page_id'));
   assert.ok(feed.includes('pages!posts_page_id_fkey'));
   assert.ok(feed.includes('FEED_SELECT'));
