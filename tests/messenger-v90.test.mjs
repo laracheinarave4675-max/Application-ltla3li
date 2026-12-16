@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { readApplicationSource } from './helpers/read-application-source.mjs';
 import { Script } from 'node:vm';
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 const read=path=>readFileSync(resolve(root,path),'utf8');
 test('hangup responds on pointerdown and suppresses the delayed click duplicate',()=>{
@@ -52,8 +53,7 @@ test('chat options hide group-only and individual-only actions correctly',()=>{
 });
 test('app assets and service worker are versioned at v90',()=>{
  const html=readApplicationSource(root),sw=read('sw.js');
- assert.ok(html.includes('name="app-version" content="121"'));
- assert.ok(sw.includes("otlaaly-shell-v121"));
+ assertCurrentShellVersion(html, sw);
 });
 
 test('rejection sends its signal without waiting for the server, then cleans up the channel',()=>{
