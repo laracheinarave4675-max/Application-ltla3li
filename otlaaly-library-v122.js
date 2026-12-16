@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const state={page:1,query:'',language:'',loading:false,items:[],reader:null,localUrl:null,controller:null,requestId:0,debounceTimer:null,chromeTimer:null,previousScroll:0};
+const state={page:1,query:'',language:'',loading:false,items:[],reader:null,readerUrl:null,readerLoadToken:0,readerLoadTimer:null,readerSettleTimer:null,localUrl:null,controller:null,requestId:0,debounceTimer:null,chromeTimer:null,previousScroll:0};
 const STORAGE_KEY='rim_library_saved_v122';
 const IA_SEARCH='https://archive.org/advancedsearch.php';
 const IA_ORIGIN='https://archive.org';
@@ -76,6 +76,76 @@ function updateBookmark(){
  b.setAttribute('aria-label',isSaved(state.reader.id)?'إزالة من المحفوظات':'حفظ الكتاب');
 }
 function setResultMeta(message){const el=$('rimLibraryResultMeta');if(el)el.textContent=message}
+function readerLanguage(){
+ let lang=window.rimLanguage;
+ if(!lang){try{lang=localStorage.getItem('rim_language')}catch(_){}}
+ if(!lang)lang=document.documentElement.lang||'ar';
+ return String(lang).toLowerCase().startsWith('fr')?'fr':'ar';
+}
+function setReaderLoading(phase){
+ const panel=$('rimLibraryReaderLoading');if(!panel)return;
+ const title=$('rimLibraryReaderLoadingTitle'),detail=$('rimLibraryReaderLoadingDetail'),retry=$('rimLibraryReaderRetry');
+ if(phase==='hidden'){
+  panel.hidden=true;panel.dataset.phase='hidden';
+  if(retry)retry.hidden=true;
+  return;
+ }
+ const fr=readerLanguage()==='fr';
+ const copy={
+  loading:fr
+   ?['Chargement du livre…','Préparation du lecteur et des premières pages. Cela peut prendre quelques instants.']
+   :['جارٍ تحميل الكتاب…','نجهّز القارئ والصفحات الأولى. قد يستغرق ذلك لحظات.'],
+  settling:fr
+   ?['Le lecteur est ouvert','Nous préparons les premières pages…']
+   :['تم فتح القارئ','ننتظر تجهيز الصفحات الأولى…'],
+  timeout:fr
+   ?['Le chargement prend plus de temps que prévu','La source répond lentement. Vous pouvez réessayer ou revenir à la bibliothèque.']
+   :['يستغرق التحميل وقتًا أطول من المعتاد','يبدو أن مصدر الكتاب يستجيب ببطء. يمكنك إعادة المحاولة أو العودة إلى المكتبة.']
+ }[phase]||['',''];
+ panel.hidden=false;panel.dataset.phase=phase;panel.classList.toggle('is-error',phase==='timeout');
+ if(title)title.textContent=copy[0];
+ if(detail)detail.textContent=copy[1];
+ if(retry){retry.hidden=phase!=='timeout';retry.textContent=fr?'Réessayer':'إعادة المحاولة';retry.setAttribute('aria-label',retry.textContent)}
+}
+function clearReaderLoadTimers(){
+ if(state.readerLoadTimer){clearTimeout(state.readerLoadTimer);state.readerLoadTimer=null}
+ if(state.readerSettleTimer){clearTimeout(state.readerSettleTimer);state.readerSettleTimer=null}
+}
+function readerFrameLoaded(kind,token){
+ if(!state.reader||state.reader.kind!==kind||token!==state.readerLoadToken)return;
+ if(state.readerLoadTimer){clearTimeout(state.readerLoadTimer);state.readerLoadTimer=null}
+ setReaderLoading('settling');
+ state.readerSettleTimer=setTimeout(()=>{
+  if(token===state.readerLoadToken)setReaderLoading('hidden');
+ },kind==='archive'?1900:750);
+}
+function startReaderFrame(kind,url){
+ clearReaderLoadTimers();
+ const token=++state.readerLoadToken;
+ state.readerUrl=url;
+ const frame=$(kind==='archive'?'rimLibraryReaderFrame':'rimLibraryLocalPdfFrame');
+ if(!frame){setReaderLoading('timeout');return}
+ setReaderLoading('loading');
+ frame.onload=()=>readerFrameLoaded(kind,token);
+ frame.onerror=()=>{
+  if(token!==state.readerLoadToken)return;
+  clearReaderLoadTimers();setReaderLoading('timeout');
+ };
+ state.readerLoadTimer=setTimeout(()=>{
+  if(token===state.readerLoadToken&&state.reader&&state.reader.kind===kind)setReaderLoading('timeout');
+ },25000);
+ frame.src=url;
+}
+function retryReader(){
+ if(!state.reader||!state.readerUrl)return;
+ const kind=state.reader.kind,url=state.readerUrl;
+ const frame=$(kind==='archive'?'rimLibraryReaderFrame':'rimLibraryLocalPdfFrame');
+ if(!frame)return;
+ clearReaderLoadTimers();state.readerLoadToken++;
+ frame.onload=null;frame.onerror=null;frame.src='about:blank';
+ setReaderLoading('loading');
+ setTimeout(()=>{if(state.reader&&state.reader.kind===kind)startReaderFrame(kind,url)},80);
+}
 function cancelPendingSearch(){
  if(state.debounceTimer){clearTimeout(state.debounceTimer);state.debounceTimer=null}
  if(state.controller){state.controller.abort();state.controller=null}
@@ -153,7 +223,7 @@ function enterReader(book,kind,url){
  $('rimLibraryProgress').textContent=kind==='local'?'ملف PDF خاص على هذا الجهاز.':'قارئ مضمّن من Internet Archive؛ قد يتطلب بعض الكتب تسجيلًا أو استعارة لدى المصدر.';
  $('rimLibraryReaderFrame').hidden=kind!=='archive';$('rimLibraryLocalPdfFrame').hidden=kind!=='local';
  $('rimLibraryBookmark').hidden=kind==='local';$('rimLibraryReaderReveal').hidden=false;
- if(kind==='archive')$('rimLibraryReaderFrame').src=url;else $('rimLibraryLocalPdfFrame').src=url;
+ startReaderFrame(kind,url);
  document.documentElement.classList.add('rim-library-reading');document.body.classList.add('rim-library-reading');
  window.scrollTo(0,0);setReaderChrome(true);updateBookmark();
 }
@@ -163,6 +233,9 @@ function openArchive(book){
 }
 function closeReader(){
  if(state.chromeTimer){clearTimeout(state.chromeTimer);state.chromeTimer=null}
+ clearReaderLoadTimers();state.readerLoadToken++;setReaderLoading('hidden');
+ $('rimLibraryReaderFrame').onload=null;$('rimLibraryReaderFrame').onerror=null;
+ $('rimLibraryLocalPdfFrame').onload=null;$('rimLibraryLocalPdfFrame').onerror=null;
  $('rimLibraryReaderFrame').src='about:blank';$('rimLibraryLocalPdfFrame').src='about:blank';
  $('rimLibraryReader').hidden=true;$('rimLibraryCatalogView').hidden=false;
  $('rimLibraryReader').classList.remove('rim-library-chrome-hidden');
@@ -203,6 +276,7 @@ function bind(){
  $('rimLibraryLanguage').addEventListener('change',()=>{if($('rimLibrarySearchInput').value.trim().length>=2)search(true)});
  $('rimLibraryLoadMore').addEventListener('click',()=>{state.page++;search(false)});
  $('rimLibraryReaderBack').addEventListener('click',closeReader);
+ $('rimLibraryReaderRetry').addEventListener('click',retryReader);
  $('rimLibraryReaderReveal').addEventListener('click',readerActivity);
  $('rimLibraryReader').addEventListener('pointermove',readerActivity,{passive:true});
  $('rimLibraryReader').addEventListener('pointerdown',readerActivity,{passive:true});
@@ -220,6 +294,6 @@ function bind(){
  renderSaved();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
-window.rimLibraryV122={normalize,validEmbedUrl,safeId,readSaved,scheduleSearch,closeReader};
+window.rimLibraryV122={normalize,validEmbedUrl,safeId,readSaved,scheduleSearch,closeReader,retryReader,setReaderLoading};
 window.rimLibraryV124=window.rimLibraryV122;
 })();
