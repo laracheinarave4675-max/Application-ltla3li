@@ -1,0 +1,19 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, resolve } from 'node:path';
+import { Script } from 'node:vm';
+import { listApplicationScripts } from './helpers/read-application-source.mjs';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+test('every local JavaScript asset loaded by the current PWA shell parses', () => {
+  const paths = listApplicationScripts(root);
+  assert.ok(paths.length >= 20, 'the shell should expose the active application modules');
+  for (const path of paths) {
+    assert.ok(path.endsWith('.js'), 'unexpected local script asset: ' + path);
+    const source = readFileSync(resolve(root, path), 'utf8');
+    assert.doesNotThrow(() => new Script(source, { filename: path }), path);
+  }
+});
