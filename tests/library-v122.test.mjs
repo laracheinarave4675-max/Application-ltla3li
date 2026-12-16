@@ -61,18 +61,18 @@ test('library screens and fields use the dark app theme instead of fixed white s
  assert.match(css,/html\[data-theme="dark"\] #library \.rim-library-reader-frame/);
 });
 
-test('library v126 is linked after Supabase bootstrap and precached in the v126 PWA shell',()=>{
+test('library v126 assets are linked and precached in the v127 PWA shell',()=>{
  const html=read('index.html');
  const sw=read('sw.js');
  const registration=read('scripts/legacy-local-shell-v90.js');
- assert.match(html,/<meta name="app-version" content="126">/);
+ assert.match(html,/<meta name="app-version" content="127">/);
  assert.ok(html.includes('href="/otlaaly-library-v122.css?v=126"'));
  assert.ok(html.includes('src="/otlaaly-library-v122.js?v=126"'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v126'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v127'"));
  assert.ok(sw.includes("'/otlaaly-library-v122.js'"));
  assert.ok(sw.includes("'/otlaaly-library-v122.css'"));
  assert.ok(sw.includes("'/otlaaly-library-state-v126.js'"));
- assert.ok(registration.includes("serviceWorker.register('/sw.js?v=126'"));
+ assert.ok(registration.includes("serviceWorker.register('/sw.js?v=127'"));
  assert.ok(html.indexOf('supabase-bootstrap-v90.js') < html.indexOf('otlaaly-library-v122.js'));
 });
 
