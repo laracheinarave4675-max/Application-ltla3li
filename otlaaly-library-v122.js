@@ -82,7 +82,7 @@ function openArchive(book){
  $('rimLibraryLocalPdfFrame').hidden=true;$('rimLibraryReaderFrame').hidden=false;
  $('rimLibraryReaderTitle').textContent=book.title;$('rimLibraryReaderAuthor').textContent=book.creator;
  $('rimLibraryProgress').textContent='قارئ Internet Archive داخل التطبيق. قد يتطلب بعض المحتوى تسجيلًا أو استعارة لدى المصدر.';
- $('rimLibraryReaderFrame').src=url;updateBookmark();window.scrollTo({top:0,behavior:'instant'});
+ $('rimLibraryReaderFrame').src=url;$('rimLibraryBookmark').hidden=false;updateBookmark();window.scrollTo({top:0,behavior:'instant'});
 }
 function closeReader(){
  $('rimLibraryReaderFrame').src='about:blank';$('rimLibraryLocalPdfFrame').src='about:blank';

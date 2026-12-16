@@ -204,3 +204,13 @@ When continuing this project in a new conversation, first read this file from th
 - Important implementation caution: the existing legacy PDF upload still uses a 900 KB localStorage cap. This version does not claim cloud synchronization or offline PDF persistence.
 - QA status at commit time: syntax and automated app integration checks are still pending; do not deploy until these pass and a manual browser/mobile test confirms actual IA iframe behavior and PDF opening.
 - Immediate next step: run JS syntax checks and repository tests; inspect generated HTML/CSS/JS integration; fix issues; then verify the Internet Archive reader embed on desktop and Android/PWA before considering production deployment.
+
+
+## 13. v122 CI feedback and corrections (2026-12-16)
+
+- First GitHub Actions run for feature commit `576c3a569bb8357c3ded150c96f07004899f8287` completed with failure. It exposed a genuine integration oversight: the HTML app version and SW cache were v122, but the service-worker registration URL remained v121 and a contract test still expected v121. These are being corrected.
+- That run reported 168/203 tests passing and 35 failures overall. At least the two version/cache assertions were directly attributable to the v122 bump; the remaining failures need triage against the previous baseline and must not be described as passing.
+- Follow-up commit `4f4ead17e660509805e580c26333ad21e82edba5` aligned the service-worker registration query and cache-name contract. It has not yet been confirmed by a completed Actions run.
+- A small reader-state correction is also applied so the bookmark control is shown again after switching from a local PDF to a catalogue book.
+- Restore the existing `otlaaly-v110.css` to its pre-v122 contents; all new Library styles belong only in `otlaaly-library-v122.css` to avoid unrelated stylesheet modification.
+- Do not deploy v122 yet. First obtain a green targeted syntax/contract run, investigate baseline failures, and perform real browser testing of Internet Archive iframe behavior.
