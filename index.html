@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="123"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="124"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <meta property="og:type" content="website"><meta property="og:site_name" content="اطلعلي"><meta property="og:title" content="اطلعلي — مجتمعنا في مكان واحد"><meta property="og:description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات"><meta property="og:locale" content="ar_AR"><meta name="twitter:card" content="summary">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
@@ -1087,7 +1087,7 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <link rel="stylesheet" href="/users-v55.css">
 <link rel="stylesheet" href="/chat-v62.css">
 <link rel="stylesheet" href="/otlaaly-v67-mobile-header.css"><link rel="stylesheet" href="/otlaaly-v70-chat-polish.css"><link rel="stylesheet" href="/messenger-v85.css"><link rel="stylesheet" href="/messenger-v86.css"><link rel="stylesheet" href="/messenger-emoji-v88.css"><link rel="stylesheet" href="/otlaaly-identity-v94.css"><link rel="stylesheet" href="/otlaaly-v110.css?v=121">
-<link rel="stylesheet" href="/otlaaly-library-v122.css?v=123"></head><body><div class="app">
+<link rel="stylesheet" href="/otlaaly-library-v122.css?v=124"></head><body><div class="app">
 <header class="top"><div class="brand"><div class="logo">ر</div><div>اطلعلي<span class="tagline">مجتمعنا في مكان واحد</span></div><button class="iconbtn user-search-top-button" id="userSearchOpen" type="button" aria-label="البحث عن المستخدمين" title="البحث عن المستخدمين"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"></circle><path d="m16 16 5 5"></path></svg></button></div><div class="top-actions"><button class="ghost language-toggle" id="languageToggle" type="button" aria-label="Passer au français">FR</button><button class="ghost" id="authOpen" style="padding:8px 12px;border-radius:18px;font-size:12px">دخول</button><span class="net" id="net">● متصل</span><button class="iconbtn" id="notifications" aria-label="التنبيهات" title="التنبيهات"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></button><button class="iconbtn" id="profileBtn" aria-label="الملف الشخصي" title="الملف الشخصي"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5"/></svg></button></div></header>
 <div class="layout">
 <aside class="side"><div class="panel"><div class="profile-mini"><div class="avatar" id="sideAvatar">ر</div><div><b id="sideName">مرحباً بك</b><small id="sideCity">زائر في اطلعلي</small></div></div><nav id="sideNav"></nav>
@@ -1178,22 +1178,48 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
 <section class="screen" id="library">
   <div id="rimLibraryCatalogView">
     <div class="subhero rim-library-intro">
-      <h2>📚 مكتبة اطلعلي</h2>
-      <p class="rim-library-note">ابحث عن الكتب بالعربية والفرنسية والإنجليزية. افتح الكتاب داخل التطبيق عندما يتيح المصدر قارئًا مضمّنًا. تختلف إتاحة النص الكامل والاستعارة حسب كل كتاب.</p>
+      <div class="rim-library-intro-copy">
+        <span class="rim-library-eyebrow">مساحة للقراءة والاكتشاف</span>
+        <h2>مكتبة المعرفة</h2>
+        <p class="rim-library-note">اكتشف كتبًا في الأدب والتاريخ والفكر والعلوم، واقرأ ما يتيحه مصدره داخل اطلعلي. تتغير الإتاحة من كتاب إلى آخر، وقد تكون بعض السجلات معاينة أو استعارة فقط.</p>
+      </div>
+      <div class="rim-library-hero-art" aria-hidden="true"><span class="rim-library-hero-mark">ك</span></div>
     </div>
-    <div class="rim-library-searchbar">
-      <input id="rimLibrarySearchInput" type="search" maxlength="120" autocomplete="off" placeholder="ابحث بعنوان الكتاب أو اسم المؤلف…" aria-label="ابحث عن كتاب أو مؤلف">
-      <button id="rimLibrarySearchButton" class="primary" type="button">بحث</button>
+
+    <section class="rim-library-discovery" aria-label="البحث عن الكتب">
+      <div class="rim-library-searchbar">
+        <div class="rim-library-searchbox">
+          <span class="rim-library-search-symbol" aria-hidden="true">⌕</span>
+          <input id="rimLibrarySearchInput" type="search" maxlength="120" autocomplete="off" placeholder="ابحث بعنوان الكتاب أو اسم المؤلف…" aria-label="ابحث عن كتاب أو مؤلف">
+        </div>
+        <button id="rimLibrarySearchButton" class="primary" type="button">بحث</button>
+      </div>
+      <div class="rim-library-search-tools">
+        <label class="sr-only" for="rimLibraryLanguage">لغة الكتاب</label>
+        <select id="rimLibraryLanguage" class="rim-library-language" aria-label="تصفية حسب لغة الكتاب">
+          <option value="">كل اللغات</option><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option>
+        </select>
+        <div class="rim-library-quick-searches" aria-label="موضوعات مقترحة">
+          <button type="button" data-library-query="روايات">روايات</button>
+          <button type="button" data-library-query="تاريخ">تاريخ</button>
+          <button type="button" data-library-query="فلسفة">فلسفة</button>
+          <button type="button" data-library-query="علوم">علوم</button>
+          <button type="button" data-library-query="أدب عربي">أدب عربي</button>
+        </div>
+      </div>
+      <div id="rimLibraryStatus" class="rim-library-status" role="status" aria-live="polite" data-state="info">ابدأ بكتابة عنوان أو اسم مؤلف، وستظهر النتائج تلقائيًا.</div>
+    </section>
+
+    <div class="rim-library-section-head">
+      <h3>نتائج البحث</h3>
+      <small id="rimLibraryResultMeta">بانتظار عبارة البحث</small>
     </div>
-    <label class="sr-only" for="rimLibraryLanguage">لغة الكتاب</label>
-    <select id="rimLibraryLanguage" class="rim-library-language" aria-label="تصفية حسب لغة الكتاب">
-      <option value="">كل اللغات</option><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option>
-    </select>
-    <div id="rimLibraryStatus" class="rim-library-status" role="status" aria-live="polite">ابحث عن كتاب للبدء.</div>
-    <div class="rim-library-section-head"><h3>نتائج الكتب</h3><span class="muted">المصدر: Internet Archive</span></div>
     <div id="rimLibraryResults" class="rim-library-results"></div>
     <button id="rimLibraryLoadMore" class="ghost rim-library-load-more" type="button" hidden>عرض المزيد</button>
-    <div class="rim-library-section-head"><h3>كتبي المحفوظة</h3></div><div id="rimLibrarySaved" class="rim-library-saved"></div>
+
+    <div class="rim-library-section-head"><h3>رفوفي المحفوظة</h3><small>كتب تريد العودة إليها</small></div>
+    <div id="rimLibrarySaved" class="rim-library-saved"></div>
+
     <section class="rim-library-private">
       <div class="rim-library-section-head"><h3>ملفاتي الخاصة</h3></div>
       <p class="rim-library-note">ملفات PDF التي أضفتها سابقًا على هذا الجهاز. تبقى خاصة بهذا الجهاز في النسخة الحالية.</p>
@@ -1203,15 +1229,20 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
       <div id="pdfList" class="panel"></div>
     </section>
   </div>
+
   <section id="rimLibraryReader" class="rim-library-reader" hidden aria-label="قارئ الكتب">
+    <button id="rimLibraryReaderReveal" type="button" aria-label="إظهار أدوات القراءة" title="إظهار أدوات القراءة" hidden>⋯</button>
     <div class="rim-library-reader-head">
-      <button id="rimLibraryReaderBack" class="ghost" type="button">← العودة للمكتبة</button>
-      <div class="rim-library-reader-titles"><strong id="rimLibraryReaderTitle">عنوان الكتاب</strong><small id="rimLibraryReaderAuthor"></small></div>
-      <button id="rimLibraryBookmark" class="ghost" type="button">☆ حفظ الكتاب</button>
+      <button id="rimLibraryReaderBack" type="button" aria-label="إغلاق القارئ والعودة إلى المكتبة" title="العودة إلى المكتبة">✕</button>
+      <div class="rim-library-reader-titles">
+        <strong id="rimLibraryReaderTitle">عنوان الكتاب</strong>
+        <small id="rimLibraryReaderAuthor"></small>
+      </div>
+      <button id="rimLibraryBookmark" type="button" aria-label="حفظ الكتاب" title="حفظ الكتاب">☆</button>
     </div>
     <iframe id="rimLibraryReaderFrame" class="rim-library-reader-frame" title="قارئ كتاب داخل اطلعلي" src="about:blank" sandbox="allow-scripts allow-same-origin allow-forms" allow="fullscreen" referrerpolicy="no-referrer"></iframe>
     <iframe id="rimLibraryLocalPdfFrame" class="rim-library-reader-frame" title="ملف PDF الشخصي داخل اطلعلي" hidden src="about:blank"></iframe>
-    <div id="rimLibraryProgress" class="rim-library-reader-footer" role="status">القراءة داخل اطلعلي. قد تختلف الإتاحة حسب الكتاب.</div>
+    <div id="rimLibraryProgress" class="rim-library-reader-footer" role="status">القراءة داخل اطلعلي.</div>
   </section>
 </section>
 <section class="screen" id="budget"><div class="subhero"><h2>🧾 ميزانيتي</h2><p class="muted">سجل مصروفاتك بشكل خاص على جهازك.</p></div><div class="grid"><div class="tile"><p>إجمالي المصروفات المسجلة</p><h2 id="expenseTotal">0 أوقية</h2></div><div class="tile"><p>عدد العمليات</p><h2 id="expenseCount">0</h2></div></div><div class="panel" style="margin-top:12px"><label>وصف المصروف</label><input class="search" id="expenseName" placeholder="مثلاً: مشتريات المنزل"><label>المبلغ بالأوقية</label><input class="search" id="expenseValue" type="number" min="1" placeholder="المبلغ"><button class="primary" id="addExpense">حفظ المصروف</button></div><div id="expenseList"></div></section>
@@ -1334,4 +1365,4 @@ html[data-theme="dark"] .rim-chat-audio-v66,html[data-theme="dark"] .rim-chat-fi
 <script src="/scripts/chat-profile-preview-v90.js"></script>
 
 <script id="rim-navigation-layer-fix-v82" src="/scripts/navigation-layer-fix-v90.js"></script>
-<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><script src="/scripts/moderation-console-v93.js"></script><script src="/otlaaly-identity-v94.js" defer></script><script src="/otlaaly-repost-v96.js" defer></script><script src="/otlaaly-explore-v97.js" defer></script><script src="/otlaaly-pages-v98.js" defer></script><script src="/otlaaly-groups-hub-v99.js" defer></script><script src="/otlaaly-message-tools-v100.js" defer></script><script src="/otlaaly-saver-v101.js" defer></script><script src="/otlaaly-social-v103.js?v=121" defer></script><script src="/otlaaly-chat-prefs-v107.js" defer></script><script src="/otlaaly-post-menu-v108.js" defer></script><script src="/otlaaly-calls-v108.js" defer></script><script src="/otlaaly-message-menu-v109.js" defer></script><script src="/otlaaly-follow-v110.js?v=121" defer></script><script src="/otlaaly-comments-v110.js?v=121" defer></script><script src="/otlaaly-group-access-v117.js?v=121" defer></script><script src="/otlaaly-reactions-v118.js?v=121" defer></script><script src="/otlaaly-quotes-v118.js?v=121" defer></script><script src="/otlaaly-story-views-v118.js?v=121" defer></script><script src="/otlaaly-repost-feed-v119.js?v=121" defer></script><script src="/otlaaly-audience-v120.js?v=121" defer></script><script src="/otlaaly-push-v121.js?v=121" defer></script><script src="/otlaaly-library-v122.js?v=123" defer></script></body></html>
+<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><script src="/scripts/moderation-console-v93.js"></script><script src="/otlaaly-identity-v94.js" defer></script><script src="/otlaaly-repost-v96.js" defer></script><script src="/otlaaly-explore-v97.js" defer></script><script src="/otlaaly-pages-v98.js" defer></script><script src="/otlaaly-groups-hub-v99.js" defer></script><script src="/otlaaly-message-tools-v100.js" defer></script><script src="/otlaaly-saver-v101.js" defer></script><script src="/otlaaly-social-v103.js?v=121" defer></script><script src="/otlaaly-chat-prefs-v107.js" defer></script><script src="/otlaaly-post-menu-v108.js" defer></script><script src="/otlaaly-calls-v108.js" defer></script><script src="/otlaaly-message-menu-v109.js" defer></script><script src="/otlaaly-follow-v110.js?v=121" defer></script><script src="/otlaaly-comments-v110.js?v=121" defer></script><script src="/otlaaly-group-access-v117.js?v=121" defer></script><script src="/otlaaly-reactions-v118.js?v=121" defer></script><script src="/otlaaly-quotes-v118.js?v=121" defer></script><script src="/otlaaly-story-views-v118.js?v=121" defer></script><script src="/otlaaly-repost-feed-v119.js?v=121" defer></script><script src="/otlaaly-audience-v120.js?v=121" defer></script><script src="/otlaaly-push-v121.js?v=121" defer></script><script src="/otlaaly-library-v122.js?v=124" defer></script></body></html>
