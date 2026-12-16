@@ -72,7 +72,7 @@ test('library v126 assets are linked and precached in the v127 PWA shell',()=>{
  assert.ok(sw.includes("'/otlaaly-library-v122.js'"));
  assert.ok(sw.includes("'/otlaaly-library-v122.css'"));
  assert.ok(sw.includes("'/otlaaly-library-state-v126.js'"));
- assert.ok(registration.includes("serviceWorker.register('/sw.js?v=126'"));
+ assert.ok(registration.includes("serviceWorker.register('/sw.js?v=127'"));
  assert.ok(html.indexOf('supabase-bootstrap-v90.js') < html.indexOf('otlaaly-library-v122.js'));
 });
 
