@@ -302,3 +302,35 @@ When continuing this project in a new conversation, first read this file from th
 - Before deployment, verify that the latest branch HEAD equals the tested commit, and require `library-browser`, `library-regression`, and `internet-archive-smoke` to succeed. The historical full-suite job can continue to report the already documented 17 unrelated baseline failures; do not hide or weaken those tests. Then manually trigger Render because auto-deploy is disabled, and verify that the Render deploy becomes Live at that exact commit.
 - Android installed-PWA and actual local-PDF rendering still require the user's device after deployment; do not represent the Chromium mock test as a physical-device test.
 - Deployment remains **NOT deployed** until the conditional release gate above is satisfied.
+
+
+## 19. Library Chromium verification and Render deployment (2026-12-16)
+
+### Browser-discovered integration fixes
+- Chromium mobile-viewport testing exposed a real legacy integration issue: entering the Library calls the older `show('library')` function, which in turn calls legacy `renderPdfs()` and replaces the new in-app PDF reader actions with download-only links.
+- Fixed in `otlaaly-library-v122.js`: after a user clicks any Library tab entry point, the module reapplies its local-PDF list renderer in a microtask after the legacy navigation handler completes.
+- Chromium also exposed a CSS issue: `.rim-library-reader-frame { display:block }` overrode the browser's default hidden behavior. Added `.rim-library-reader-frame[hidden] { display:none!important }` so the inactive Archive or local-PDF iframe is actually hidden.
+- These fixes are part of app commit `7ea43c10ed04392b5336bc5f7fc0fdd99506dffe`.
+
+### Verified GitHub Actions
+- Quality-checks run: `49866490944`.
+- Tested commit: `7ea43c10ed04392b5336bc5f7fc0fdd99506dffe`.
+- `library-browser`: **success**. It launched Chromium at a 390×844 viewport, opened the Library, searched a deterministic mocked record, saved it and verified visible saved state, opened the official-origin reader URL in the app shell, returned to the catalogue, then opened an existing-style local PDF data URL and verified its Blob URL and iframe visibility while the Archive iframe was hidden.
+- `library-regression`: **success**.
+- `internet-archive-smoke`: **success** (live Arabic/French/English API/CORS/metadata and official reader endpoint checks).
+- Full `static-contract-tests`: **192 passed / 17 failed (209 total)**. The same previously documented legacy test family remains failing (group/messenger v100/v102 and social/Page v103/v104 source-contract expectations). These are not Library gate failures and were not weakened or removed. Overall workflow conclusion is therefore `failure` even though all three Library release gates above passed.
+- Branch HEAD was verified equal to the exact tested commit before triggering Render.
+
+### Render deployment
+- User explicitly authorized a direct deployment after the Chromium test succeeded.
+- Render service: `srv-dc85davlot8c73a81hcg`, static site, branch `codex/otlaaly-stability-hardening`, `autoDeploy=no`.
+- Deployment ID: `dep-dchd4eijnfac739f0op0`.
+- Deployment status: **live**, confirmed at `2026-12-16T18:02:44Z`.
+- Deployed commit: `7ea43c10ed04392b5336bc5f7fc0fdd99506dffe`.
+- Public app URL: https://otla3li-community.onrender.com
+- This release is the v123 shell / Library v122 feature. Do not claim an Android installed-PWA test has been performed. Chromium confirmed the UI/DOM/Blob URL wiring and the correct iframe visibility; the user still needs to check actual PDF rendering and installed-PWA behavior on their phone.
+
+### Next checkpoint
+1. Ask the user to open the app and check Library search, opening a permitted record, saved books, and especially opening one of their own local PDFs after updating/reloading the installed PWA.
+2. If the phone still shows the old UI, close/reopen the installed PWA and use its normal refresh/update flow; do not assume Render deployment automatically clears every existing client cache.
+3. Keep the 17 legacy group/messenger/social test failures as separate triage; do not alter them to make the Library release appear green.
