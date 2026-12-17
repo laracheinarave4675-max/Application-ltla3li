@@ -100,33 +100,48 @@ async function createTurnCredential(userId: string, secret: string, expiresAt: n
 }
 
 // BEGIN cloudflare-helper
-async function fetchCloudflareIceServers(
-  keyId: string,
-  apiToken: string,
-  ttlSeconds: number,
-  fetchImpl: typeof fetch = fetch,
-): Promise<Array<{ urls: string | string[]; username?: string; credential?: string }>> {
-  const response = await fetchImpl(
-    `https://rtc.live.cloudflare.com/v1/turn/keys/${encodeURIComponent(keyId)}/credentials/generate-ice-servers`,
-    {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ ttl: ttlSeconds }),
-    },
-  );
-  if (!response.ok) throw new Error("cloudflare turn request failed");
-  const data = await response.json();
-  const list = Array.isArray(data?.iceServers) ? data.iceServers : data?.iceServers ? [data.iceServers] : [];
-  const servers: Array<{ urls: string | string[]; username?: string; credential?: string }> = [];
-  for (const item of list) {
-    if (!item || (typeof item.urls !== "string" && !Array.isArray(item.urls))) continue;
-    const entry: { urls: string | string[]; username?: string; credential?: string } = { urls: item.urls };
+type IceServer = { urls: string | string[]; username?: string; credential?: string };
+
+function isTurnServer(server: IceServer): boolean {
+  const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+  return urls.some((url) => /^turns?:/i.test(String(url)));
+}
+
+function normalizeIceServers(raw: unknown): IceServer[] {
+  const values = (Array.isArray(raw) ? raw : raw ? [raw] : []) as unknown[];
+  const servers: IceServer[] = [];
+  for (const value of values) {
+    if (!value || typeof value !== "object") continue;
+    const item = value as Record<string, unknown>;
+    if (typeof item.urls !== "string" && !Array.isArray(item.urls)) continue;
+    const entry: IceServer = { urls: item.urls as string | string[] };
     if (typeof item.username === "string" && typeof item.credential === "string") {
       entry.username = item.username;
       entry.credential = item.credential;
     }
     servers.push(entry);
   }
+  return servers;
+}
+
+async function fetchCloudflareIceServers(
+  keyId: string,
+  apiToken: string,
+  ttlSeconds: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<IceServer[]> {
+  const response = await fetchImpl(
+    "https://rtc.live.cloudflare.com/v1/turn/keys/" +
+      encodeURIComponent(keyId) + "/credentials/generate-ice-servers",
+    {
+      method: "POST",
+      headers: { Authorization: "Bearer " + apiToken, "Content-Type": "application/json" },
+      body: JSON.stringify({ ttl: ttlSeconds }),
+    },
+  );
+  if (!response.ok) throw new Error("cloudflare turn request failed");
+  const data = await response.json();
+  const servers = normalizeIceServers(data?.iceServers);
   if (!servers.some((server) => server.username && server.credential)) {
     throw new Error("cloudflare turn returned no relay credentials");
   }
@@ -134,6 +149,40 @@ async function fetchCloudflareIceServers(
 }
 // END cloudflare-helper
 
+async function fetchTurnixIceServers(
+  apiToken: string,
+  userId: string,
+  ttlSeconds: number,
+  fetchImpl: typeof fetch = fetch,
+): Promise<IceServer[]> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 7000);
+  let response: Response;
+  try {
+    response = await fetchImpl("https://turnix.io/api/v1/credentials/ice", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + apiToken,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        ttl: ttlSeconds,
+        room: "otla3li-" + userId,
+        initiator_client: userId,
+      }),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+  if (!response.ok) throw new Error("turnix credentials request failed");
+  const data = await response.json();
+  const servers = normalizeIceServers(data?.iceServers);
+  if (!servers.some((server) => server.username && server.credential)) {
+    throw new Error("turnix returned no relay credentials");
+  }
+  return servers;
+}
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
   if (!originAllowed(origin)) return new Response("Forbidden", { status: 403 });
@@ -168,59 +217,105 @@ Deno.serve(async (req: Request) => {
   }
   if (!allowed) return json({ error: "Too many call setup attempts. Try again shortly." }, 429, origin);
 
-  // Preferred provider: Cloudflare Realtime TURN (free tier: 1,000 GB / month).
+  // Collect every configured provider independently. A failed provider must not
+  // disable another provider or prevent the client from using its STUN servers.
+  const iceServers: IceServer[] = [];
+  const providers: string[] = [];
+  const providerFailures: string[] = [];
+
+  const turnixToken = Deno.env.get("TURNIX_API_TOKEN") ?? "";
+  if (turnixToken) {
+    const parsedTtl = Number(Deno.env.get("TURNIX_TTL_SECONDS") ?? "3600");
+    const ttl = Number.isFinite(parsedTtl) ? Math.max(300, Math.min(86400, Math.floor(parsedTtl))) : 3600;
+    try {
+      const servers = await fetchTurnixIceServers(turnixToken, data.user.id, ttl);
+      iceServers.push(...servers);
+      if (servers.length) providers.push("turnix");
+    } catch (error) {
+      providerFailures.push("turnix");
+      console.warn("[turn] Turnix unavailable; continuing with other providers", error?.message || error);
+    }
+  }
+
+  // ExpressTURN's free tier supplies static username/password credentials.
+  // They are returned only to authenticated callers, but browser ICE config is
+  // inspectable by clients; use this free-tier option only with usage monitoring.
+  const expressUrlsRaw = Deno.env.get("EXPRESSTURN_SERVER_URLS") ?? "";
+  const expressUsername = Deno.env.get("EXPRESSTURN_USERNAME") ?? "";
+  const expressPassword = Deno.env.get("EXPRESSTURN_PASSWORD") ?? "";
+  if (expressUrlsRaw || expressUsername || expressPassword) {
+    try {
+      if (!expressUrlsRaw || !expressUsername || !expressPassword ||
+          expressUsername.length > 512 || expressPassword.length > 2048) {
+        throw new Error("ExpressTURN is only partially configured");
+      }
+      const urls = readTurnUrls(expressUrlsRaw);
+      iceServers.push({ urls, username: expressUsername, credential: expressPassword });
+      providers.push("expressturn");
+    } catch (error) {
+      providerFailures.push("expressturn");
+      console.warn("[turn] ExpressTURN configuration ignored", error?.message || error);
+    }
+  }
+
+  // Optional Cloudflare provider retained for accounts that enable it later.
   const cloudflareKeyId = Deno.env.get("CLOUDFLARE_TURN_KEY_ID") ?? "";
   const cloudflareToken = Deno.env.get("CLOUDFLARE_TURN_KEY_SECRET") ??
     Deno.env.get("CLOUDFLARE_TURN_API_TOKEN") ?? "";
   if (cloudflareKeyId || cloudflareToken) {
-    if (!cloudflareKeyId || !cloudflareToken) {
-      return json({ error: "Cloudflare TURN is only partially configured." }, 503, origin);
-    }
-    const parsedCloudflareTtl = Number(Deno.env.get("TURN_TTL_SECONDS") ?? "3600");
-    const cloudflareTtl = Number.isFinite(parsedCloudflareTtl)
-      ? Math.max(300, Math.min(86400, Math.floor(parsedCloudflareTtl)))
-      : 3600;
-    try {
-      const iceServers = await fetchCloudflareIceServers(cloudflareKeyId, cloudflareToken, cloudflareTtl);
-      return json({
-        configured: true,
-        provider: "cloudflare",
-        expiresAt: Math.floor(Date.now() / 1000) + cloudflareTtl,
-        ttlSeconds: cloudflareTtl,
-        iceServers,
-      }, 200, origin);
-    } catch {
-      return json({ error: "The TURN provider is temporarily unavailable." }, 503, origin);
+    if (cloudflareKeyId && cloudflareToken) {
+      const parsedTtl = Number(Deno.env.get("TURN_TTL_SECONDS") ?? "3600");
+      const ttl = Number.isFinite(parsedTtl) ? Math.max(300, Math.min(86400, Math.floor(parsedTtl))) : 3600;
+      try {
+        const servers = await fetchCloudflareIceServers(cloudflareKeyId, cloudflareToken, ttl);
+        iceServers.push(...servers);
+        if (servers.length) providers.push("cloudflare");
+      } catch (error) {
+        providerFailures.push("cloudflare");
+        console.warn("[turn] Cloudflare unavailable; continuing with other providers", error?.message || error);
+      }
+    } else {
+      providerFailures.push("cloudflare");
+      console.warn("[turn] Cloudflare credentials are incomplete");
     }
   }
 
+  // Generic RFC 5766 REST-auth provider remains supported for future coturn
+  // or paid ExpressTURN shared-secret configurations.
   const rawUrls = Deno.env.get("TURN_SERVER_URLS") ?? "";
   const sharedSecret = Deno.env.get("TURN_SHARED_SECRET") ?? "";
+  if (rawUrls || sharedSecret) {
+    try {
+      if (!rawUrls || !sharedSecret || sharedSecret.length < 32) {
+        throw new Error("Shared-secret TURN is only partially configured");
+      }
+      const urls = readTurnUrls(rawUrls);
+      const parsedTtl = Number(Deno.env.get("TURN_TTL_SECONDS") ?? "600");
+      const ttl = Number.isFinite(parsedTtl) ? Math.max(300, Math.min(3600, Math.floor(parsedTtl))) : 600;
+      const expiresAt = Math.floor(Date.now() / 1000) + ttl;
+      const credential = await createTurnCredential(data.user.id, sharedSecret, expiresAt);
+      iceServers.push({ urls, ...credential });
+      providers.push("shared-secret");
+    } catch (error) {
+      providerFailures.push("shared-secret");
+      console.warn("[turn] Shared-secret TURN configuration ignored", error?.message || error);
+    }
+  }
 
-  // TURN is an optional deployment dependency. Keep STUN-only operation until
-  // both server URLs and its shared secret have been configured safely.
-  if (!rawUrls && !sharedSecret) {
-    return json({ configured: false, iceServers: [] }, 200, origin);
-  }
-  if (!rawUrls || !sharedSecret || sharedSecret.length < 32) {
-    return json({ error: "TURN is only partially configured." }, 503, origin);
-  }
+  // Remove exact duplicates while retaining independent provider credentials.
+  const seen = new Set<string>();
+  const uniqueIceServers = iceServers.filter((server) => {
+    const urls = Array.isArray(server.urls) ? server.urls.join("|") : server.urls;
+    const key = [urls, server.username ?? "", server.credential ?? ""].join("::");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 
-  try {
-    const urls = readTurnUrls(rawUrls);
-    const parsedTtl = Number(Deno.env.get("TURN_TTL_SECONDS") ?? "600");
-    const ttlSeconds = Number.isFinite(parsedTtl)
-      ? Math.max(300, Math.min(3600, Math.floor(parsedTtl)))
-      : 600;
-    const expiresAt = Math.floor(Date.now() / 1000) + ttlSeconds;
-    const credential = await createTurnCredential(data.user.id, sharedSecret, expiresAt);
-    return json({
-      configured: true,
-      expiresAt,
-      ttlSeconds,
-      iceServers: [{ urls, ...credential }],
-    }, 200, origin);
-  } catch {
-    return json({ error: "TURN configuration is invalid." }, 503, origin);
-  }
+  return json({
+    configured: uniqueIceServers.some((server) => !!server.username && !!server.credential),
+    providers,
+    providerFailures,
+    iceServers: uniqueIceServers,
+  }, 200, origin);
 });
