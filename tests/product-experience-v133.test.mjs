@@ -192,6 +192,8 @@ test('story entry points share one composer and story viewing follows image and 
  assert.match(html,/id="storySendReplyV139"/);
  assert.ok(messenger.includes("video.addEventListener('timeupdate',update)"));
  assert.ok(messenger.includes("video.addEventListener('ended',onEnded)"));
+ assert.ok(messenger.includes("playOverlay.hidden=false"));
+ assert.ok(messenger.includes("playOverlay.textContent='▶ تشغيل الفيديو'"));
  assert.ok(messenger.includes('function startTimedStoryProgress'));
  assert.ok(messenger.includes('function startVideoStoryProgress'));
  assert.ok(messenger.includes('video.pause();video.currentTime=0'));
@@ -222,6 +224,8 @@ test('Messenger group info stays inside the options sheet and includes real memb
  assert.ok(live.includes("const isGroupConversation=!!activeIsGroup"));
  assert.ok(live.includes("if(isGroupConversation&&!mine&&!message.deleted_at)"));
  assert.ok(live.includes("rim-group-inline-choice-v139"));
+ assert.ok(live.includes("textContent='مغادرة المجموعة'"));
+ assert.ok(live.includes("conversation_members').delete().eq('conversation_id',conversationId).eq('user_id',user.id)"));
  assert.ok(interactions.includes("window.rimActiveConversationIsGroup?window.rimOpenChatGroupDetailsV139:window.rimShowChatInfo"));
  assert.doesNotMatch(live,/openInfoAfterActionsClose/);
 });
