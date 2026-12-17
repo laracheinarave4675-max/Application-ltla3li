@@ -158,7 +158,7 @@ html[data-theme="dark"] #messages .bubble.mine{background:#075e54!important;colo
  #messages .rim-chat-body{padding:10px!important}
 }
 @media(min-width:761px){
- #messages .rim-chat-layout:not([data-chat-open="1"]){grid-template-columns:minmax(320px,430px) minmax(0,1fr)!important}
+ #messages .rim-chat-layout:not([data-chat-open="1"]){grid-template-columns:minmax(0,1fr)!important}
  #messages .rim-inbox{max-height:none!important;border-radius:0!important}
 }
 #chatInfoDialog.rim-chat-info-dialog{width:min(94vw,520px);max-height:min(88dvh,760px)}
