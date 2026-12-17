@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
   if (!body || typeof body !== "object") return json({ error: "bad_request" }, 400);
 
   let recipient: string;
-  let payload: { title: string; body: string; url: string; tag: string; kind?: string };
+  let payload: { title: string; body: string; url: string; tag: string; kind?: string; entity_id?: string };
   let ttl = 86400;
 
   const secret = req.headers.get("x-rim-push-secret");
@@ -92,6 +92,7 @@ Deno.serve(async (req) => {
         url: "/?rimNotif=call&e=" + encodeURIComponent(entityId),
         tag: "call-" + entityId,
         kind: "call",
+        entity_id: entityId,
       };
       ttl = 45;
     } else if (kind === "group_call" && entityId && UUID.test(entityId)) {
@@ -101,6 +102,7 @@ Deno.serve(async (req) => {
         url: "/?rimNotif=group_call&e=" + encodeURIComponent(entityId),
         tag: "group-call-" + entityId,
         kind: "group_call",
+        entity_id: entityId,
       };
       ttl = 90;
     } else {
