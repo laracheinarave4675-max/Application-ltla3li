@@ -105,8 +105,8 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     assert.ok(calls.some(item => item.kind === 'direct-chat'), 'New chat should open the direct-chat flow');
     assert.ok(calls.some(item => item.kind === 'group-creator' && item.source === 'messages'), 'Messenger group button should create a private chat group');
 
-    // The inbox header has no redundant close button; actions must fit without overlapping.
-    assert.equal(await page.locator('#rimExitMessengerV135').count(), 0, 'Inbox must not show a close-to-home control');
+    // The inbox keeps a compact, functional exit control, without overlapping its other actions.
+    await page.locator('#rimExitMessengerV135').waitFor({ state: 'visible' });
     const headerLayout = await page.locator('#messages .rim-inbox-heading').evaluate(node => {
       const items = Array.from(node.children).map(item => ({id:item.id||item.tagName,rect:item.getBoundingClientRect()}));
       const overlaps = [];
@@ -120,10 +120,11 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     assert.ok(headerLayout.items.some(item=>item.id==='rimNewChatV85'), 'Direct-chat action remains visible');
     assert.ok(headerLayout.items.some(item=>item.id==='rimNewGroupChatV133'), 'Group-chat action remains visible');
 
-    // Navigate to the home screen first; the community shortcut remains a separate flow.
-    await page.locator('#homeNav').click();
+    // Exit Messenger using its own compact header button; the global nav is intentionally covered in full-screen mode.
+    await page.locator('#rimExitMessengerV135').click();
     calls = await page.evaluate(() => window.__calls);
-    assert.ok(calls.some(item => item.kind === 'home-nav'), 'Home navigation should open the home screen');
+    assert.ok(calls.some(item => item.kind === 'home-nav'), 'Exit control should return to the home screen');
+    assert.ok(await page.locator('#home').evaluate(node => node.classList.contains('active')), 'Home screen should become active after exit');
     await page.locator('#rimHomeCreateCommunity').click();
     calls = await page.evaluate(() => window.__calls);
     assert.ok(calls.some(item => item.kind === 'group-creator' && item.source === 'groups'), 'Home shortcut should create a social community');
