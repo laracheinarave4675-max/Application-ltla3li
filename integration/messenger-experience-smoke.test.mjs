@@ -44,8 +44,10 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
       <div id="toast"></div>
       <script>document.getElementById('homeNav').addEventListener('click',()=>{window.__calls.push({kind:'home-nav'});document.getElementById('messages').classList.remove('active');document.getElementById('home').classList.add('active');});</script>
     </body></html>`);
+    page.on('pageerror',error=>page.evaluate(message=>window.__browserErrors.push(message),String(error)).catch(()=>{}));
     await page.evaluate(() => {
       window.__calls = [];
+      window.__browserErrors = [];
       window.rimGetCurrentUser = () => ({ id: '11111111-1111-4111-8111-111111111111' });
       window.rimOpenNewConversation = () => window.__calls.push({ kind: 'direct-chat' });
       window.rimOpenGroupCreator = source => window.__calls.push({ kind: 'group-creator', source });
@@ -143,7 +145,19 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     });
     await page.locator('#storyCreatePreview video').waitFor({ state: 'visible' });
     await page.locator('#submitStory').click();
-    await page.waitForFunction(() => window.__calls.some(item => item.kind === 'table-insert' && item.table === 'stories'));
+    await page.waitForFunction(() => window.__calls.some(item => item.kind === 'table-insert' && item.table === 'stories'), null, {timeout:8000}).catch(async error=>{
+      const debug=await page.evaluate(()=>({
+        calls:window.__calls,errors:window.__browserErrors,
+        status:document.getElementById('storyCreateStatus')?.textContent,
+        busy:document.getElementById('submitStory')?.disabled,
+        dialogOpen:document.getElementById('storyCreateDialog')?.open,
+        file:document.getElementById('storyCreateFile')?.files?.[0] ? {
+          type:document.getElementById('storyCreateFile').files[0].type,
+          size:document.getElementById('storyCreateFile').files[0].size
+        } : null
+      }));
+      throw new Error('Story publishing debug: '+JSON.stringify(debug)+'; '+error.message);
+    });
     calls = await page.evaluate(() => window.__calls);
     const upload = calls.find(item => item.kind === 'storage-upload');
     const savedStory = calls.find(item => item.kind === 'table-insert' && item.table === 'stories')?.row;
