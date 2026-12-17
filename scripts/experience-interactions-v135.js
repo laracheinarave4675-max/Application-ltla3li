@@ -98,8 +98,19 @@
    setStoryStatus(error?.message?'تعذر نشر القصة: '+error.message:'تعذر نشر القصة. تحقق من الاتصال وحاول مجدداً.');
   }finally{storyBusy=false;if(button)button.disabled=false}
  }
+ function installExitButton(){
+  const heading=document.querySelector('#messages .rim-inbox-heading');
+  if(!heading||$('rimExitMessengerV135'))return;
+  const button=document.createElement('button');
+  button.id='rimExitMessengerV135';button.type='button';
+  button.className='rim-exit-messenger-v135';button.textContent='×';
+  button.title='العودة إلى الرئيسية';button.setAttribute('aria-label','العودة إلى الرئيسية');
+  heading.append(button);
+ }
  function installLabels(){
-  // No close button in the inbox header: return-to-list exists only inside an open chat.
+  installExitButton();
+  const exit=$('rimExitMessengerV135');
+  if(exit){exit.title='العودة إلى الرئيسية';exit.setAttribute('aria-label','العودة إلى الرئيسية')}
   const direct=$('rimNewChatV85')||$('rimNewChatV86');
   if(direct){direct.title='بدء محادثة جديدة';direct.setAttribute('aria-label','بدء محادثة جديدة')}
   const group=$('rimNewGroupChatV133');
@@ -119,6 +130,8 @@
    const target=event.target?.nodeType===1?event.target:event.target?.parentElement;if(!target)return;
    const chatInfo=target.closest('#chatDetails');
    if(chatInfo){event.preventDefault();event.stopImmediatePropagation();const show=window.rimShowChatInfo;if(typeof show==='function')void show();else toast('معلومات المحادثة لم تجهز بعد. أعد تحميل الصفحة.');return}
+   const exit=target.closest('#rimExitMessengerV135');
+   if(exit){event.preventDefault();event.stopImmediatePropagation();exitMessenger();return}
    const direct=target.closest('#rimNewChatV85,#rimNewChatV86');
    if(direct){event.preventDefault();event.stopImmediatePropagation();openDirectChat();return}
    const group=target.closest('#rimNewGroupChatV133');
