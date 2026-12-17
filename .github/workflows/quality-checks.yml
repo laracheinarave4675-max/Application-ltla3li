@@ -39,6 +39,7 @@ jobs:
           node --check scripts/group-calls-v131.js
           node --check scripts/live-data-v90.js
           node --check scripts/messenger-social-v134.js
+          node --check scripts/experience-interactions-v135.js
           node --check otlaaly-groups-hub-v99.js
           node --check chat-v59.js
           node --check scripts/legacy-local-shell-v90.js
@@ -104,4 +105,4 @@ jobs:
             if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
             sleep 1
           done
-          node --test integration/library-browser-smoke.test.mjs
+          node --test integration/library-browser-smoke.test.mjs integration/messenger-experience-smoke.test.mjs

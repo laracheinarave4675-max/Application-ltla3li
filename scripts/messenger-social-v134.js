@@ -73,6 +73,7 @@
   renderInboxPeople();
  }
  function openStoryComposer(){
+  if(typeof window.rimOpenStoryComposerV135==='function'){window.rimOpenStoryComposerV135();return}
   if(!currentUser()){ $('authOpen')?.click();return}
   $('storyCreateText').value='';$('storyCreateStatus').textContent='';
   $('storyCreateDialog')?.showModal();
@@ -112,7 +113,7 @@
   $('storyViewerCount').textContent=(storyIndex+1).toLocaleString('ar-MR')+' / '+rows.length.toLocaleString('ar-MR');
   $('storyViewerPrev').disabled=storyIndex<=0;$('storyViewerNext').disabled=storyIndex>=rows.length-1;
   renderStoryProgress(rows,storyIndex);
-  const deleteButton=$('rimStoryDelete');
+  const deleteButton=$('storyDeleteV135');
   if(deleteButton){
    deleteButton.hidden=!mine;
    deleteButton.onclick=async()=>{
@@ -122,6 +123,7 @@
     const removal=await sb.from('stories').delete().eq('id',story.id).eq('user_id',me.id);
     deleteButton.disabled=false;
     if(removal.error){toast('تعذر حذف القصة: '+removal.error.message);return}
+    if(story.media_path){const mediaCleanup=await sb.storage.from('rim-posts').remove([story.media_path]);if(mediaCleanup.error)console.warn('[stories] deleted story media cleanup failed',mediaCleanup.error.message)}
     storyRows=storyRows.filter(row=>row.id!==story.id);
     const remaining=storyOwnerRows(activeStoryUser);
     if(remaining.length){storyIndex=Math.min(storyIndex,remaining.length-1);await renderCurrentStory()}
@@ -179,7 +181,7 @@
  window.rimOpenChatGroupAddMembers=openAddMembers;
  document.querySelectorAll('[data-action="story"]').forEach(button=>{button.onclick=event=>{event.preventDefault();openStoryComposer()}});
  $('rimOutboxOpen')?.addEventListener('click',()=>$('rimOutboxDialog')?.showModal());
- $('submitStory')?.addEventListener('click',publishStory);
+ // Story publishing is owned by the v135 shared text/media composer.
  $('storyViewerPrev')?.addEventListener('click',()=>moveStory(-1));
  $('storyViewerNext')?.addEventListener('click',()=>moveStory(1));
  document.addEventListener('keydown',event=>{

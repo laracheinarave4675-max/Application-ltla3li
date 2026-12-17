@@ -28,7 +28,7 @@ async function uid(){var s=await sb.auth.getSession();return s&&s.data&&s.data.s
 function ensureButton(){
  var b=$('rimStoryViewsBtn');
  if(!b){
-  var del=$('rimStoryDelete');if(!del||!del.parentNode)return null;
+  var del=$('storyDeleteV135');if(!del||!del.parentNode)return null;
   b=el('button','ghost o-story-views','');b.id='rimStoryViewsBtn';b.type='button';b.hidden=true;
   del.parentNode.insertBefore(b,del);
  }
