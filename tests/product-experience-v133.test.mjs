@@ -47,8 +47,8 @@ test('chat groups are created as conversations without creating a social group',
  assert.match(block,/sb\.from\('conversation_members'\)\.insert/);
 });
 test('social groups are separate post communities, not auto-created conversations',()=>{
- const start=live.indexOf("function createGroup(source='groups')");
- const end=live.indexOf("async function showChatInfo()",start);
+ const start=live.indexOf("$('submitGroup').addEventListener");
+ const end=live.indexOf("$('submitChatGroup')?.addEventListener",start);
  const block=live.slice(start,end);
  assert.ok(start>=0&&end>start);
  assert.match(block,/sb\.from\('groups'\)\.insert/);
