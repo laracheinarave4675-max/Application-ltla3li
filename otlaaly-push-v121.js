@@ -105,7 +105,7 @@ async function route(url){
   var bell=$('notifications');if(bell)bell.click();
  }catch(e){}
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='rim-open')route(e.data.url);else if(e.data&&e.data.type==='rim-incoming-call'&&e.data.kind==='call'&&e.data.entity_id){if(typeof window.rimOpenCallFromNotificationV131==='function')window.rimOpenCallFromNotificationV131(e.data.entity_id);else setTimeout(function(){window.rimOpenCallFromNotificationV131?.(e.data.entity_id)},800)}});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='rim-open')route(e.data.url);else if(e.data&&e.data.type==='rim-incoming-call'&&e.data.kind==='call'&&e.data.entity_id){if(typeof window.rimOpenCallFromNotificationV131==='function')window.rimOpenCallFromNotificationV131(e.data.entity_id);else setTimeout(function(){window.rimOpenCallFromNotificationV131?.(e.data.entity_id)},800)}else if(e.data&&e.data.type==='rim-incoming-group-call'&&e.data.kind==='group_call'&&e.data.entity_id){route(e.data.url)}});
 (function(){var p=new URLSearchParams(location.search);if(p.get('rimNotif')){var u=location.pathname+'?'+p.toString();setTimeout(function(){route(u);history.replaceState(null,'',location.pathname)},1800)}})();
 /* ---------- مزامنة الاشتراك عند كل فتح ---------- */
 async function sync(){
