@@ -209,3 +209,5 @@ test('community posts and group cards use readable Arabic typography in light an
  assert.match(messengerCss,/html\[data-theme="dark"\] #groups \.gh-post-card \.posttext/);
  assert.match(messengerCss,/#groups \.rim-group-card \.rim-group-content>p\{font-size:14px!important/);
 });
+
+// v138 validation head: run the full quality workflow against the complete Messenger fix set.
