@@ -427,3 +427,10 @@ html[data-theme="dark"] #groups #ghHub .gh-post-card .poststats{border-color:#34
 }
 
 #rimChatActionsV50 .rim-chat-group-info-page[hidden]{display:none!important}
+
+#chatView.rim-group-chat-v139 .rim-chat-header{border-bottom:1px solid rgba(28,151,111,.22)}
+#chatView.rim-group-chat-v139 #chatAvatar.rim-group-chat-avatar-v139{background:linear-gradient(135deg,#d9f4e7,#f4f5d9);color:#087652;border:2px solid rgba(13,145,102,.35)}
+#chatView.rim-direct-chat-v139 #chatMeta{color:var(--muted)}
+#chatBody .rim-group-sender-name-v139{display:block;margin:0 0 5px;color:#138b68;font-size:11px;font-weight:900}
+html[data-theme="dark"] #chatView.rim-group-chat-v139 #chatAvatar.rim-group-chat-avatar-v139{background:#234538;color:#bcebd4;border-color:#2c8b68}
+html[data-theme="dark"] #chatBody .rim-group-sender-name-v139{color:#79d8b1}
