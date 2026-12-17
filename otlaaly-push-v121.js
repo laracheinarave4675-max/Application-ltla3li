@@ -80,9 +80,25 @@ async function mount(){
  grid.append(card);paint(card);
 }
 /* ---------- فتح الوجهة عند النقر على إشعار ---------- */
-function route(url){
+async function route(url){
  try{
-  var u=new URL(url,location.origin),k=u.searchParams.get('rimNotif');if(!k)return;
+  var u=new URL(url,location.origin),k=u.searchParams.get('rimNotif'),entity=u.searchParams.get('e');if(!k)return;
+  if(k==='call'){
+   var messagesTab=document.querySelector('[data-tab="messages"]');if(messagesTab)messagesTab.click();
+   setTimeout(function(){if(entity&&typeof window.rimOpenCallFromNotificationV131==='function')window.rimOpenCallFromNotificationV131(entity)},650);
+   return;
+  }
+  if(k==='group_call'){
+   var messagesTab=document.querySelector('[data-tab="messages"]');if(messagesTab)messagesTab.click();
+   setTimeout(async function(){
+    if(!entity)return;
+    try{
+     var found=await sb.from('conversations').select('id,group_id,is_group').eq('id',entity).maybeSingle();
+     if(!found.error&&found.data&&found.data.is_group&&found.data.group_id&&typeof window.rimOpenConversation==='function')await window.rimOpenConversation(entity,'مجموعة',{groupId:found.data.group_id});
+    }catch(error){console.warn('[push] group call destination failed',error?.message||error)}
+   },450);
+   return;
+  }
   var tab=null;
   if(k==='message')tab='messages';else if(/^group_/.test(k))tab='groups';
   if(tab){var b=document.querySelector('[data-tab="'+tab+'"]');if(b)b.click();return}
