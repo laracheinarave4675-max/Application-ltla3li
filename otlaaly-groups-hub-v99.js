@@ -96,7 +96,16 @@ async function openGroupPostComposer(){
  if(select.value!==id){toast('تعذر تحديد هذا المجتمع في محرر المنشورات. حدّث الصفحة وحاول مجدداً.');return}
  document.getElementById('postText').value='';
  var media=document.getElementById('postImage');if(media)media.value='';
- var onClose=function(){dialog.removeEventListener('close',onClose);if(cur&&cur.id===id&&tab==='posts')loadTab()};
+ var onClose=function(){
+  dialog.removeEventListener('close',onClose);
+  audience.value='public';audience.dispatchEvent(new Event('change',{bubbles:true}));
+  select.value='';select.hidden=true;
+  if(document.getElementById('postGroupLabel'))document.getElementById('postGroupLabel').hidden=true;
+  if(media){media.value='';media.dispatchEvent(new Event('change',{bubbles:true}))}
+  document.getElementById('postText').value='';
+  if(typeof window.rimSetActivePublisher==='function')window.rimSetActivePublisher(null);
+  if(cur&&cur.id===id&&tab==='posts')loadTab();
+ };
  dialog.addEventListener('close',onClose);dialog.showModal();
 }
 async function tabPosts(body,my){
