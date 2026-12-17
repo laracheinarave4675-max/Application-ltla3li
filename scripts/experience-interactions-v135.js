@@ -41,7 +41,7 @@
  function openStoryComposer(){
   if(!currentUser()){$('authOpen')?.click();return false}
   resetStoryComposer();const opened=showDialog('storyCreateDialog');
-  if(opened)requestAnimationFrame(()=>$('storyCreateText')?.focus({preventScroll:true}));
+  // Keep the composer closed to the keyboard until the user taps its text field.
   return opened;
  }
  function previewStoryFile(){
@@ -133,6 +133,8 @@
    if(group){event.preventDefault();event.stopImmediatePropagation();openChatGroup();return}
    const plus=target.closest('#rimInboxPeople .rim-inbox-own-story .rim-inbox-story-plus');
    if(plus){event.preventDefault();event.stopImmediatePropagation();openStoryComposer();return}
+   const homeStory=target.closest('#rimAddStory');
+   if(homeStory){event.preventDefault();event.stopImmediatePropagation();openStoryComposer();return}
    const homeCommunity=target.closest('#rimHomeCreateCommunity');
    if(homeCommunity){event.preventDefault();event.stopImmediatePropagation();openSocialCommunity();return}
    if(target.closest('#backChats')){
