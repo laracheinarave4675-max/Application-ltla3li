@@ -99,7 +99,7 @@ async function createTurnCredential(userId: string, secret: string, expiresAt: n
   return { username, credential: toBase64(new Uint8Array(signature)) };
 }
 
-// BEGIN provider helpers
+// BEGIN cloudflare-helper
 type IceServer = { urls: string | string[]; username?: string; credential?: string };
 
 function isTurnServer(server: IceServer): boolean {
@@ -119,7 +119,7 @@ function normalizeIceServers(raw: unknown): IceServer[] {
       entry.username = item.username;
       entry.credential = item.credential;
     }
-    if (isTurnServer(entry)) servers.push(entry);
+    servers.push(entry);
   }
   return servers;
 }
@@ -147,6 +147,7 @@ async function fetchCloudflareIceServers(
   }
   return servers;
 }
+// END cloudflare-helper
 
 async function fetchTurnixIceServers(
   apiToken: string,
@@ -182,8 +183,6 @@ async function fetchTurnixIceServers(
   }
   return servers;
 }
-// END provider helpers
-
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
   if (!originAllowed(origin)) return new Response("Forbidden", { status: 403 });
