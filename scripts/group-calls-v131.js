@@ -655,7 +655,10 @@
     if (!track) return;
     track.enabled = !track.enabled;
     const button = document.getElementById('rimGroupCallMuteV130');
-    if (button) button.textContent = track.enabled ? 'كتم الميكروفون' : 'تشغيل الميكروفون';
+    if (button) {
+      button.classList.toggle('active', !track.enabled);
+      button.querySelector('span:last-child').textContent = track.enabled ? 'كتم الميكروفون' : 'تشغيل الميكروفون';
+    }
     await refreshPresence();
   }
 
