@@ -17,6 +17,7 @@
   let pollTimer = null;
   let bannerCallId = null;
   let durationTimer = null;
+  let qualityTimer = null;
 
   function makeId() {
     try { return crypto.randomUUID(); } catch (_) {
@@ -107,6 +108,7 @@
       '<div id="rimGroupCallDurationV131" class="rim-gc-time">00:00</div>',
       '<div id="rimGroupCallGridV130" class="rim-gc-grid"></div>',
       '<div id="rimGroupCallStatusV130" class="rim-gc-status">جارٍ الاتصال…</div>',
+      '<small id="rimGroupCallQualityV132" class="rim-gc-status">جارٍ قياس جودة الاتصال…</small>',
       '<div class="rim-gc-reactions" aria-label="تفاعلات المكالمة">',
       '<button type="button" class="rim-gc-reaction" data-emoji="👍" aria-label="إعجاب">👍</button>',
       '<button type="button" class="rim-gc-reaction" data-emoji="❤️" aria-label="حب">❤️</button>',
@@ -486,6 +488,7 @@
       const entry = { pc, queuedCandidates: [], offered: false, stream: new MediaStream() };
       ctx.peers.set(remoteId, entry);
       ctx.localStream.getTracks().forEach(track => pc.addTrack(track, ctx.localStream));
+      await window.rimConfigureCallSendersV132?.(pc,{videoMaxBitrate:250000,maxFramerate:24});
 
       pc.onicecandidate = event => {
         if (!event.candidate || callContext !== ctx) return;
@@ -766,7 +769,7 @@
     try {
       const currentFacing = oldTrack.getSettings?.().facingMode || 'user';
       const nextFacing = currentFacing === 'environment' ? 'user' : 'environment';
-      nextStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: nextFacing } }, audio: false });
+      nextStream = await navigator.mediaDevices.getUserMedia({ video: window.rimCallVideoConstraintsV132?.({facingMode:{ideal:nextFacing}}) || {facingMode:{ideal:nextFacing}}, audio: false });
       const nextTrack = nextStream.getVideoTracks()[0];
       if (!nextTrack) throw new Error('تعذر تشغيل الكاميرا الجديدة');
       for (const peer of ctx.peers.values()) {
@@ -787,8 +790,44 @@
     }
   }
 
+  function startGroupQualityMonitor(ctx) {
+    if (qualityTimer) clearInterval(qualityTimer);
+    const sample = async () => {
+      if (callContext !== ctx) return;
+      try {
+        const reports = (await Promise.all([...ctx.peers.values()].map(entry =>
+          window.rimReadPeerConnectionQualityV132?.(entry.pc)
+        ))).filter(Boolean);
+        const fps = reports.map(item => item.videoFps).filter(value => value != null);
+        const worst = field => reports.length ? Math.max(...reports.map(item => item[field] || 0)) : null;
+        window.rimGroupCallQualityV132 = {
+          sampledAt: new Date().toISOString(),
+          participantLinks: reports.length,
+          links: reports,
+          worstRttMs: worst('rttMs'),
+          worstJitterMs: worst('audioJitterMs'),
+          worstLossPct: worst('audioPacketLossPct'),
+          minVideoFps: fps.length ? Math.min(...fps) : null
+        };
+        const panel = document.getElementById('rimGroupCallQualityV132');
+        if (panel) {
+          const q = window.rimGroupCallQualityV132;
+          panel.textContent = reports.length
+            ? 'RTT الأقصى ' + (q.worstRttMs ?? '—') + ' ms · تقطّع ' + (q.worstJitterMs ?? '—') +
+              ' ms · فقد ' + (q.worstLossPct ?? '—') + '% · أقل FPS ' + (q.minVideoFps ?? '—')
+            : 'بانتظار اتصال مشارك آخر لقياس الجودة';
+        }
+      } catch (error) {
+        console.warn('[group-call] quality sample failed', error?.message || error);
+      }
+    };
+    void sample();
+    qualityTimer = setInterval(sample, 5000);
+  }
+
   function startDurationClock(ctx) {
     if (durationTimer) clearInterval(durationTimer);
+    if (qualityTimer) { clearInterval(qualityTimer); qualityTimer = null; }
     const start = Date.parse(ctx.startedAt) || Date.now();
     const render = () => {
       const total = Math.max(0, Math.floor((Date.now() - start) / 1000));
@@ -877,7 +916,7 @@
     try {
       stream = await navigator.mediaDevices.getUserMedia({
         audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
-        video: type === 'video' ? { facingMode: 'user' } : false
+        video: type === 'video' ? (window.rimCallVideoConstraintsV132?.({facingMode:{ideal:'user'}}) || {facingMode:'user'}) : false
       });
     } catch (error) {
       notify(/permission|notallowed/i.test(error?.name || '')
@@ -908,6 +947,7 @@
     callContext = ctx;
 
     const dialog = ensureDialog();
+    startGroupQualityMonitor(ctx);
     document.getElementById('rimGroupCallModeV130').textContent = type === 'video' ? 'مكالمة فيديو جماعية' : 'مكالمة صوتية جماعية';
     document.getElementById('rimGroupCallGridV130').replaceChildren();
     document.getElementById('rimGroupCallCameraV130').hidden = type !== 'video';
