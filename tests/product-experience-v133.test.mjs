@@ -184,7 +184,7 @@ test('story entry points share one composer and story viewing follows image and 
  assert.ok(messenger.includes('storyCurrentVideo=video'));
  assert.ok(messenger.includes('storyHoldTimer=setTimeout'));
  assert.ok(messenger.includes('storyAutoRemaining=Math.max(0,storyAutoRemaining-(performance.now()-storyAutoStarted))'));
- assert.ok(messenger.includes("video.controls=false"));
+ assert.ok(messenger.includes("media.controls=false"));
  assert.ok(messenger.includes('window.rimOpenConversation(conversation.data'));
  assert.ok(!html.includes('id="storyViewerPrev"'));
  assert.ok(!html.includes('id="storyViewerNext"'));
@@ -210,17 +210,30 @@ test('chat filters apply unread, group and archive predicates to visible rows',(
  assert.ok(read('../otlaaly-chat-prefs-v107.js').includes('window.rimApplyChatFilters?.()'));
  assert.match(messengerCss,/#messages \.rim-chat-row\[hidden\]\{display:none!important\}/);
 });
-test('group information action waits for the options sheet to close before opening the info dialog',()=>{
- assert.ok(interactions.includes("target.closest('#chatDetails')"));
- assert.ok(live.includes('window.rimShowChatInfo=showChatInfo'));
- assert.ok(live.includes('openInfoAfterActionsClose'));
- assert.ok(live.includes("actions.addEventListener('close',afterClose,{once:true})"));
- assert.ok(live.includes("window.rimActiveConversationIsGroup=activeIsGroup"));
- assert.ok(live.includes("const isConversationGroup=!!(conversation.is_group||conversation.group_id)"));
+test('Messenger group info stays inside the options sheet and includes real member management',()=>{
+ assert.ok(live.includes("id='rimChatGroupInfoPageV139'"));
+ assert.ok(live.includes("actions.addEventListener('click',event=>"));
+ assert.ok(live.includes("window.rimOpenChatGroupDetailsV139"));
+ assert.ok(live.includes("conversation_members').select('user_id,joined_at,profiles"));
+ assert.ok(live.includes("conversation_members').insert(ids.map(user_id=>({conversation_id:conversationId,user_id}))"));
+ assert.ok(live.includes("groupInfoPage.dataset.page"));
+ assert.ok(interactions.includes("window.rimActiveConversationIsGroup?window.rimOpenChatGroupDetailsV139:window.rimShowChatInfo"));
+ assert.doesNotMatch(live,/openInfoAfterActionsClose/);
 });
 
-test('community posts and group cards use readable Arabic typography in light and dark themes',()=>{
- assert.match(messengerCss,/#groups \.gh-post-card \.posttext\{font-family:inherit!important;font-size:16px!important/);
- assert.match(messengerCss,/html\[data-theme="dark"\] #groups \.gh-post-card \.posttext/);
- assert.match(messengerCss,/#groups \.rim-group-card \.rim-group-content>p\{font-size:14px!important/);
+test('community group feed uses standard post cards with reactions and comments',()=>{
+ assert.ok(groupHub.includes("el('article','post gh-post-card')"));
+ assert.ok(groupHub.includes("var stats=el('div','poststats')"));
+ assert.ok(groupHub.includes("var actions=el('div','actions')"));
+ assert.ok(groupHub.includes("window.rimOpenPostCommentsV139(p.id)"));
+ assert.ok(read('../scripts/community-features-v90.js').includes('window.rimOpenPostCommentsV139=async function(postId)'));
+ assert.ok(read('../otlaaly-reactions-v118.js').includes("[$('feed'),$('ghHub')]"));
+ assert.match(messengerCss,/#groups #ghHub \.post\.gh-post-card/);
+ assert.match(messengerCss,/html\[data-theme="dark"\] #groups #ghHub \.gh-post-card/);
+});
+test('group info and status viewer are visibly distinct and usable on mobile',()=>{
+ assert.match(messengerCss,/#rimChatActionsV50 \.rim-chat-group-info-page\[hidden\]\{display:none!important\}/);
+ assert.match(messengerCss,/\.rim-story-viewer\{position:fixed;inset:0;width:100vw;height:100dvh/);
+ assert.match(messengerCss,/\.rim-story-reply-bar-v139/);
+ assert.match(messengerCss,/\.rim-story-owner-actions-v139/);
 });
