@@ -182,7 +182,7 @@ async function tabAbout(body,my){
   row.append(avatar,details);
   if(isAdmin()&&member.role!=='owner'&&member.user_id!==uid){
    row.append(btn('ghost','إزالة',async function(){
-    if(!(window.rimConfirm?await window.rimConfirm('هل تريد إزالة هذا العضو من المجتمع؟ سيفقد الوصول إلى محتواه الخاص.','إزالة العضو'):window.confirm('هل تريد إزالة هذا العضو من المجتمع؟')))return;
+    if(!window.rimConfirm||!(await window.rimConfirm('هل تريد إزالة هذا العضو من المجتمع؟ سيفقد الوصول إلى محتواه الخاص.','إزالة العضو')))return;
     var removal=await sb.rpc('rim_remove_group_member_v102',{target_group_id:cur.id,target_user_id:member.user_id});
     if(removal.error){toast('تعذرت إزالة العضو: '+removal.error.message);return}
     toast('أُزيل العضو من المجتمع');loadTab();
