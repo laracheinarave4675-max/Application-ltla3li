@@ -53,7 +53,7 @@ test('social community creation does not create a chat conversation',()=>{
 test('group-chat creation inserts a standalone conversation without group_id',()=>{
  assert.match(live,/from\('conversations'\)\.insert\(\{id:conversationId,created_by:user\.id,is_group:true,title:name\}\)/);
  assert.match(live,/activeIsGroup=options\.isGroup===true\|\|!!activeGroupId/);
- assert.match(live,/isGroup:!!c\.is_group/);
+ assert.match(live,/isGroup:isGroupChat/);
 });
 test('group membership and chat membership are not coupled by public join UI',()=>{
  assert.match(live,/from\('group_members'\)\.insert\(\{group_id:g\.id,user_id:user\.id,role:'member'\}\)/);
