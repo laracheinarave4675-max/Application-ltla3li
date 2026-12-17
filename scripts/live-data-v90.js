@@ -1230,6 +1230,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   }
   async function closeCall(sendSignal=true,finalStatus=null,options={}){
     callAttemptSeq++;
+    try{window.rimCallToneV131?.stop();}catch{}
     const previousState=callState,sessionId=callSessionId,peer=callPeer,started=callStartedAt;
     const channelToRemove=callChannel;
     const conversationId=callConversation,callId=callSessionId;
@@ -1347,10 +1348,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       if(type==='video'){
         const remoteVideo=$('rimRemoteVideoV50');
         remoteVideo.srcObject=callRemote;
+        remoteVideo.muted=true;
         remoteVideo.hidden=false;
         try{await remoteVideo.play();}catch(error){console.warn('[call] remote video autoplay was blocked',error);}
         const remoteAudio=$('rimRemoteAudioV50');
         remoteAudio.srcObject=callRemote;
+        remoteAudio.muted=callSpeakerMuted;
         try{await remoteAudio.play();}catch(error){console.warn('[call] remote audio autoplay was blocked',error);}
         if(callRemote.getVideoTracks().length||event.track.kind==='video'){
           callDialog.dataset.remoteVideo='connected';
@@ -1364,6 +1367,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         $('rimCallHintV88').textContent='تم ربط مسار الصوت من الطرف الآخر.';
         const remoteAudio=$('rimRemoteAudioV50');
         remoteAudio.srcObject=callRemote;
+        remoteAudio.muted=callSpeakerMuted;
         try{await remoteAudio.play();}catch(error){console.warn('[call] remote audio autoplay was blocked',error);}
       }
     };
@@ -1382,6 +1386,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       }
       if(callPC.connectionState==='connected'&&callPC._rimConnectTimer){clearTimeout(callPC._rimConnectTimer);callPC._rimConnectTimer=null;}
       if(callPC.connectionState==='connected'){
+        try{window.rimCallToneV131?.stop();}catch{}
         callState='connected';startCallDuration();callStatus('متصل');callButtons(false,false,true);
         if(callType==='audio'){
           $('rimCallRemotePlaceholderV88').hidden=false;
@@ -1475,6 +1480,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     }
   }
   async function startCall(type){
+    try{window.rimCallToneV131?.unlock();}catch{}
     if(!user||!activeConversation){say('افتح محادثة أولاً');return;}
     if(activeIsGroup){if(typeof window.rimStartGroupCallV130==='function'){await window.rimStartGroupCallV130(type);return;}showCallNotice('المكالمات الجماعية غير جاهزة','أعد تحميل اطلعلي ثم حاول مرة أخرى.');return;}
     if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
@@ -1529,7 +1535,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         });
       },35000);
       callStatus(type==='video'?'يرن · معاينة الكاميرا ظاهرة لك فقط حتى يرد الطرف الآخر':'يرن · الميكروفون جاهز حتى يرد الطرف الآخر');
+      try{window.rimCallToneV131?.start('outgoing');}catch{}
       await ready;
+      try{window.rimCallToneV131?.stop();}catch{}
       if(attempt!==callAttemptSeq||callState!=='outgoing')return;
       callStatus('تم الرد · جارٍ إنشاء اتصال الصوت والصورة…');
       const offer=await callPC.createOffer();
@@ -1548,6 +1556,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   }
   async function acceptCall(){
     if(callState!=='incoming'||!callPendingOffer)return;
+    try{window.rimCallToneV131?.stop();}catch{}
     if(callTimer){clearTimeout(callTimer);callTimer=null;}
     try{
       const updated=await sb.from('call_sessions').update({status:'accepted',answered_at:new Date().toISOString()}).eq('id',callSessionId);
@@ -1716,7 +1725,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   });
   $('rimCallMuteV66').addEventListener('click',()=>{callMicMuted=!callMicMuted;(callLocal?.getAudioTracks()||[]).forEach(t=>t.enabled=!callMicMuted);updateCallMediaButtons();});
   $('rimCallCameraV66').addEventListener('click',()=>{callCameraDisabled=!callCameraDisabled;(callLocal?.getVideoTracks()||[]).forEach(t=>t.enabled=!callCameraDisabled);updateCallMediaButtons();});
-  $('rimCallSpeakerV66').addEventListener('click',()=>{callSpeakerMuted=!callSpeakerMuted;const remote=callType==='video'?$('rimRemoteVideoV50'):$('rimRemoteAudioV50');if(remote)remote.muted=callSpeakerMuted;updateCallMediaButtons();});
+  $('rimCallSpeakerV66').addEventListener('click',()=>{callSpeakerMuted=!callSpeakerMuted;const remoteVideo=$('rimRemoteVideoV50'),remoteAudio=$('rimRemoteAudioV50');if(remoteVideo)remoteVideo.muted=true;if(remoteAudio)remoteAudio.muted=callSpeakerMuted;updateCallMediaButtons();});
   let callCameraSwitching=false;
   async function rimSwitchCameraV90(){
     if(callType!=='video'||!callLocal||!callPC||callCameraSwitching)return;
@@ -1849,6 +1858,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callStatus('يتصل بك الآن');callButtons(true,true,false);$('rimCallAcceptV50').disabled=true;
     $('rimCallHangupV50').textContent='إنهاء المكالمة';
     if(!callDialog.open)callDialog.showModal();
+    try{window.rimCallToneV131?.start('incoming');}catch{}
     callTimer=setTimeout(()=>{if(callState==='incoming'&&callSessionId===incomingSession)void closeCall(false,'missed',{keepOpen:true,title:'مكالمة فائتة',message:'انتهت مهلة الرد على المكالمة الواردة.'});},35000);
     void sb.from('profiles').select('display_name').eq('id',row.caller_id).maybeSingle().then(profileResult=>{
       if(callSessionId!==incomingSession||callState!=='incoming')return;
@@ -1860,6 +1870,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     try{const joined=await joinCallChannel(callConversation);if(joined&&callSessionId===incomingSession)await callSend('ready');}
     catch(error){if(callSessionId===incomingSession){console.error('[call] incoming setup failed',error);await closeCall(false,'failed',{keepOpen:true,title:'تعذّر استقبال المكالمة',message:'تعذّر تفعيل قناة الاتصال: '+(error?.message||'تحقق من الإنترنت')});}return;}
   }
+  window.rimOpenCallFromNotificationV131=async function(sessionId){
+    if(!sessionId||!user)return;
+    try{
+      const result=await sb.from('call_sessions').select('id,conversation_id,caller_id,callee_id,call_type,status,created_at').eq('id',sessionId).maybeSingle();
+      if(!result.error&&result.data)await receiveIncomingCall(result.data);
+    }catch(error){console.warn('[call] notification session lookup failed',error?.message||error);}
+  };
   async function startCallInbox(userId){
     if(!userId)return;if(callInboxChannel&&callInboxUserId===userId)return;
     if(callInboxChannel){const old=callInboxChannel;callInboxChannel=null;try{await sb.removeChannel(old);}catch{}}
