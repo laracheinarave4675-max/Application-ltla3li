@@ -202,7 +202,7 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     assert.equal(dark.body, 'rgb(15, 16, 17)');
     assert.notEqual(dark.back, 'rgb(255, 255, 255)');
     assert.equal(dark.navDisplay, 'grid');
-    assert.equal(dark.navColumns.trim().split(/\s+/).length, 7, 'Bottom nav must retain its six existing destinations');
+    assert.equal(dark.navColumns.trim().split(/\s+/).length, 6, 'Bottom nav must retain its six existing destinations');
   } finally {
     await browser.close();
   }
