@@ -1354,7 +1354,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         const remoteAudio=$('rimRemoteAudioV50');
         remoteAudio.srcObject=callRemote;
         remoteAudio.muted=callSpeakerMuted;
-        try{await remoteAudio.play();}catch(error){console.warn('[call] remote audio autoplay was blocked',error);}
+        try{await remoteAudio.play();}catch(error){callSpeakerMuted=true;remoteAudio.muted=true;updateCallMediaButtons();console.warn('[call] remote audio autoplay was blocked; waiting for speaker button',error);}
         if(callRemote.getVideoTracks().length||event.track.kind==='video'){
           callDialog.dataset.remoteVideo='connected';
           $('rimCallRemotePlaceholderV88').hidden=true;
@@ -1368,7 +1368,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         const remoteAudio=$('rimRemoteAudioV50');
         remoteAudio.srcObject=callRemote;
         remoteAudio.muted=callSpeakerMuted;
-        try{await remoteAudio.play();}catch(error){console.warn('[call] remote audio autoplay was blocked',error);}
+        try{await remoteAudio.play();}catch(error){callSpeakerMuted=true;remoteAudio.muted=true;updateCallMediaButtons();console.warn('[call] remote audio autoplay was blocked; waiting for speaker button',error);}
       }
     };
     callPC.onicecandidate=event=>{
@@ -1725,7 +1725,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   });
   $('rimCallMuteV66').addEventListener('click',()=>{callMicMuted=!callMicMuted;(callLocal?.getAudioTracks()||[]).forEach(t=>t.enabled=!callMicMuted);updateCallMediaButtons();});
   $('rimCallCameraV66').addEventListener('click',()=>{callCameraDisabled=!callCameraDisabled;(callLocal?.getVideoTracks()||[]).forEach(t=>t.enabled=!callCameraDisabled);updateCallMediaButtons();});
-  $('rimCallSpeakerV66').addEventListener('click',()=>{callSpeakerMuted=!callSpeakerMuted;const remoteVideo=$('rimRemoteVideoV50'),remoteAudio=$('rimRemoteAudioV50');if(remoteVideo)remoteVideo.muted=true;if(remoteAudio)remoteAudio.muted=callSpeakerMuted;updateCallMediaButtons();});
+  $('rimCallSpeakerV66').addEventListener('click',()=>{callSpeakerMuted=!callSpeakerMuted;const remoteVideo=$('rimRemoteVideoV50'),remoteAudio=$('rimRemoteAudioV50');if(remoteVideo)remoteVideo.muted=true;if(remoteAudio){remoteAudio.muted=callSpeakerMuted;if(!callSpeakerMuted)void remoteAudio.play().catch(error=>console.warn('[call] remote audio playback is still blocked',error));}updateCallMediaButtons();});
   let callCameraSwitching=false;
   async function rimSwitchCameraV90(){
     if(callType!=='video'||!callLocal||!callPC||callCameraSwitching)return;
