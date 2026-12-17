@@ -345,7 +345,9 @@ async function loadComposerGroups(){
  if(error){toast('تعذر تحميل مجموعاتك: '+error.message);return}
  (data||[]).forEach(r=>{if(r.groups?.name)select.add(new Option(r.groups.name,r.group_id))});
  const audience=$('postVisibility'),sync=()=>{const show=audience?.value==='group'&&!activePublisherId;select.hidden=!show;if($('postGroupLabel'))$('postGroupLabel').hidden=!show};
- audience?.addEventListener('change',sync);sync();
+ if(audience&&!audience.dataset.rimGroupAudienceBound){audience.addEventListener('change',sync);audience.dataset.rimGroupAudienceBound='1'}
+ if(!document.documentElement.dataset.rimGroupPublisherBound){document.addEventListener('rim:publisher-changed',sync);document.documentElement.dataset.rimGroupPublisherBound='1'}
+ sync();
 }
 function showProfile(){showScreen('profile');loadManagedPages()}
 $('rimProfileCreatePageToggle')?.addEventListener('click',()=>{if(!user){document.getElementById('authOpen')?.click();return}$('rimProfileCreatePanel').hidden=!$('rimProfileCreatePanel').hidden;if(!$('rimProfileCreatePanel').hidden)$('rimPageName').focus()});

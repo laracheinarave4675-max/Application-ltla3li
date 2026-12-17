@@ -407,8 +407,8 @@ function renderGroups(){
   const meta=document.createElement('small');meta.textContent=(g.city||'موريتانيا')+' · '+(g.member_count||0)+' عضو';
   const controls=document.createElement('div');controls.className='rim-group-actions';const own=joinedGroups.get(g.id);
   const join=document.createElement('button');join.className=own?'ghost':'primary';join.type='button';join.textContent=own?(own==='owner'?'منشئ المجموعة':'انضممت'):'انضمام';join.disabled=own==='owner';
-  if(!own)join.onclick=async()=>{join.disabled=true;const r=await sb.from('group_members').insert({group_id:g.id,user_id:user.id,role:'member'});if(r.error){join.disabled=false;toast('تعذر الانضمام: '+r.error.message);return}toast('انضممت إلى المجموعة');await loadGroups()};
-  else if(own!=='owner')join.onclick=async()=>{if(!(window.rimConfirm?await window.rimConfirm('هل تريد مغادرة هذه المجموعة؟','مغادرة'):confirm('هل تريد مغادرة هذه المجموعة؟')))return;join.disabled=true;const r=await sb.from('group_members').delete().eq('group_id',g.id).eq('user_id',user.id);if(r.error){join.disabled=false;toast('تعذر مغادرة المجموعة: '+r.error.message);return}toast('غادرت المجموعة');await loadGroups()};
+  if(!own)join.onclick=async()=>{join.disabled=true;const r=await sb.rpc('rim_join_public_group_v102',{target_group_id:g.id});if(r.error){join.disabled=false;toast('تعذر الانضمام: '+r.error.message);return}toast('انضممت إلى المجموعة وأصبحت محادثتها متاحة');await loadGroups();await loadChats()};
+  else if(own!=='owner')join.onclick=async()=>{if(!(window.rimConfirm?await window.rimConfirm('هل تريد مغادرة هذه المجموعة؟ ستفقد الوصول إلى منشوراتها ومحادثتها.','مغادرة'):confirm('هل تريد مغادرة هذه المجموعة؟')))return;join.disabled=true;const r=await sb.rpc('rim_leave_group_v102',{target_group_id:g.id});if(r.error){join.disabled=false;toast('تعذر مغادرة المجموعة: '+r.error.message);return}toast('غادرت المجموعة ومحادثتها');await loadGroups();await loadChats()};
   controls.append(join);
   if(own){const chat=document.createElement('button');chat.className='ghost';chat.type='button';chat.textContent='💬 محادثة المجموعة';chat.onclick=()=>openGroupChat(g);controls.append(chat)}
   if(own==='owner'){const coverBtn=document.createElement('button');coverBtn.className='ghost';coverBtn.type='button';coverBtn.textContent='تغيير الغلاف';coverBtn.onclick=()=>{$('groupCoverInput').dataset.groupId=g.id;$('groupCoverInput').click()};controls.append(coverBtn)}
@@ -418,7 +418,7 @@ function renderGroups(){
 window.rimRefreshGroups=loadGroups;
 async function openGroupChat(group){
  if(!user||!joinedGroups.has(group.id)){toast('انضم إلى المجموعة أولاً');return}
- const find=await sb.from('conversations').select('id').eq('group_id',group.id).maybeSingle();if(find.error){toast('تعذر فتح محادثة المجموعة: '+find.error.message);return}
+ const find=await sb.from('conversations').select('id').eq('group_id',group.id).eq('is_group',true).eq('title',group.name).maybeSingle();if(find.error){toast('تعذر فتح المحادثة الرئيسية للمجموعة: '+find.error.message);return}
  let id=find.data?.id;
  if(!id){id=crypto.randomUUID();const made=await sb.from('conversations').insert({id,created_by:user.id,is_group:true,title:group.name,group_id:group.id});if(made.error){toast('تعذر إنشاء غرفة المجموعة: '+made.error.message);return}
   const roster=await sb.from('group_members').select('user_id').eq('group_id',group.id);if(roster.error){toast('تعذر تحميل أعضاء المجموعة: '+roster.error.message);return}
@@ -458,13 +458,48 @@ async function loadGroups(){
   renderGroups();
 }
 
-function createGroup(){
+let groupCreationSource='groups';
+function groupInviteSelection(){return Array.from($('groupInviteList')?.querySelectorAll('input[type="checkbox"][data-group-invite-user]:checked')||[]).map(input=>input.value)}
+function applyGroupInviteFilter(){
+ const query=($('groupInviteSearch')?.value||'').trim().toLowerCase();
+ $('groupInviteList')?.querySelectorAll('[data-group-invite-row]').forEach(row=>{row.hidden=!!query&&!row.dataset.search.includes(query)});
+}
+async function renderGroupInviteChoices(){
+ const host=$('groupInviteList');if(!host||!user)return;
+ host.innerHTML='<div class="empty">جارٍ تحميل أصدقائك...</div>';
+ await loadFriends();
+ const blocks=await sb.from('user_blocks').select('blocker_id,blocked_id').or('blocker_id.eq.'+user.id+',blocked_id.eq.'+user.id);
+ if(blocks.error){host.textContent='تعذر التحقق من قائمة الحظر.';return}
+ const blocked=new Set((blocks.data||[]).flatMap(row=>[row.blocker_id,row.blocked_id]));
+ const people=friendRows.filter(person=>acceptedFriends.has(person.id)&&!blocked.has(person.id));
+ host.replaceChildren();
+ if(!people.length){host.innerHTML='<div class="empty">لا يوجد أصدقاء مقبولون متاحون للدعوة حالياً. أضف أصدقاء أولاً ثم أنشئ المجموعة الخاصة.</div>';return}
+ people.forEach(person=>{
+  const label=document.createElement('label');label.className='rim-group-invite-row';label.dataset.groupInviteRow='1';label.dataset.search=(person.display_name+' '+(person.city||'')).toLowerCase();
+  const check=document.createElement('input');check.type='checkbox';check.value=person.id;check.dataset.groupInviteUser='1';
+  const copy=document.createElement('span');const name=document.createElement('b');name.textContent=person.display_name||'عضو اطلعلي';const city=document.createElement('small');city.textContent=person.city||'موريتانيا';copy.append(name,city);label.append(check,copy);host.append(label);
+ });
+ applyGroupInviteFilter();
+}
+function syncGroupCreationMode(){
+ const visibility=$('newGroupVisibility')?.value||'public',privateMode=visibility==='private';
+ $('groupInviteWrap').hidden=!privateMode;
+ plain($('groupVisibilityHelp'),privateMode?'مجموعة خاصة لا تظهر في دليل المجموعات العام. ستصل دعوات إلى الأصدقاء الذين تختارهم، ويجب عليهم قبولها قبل رؤية محتواها.':'المجتمع العام يظهر في دليل المجموعات ويمكن للأعضاء الانضمام إليه.');
+ if(privateMode)void renderGroupInviteChoices();
+}
+function createGroup(source='groups'){
   if(!user){$('authOpen').click();return}
+  groupCreationSource=source==='messages'?'messages':'groups';
   $('newGroupName').value='';$('newGroupDescription').value='';
   $('newGroupCategory').value='عام';$('newGroupCity').value='نواكشوط';
+  $('newGroupVisibility').value=groupCreationSource==='messages'?'private':'public';
+  $('groupInviteSearch').value='';
   $('groupCreateStatus').textContent='';$('groupDescriptionCount').textContent='0';
-  $('groupDialog').showModal();
+  syncGroupCreationMode();$('groupDialog').showModal();
 }
+window.rimOpenGroupCreator=(source='messages')=>createGroup(source);
+$('newGroupVisibility')?.addEventListener('change',syncGroupCreationMode);
+$('groupInviteSearch')?.addEventListener('input',applyGroupInviteFilter);
 $('newGroupDescription').addEventListener('input',()=>{
   plain($('groupDescriptionCount'),String($('newGroupDescription').value.length));
 });
@@ -474,17 +509,37 @@ $('submitGroup').addEventListener('click',async()=>{
   const description=$('newGroupDescription').value.trim();
   const category=$('newGroupCategory').value;
   const city=$('newGroupCity').value;
+  const visibility=$('newGroupVisibility')?.value==='private'?'private':'public';
+  const inviteIds=visibility==='private'?groupInviteSelection():[];
   if(name.length<2||name.length>70){plain($('groupCreateStatus'),'اسم المجموعة يجب أن يكون بين حرفين و70 حرفاً.');return}
   if(description.length>500){plain($('groupCreateStatus'),'الوصف لا يتجاوز 500 حرف.');return}
-  const button=$('submitGroup');button.disabled=true;plain($('groupCreateStatus'),'جارٍ إنشاء المجموعة...');
-  const id=crypto.randomUUID();
-  const made=await sb.from('groups').insert({
-    id,name,description,city,category,created_by:user.id,visibility:'public'
-  });
-  if(made.error){plain($('groupCreateStatus'),'تعذر إنشاء المجموعة: '+made.error.message);button.disabled=false;return}
-  const member=await sb.from('group_members').insert({group_id:id,user_id:user.id,role:'owner'});
-  if(member.error){plain($('groupCreateStatus'),'أُنشئت المجموعة لكن تعذرت إضافة حسابك كمنشئ: '+member.error.message);button.disabled=false;return}
-  $('groupDialog').close();button.disabled=false;toast('تم إنشاء المجموعة وأصبحت منشئها');await loadGroups();
+  if(visibility==='private'&&!inviteIds.length){plain($('groupCreateStatus'),'اختر صديقاً واحداً على الأقل لإنشاء مجموعة محادثة خاصة.');return}
+  const button=$('submitGroup');button.disabled=true;plain($('groupCreateStatus'),'جارٍ إنشاء المجموعة ومحادثتها...');
+  const id=crypto.randomUUID(),conversationId=crypto.randomUUID();
+  const cleanup=async()=>{const removal=await sb.from('groups').delete().eq('id',id);if(removal.error){console.warn('[groups] rollback failed',removal.error.message);return false}return true};
+  try{
+   const made=await sb.from('groups').insert({id,name,description,city,category,created_by:user.id,visibility});
+   if(made.error)throw made.error;
+   const member=await sb.from('group_members').insert({group_id:id,user_id:user.id,role:'owner'});
+   if(member.error)throw member.error;
+   const conversation=await sb.from('conversations').insert({id:conversationId,created_by:user.id,is_group:true,title:name,group_id:id});
+   if(conversation.error)throw conversation.error;
+   const selfMember=await sb.from('conversation_members').insert({conversation_id:conversationId,user_id:user.id});
+   if(selfMember.error)throw selfMember.error;
+   if(inviteIds.length){
+    const invitations=await sb.from('group_invites').insert(inviteIds.map(invited_user_id=>({group_id:id,inviter_id:user.id,invited_user_id,status:'pending'})));
+    if(invitations.error)throw invitations.error;
+   }
+   $('groupDialog').close();plain($('groupCreateStatus'),'');
+   toast(visibility==='private'?'أُنشئت المجموعة الخاصة وأُرسلت الدعوات':'أُنشئ المجتمع ومحادثته الرئيسية بنجاح');
+   await Promise.all([loadGroups(),loadChats()]);
+   document.querySelectorAll('.screen').forEach(screen=>screen.classList.remove('active'));
+   $('messages').classList.add('active');document.querySelectorAll('[data-tab]').forEach(node=>node.classList.toggle('active',node.dataset.tab==='messages'));
+   await openConversation(conversationId,name,{groupId:id});
+  }catch(error){
+   const cleaned=await cleanup();
+   plain($('groupCreateStatus'),cleaned?'تعذر إنشاء المجموعة بالكامل؛ تمت إزالة التسجيل غير المكتمل: '+(error?.message||'حاول مجدداً.'):'تعذر إكمال الإنشاء ولم نتمكن من تأكيد إزالة التسجيل الجزئي. لا تعاود المحاولة قبل التحقق من المجموعة.');
+  }finally{button.disabled=false}
 });
 async function showChatInfo(){
  if(!user||!activeConversation)return;const host=$('chatInfoMembers');host.innerHTML='<div class="empty">جارٍ تحميل الأعضاء...</div>';$('chatInfoDialog').showModal();
