@@ -229,3 +229,5 @@ html[data-theme="dark"] #groups .gh-post-card,html[data-theme="dark"] #groups .g
 html[data-theme="dark"] #groups .gh-about-meta span{background:#203a31;color:#d6f2e1}
 
 #rimOutboxDialog.rim-outbox-dialog{width:min(94vw,620px);max-height:min(88dvh,760px)}
+
+#rimOutboxDialog.rim-outbox-dialog{width:min(94vw,620px);max-height:min(88dvh,760px)}
