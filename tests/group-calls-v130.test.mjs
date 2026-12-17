@@ -39,7 +39,7 @@ test('existing call buttons route only group conversations to the new mesh imple
   assert.ok(source.includes("window.rimStartGroupCallV130==='function'"));
   assert.ok(source.includes('await window.rimStartGroupCallV130(type)'));
   assert.ok(source.includes('window.rimLoadCallIceServersV130 = loadCallIceServers'));
-  assert.ok(source.includes("iceTransportPolicy"));
+  assert.ok(!source.includes('iceTransportPolicy'));
 });
 
 test('group call Realtime policies restrict private topics to group members', () => {
