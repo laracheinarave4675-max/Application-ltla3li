@@ -98,14 +98,6 @@
    setStoryStatus(error?.message?'تعذر نشر القصة: '+error.message:'تعذر نشر القصة. تحقق من الاتصال وحاول مجدداً.');
   }finally{storyBusy=false;if(button)button.disabled=false}
  }
- function installExitButton(){
-  const heading=document.querySelector('#messages .rim-inbox-heading');
-  if(!heading||$('rimExitMessengerV135'))return;
-  const button=document.createElement('button');button.id='rimExitMessengerV135';button.type='button';
-  button.className='rim-exit-messenger-v135';button.textContent='×';
-  button.title='الخروج من Messenger والعودة إلى الرئيسية';button.setAttribute('aria-label','الخروج من Messenger والعودة إلى الرئيسية');
-  heading.append(button);
- }
  function installLabels(){
   // No close button in the inbox header: return-to-list exists only inside an open chat.
   const direct=$('rimNewChatV85')||$('rimNewChatV86');
