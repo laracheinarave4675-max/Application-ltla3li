@@ -107,7 +107,7 @@
   heading.append(button);
  }
  function installLabels(){
-  installExitButton();
+  // No close button in the inbox header: return-to-list exists only inside an open chat.
   const direct=$('rimNewChatV85')||$('rimNewChatV86');
   if(direct){direct.title='بدء محادثة جديدة';direct.setAttribute('aria-label','بدء محادثة جديدة')}
   const group=$('rimNewGroupChatV133');
@@ -127,8 +127,6 @@
    const target=event.target?.nodeType===1?event.target:event.target?.parentElement;if(!target)return;
    const chatInfo=target.closest('#chatDetails');
    if(chatInfo){event.preventDefault();event.stopImmediatePropagation();const show=window.rimShowChatInfo;if(typeof show==='function')void show();else toast('معلومات المحادثة لم تجهز بعد. أعد تحميل الصفحة.');return}
-   const exit=target.closest('#rimExitMessengerV135');
-   if(exit){event.preventDefault();event.stopImmediatePropagation();exitMessenger();return}
    const direct=target.closest('#rimNewChatV85,#rimNewChatV86');
    if(direct){event.preventDefault();event.stopImmediatePropagation();openDirectChat();return}
    const group=target.closest('#rimNewGroupChatV133');
