@@ -7,39 +7,6 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
   const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   try {
-    await page.addInitScript(() => {
-      window.__calls = [];
-      window.rimGetCurrentUser = () => ({ id: '11111111-1111-4111-8111-111111111111' });
-      window.rimOpenNewConversation = () => window.__calls.push({ kind: 'direct-chat' });
-      window.rimOpenGroupCreator = source => window.__calls.push({ kind: 'group-creator', source });
-      window.rimRefreshInboxPeople = async () => window.__calls.push({ kind: 'refresh-stories' });
-      window.rimPrepareImage = async file => file;
-      window.rimSupabase = {
-        storage: {
-          from(bucket) {
-            return {
-              upload: async (path, file, options) => {
-                window.__calls.push({ kind: 'storage-upload', bucket, path, type: file.type, options });
-                return { data: { path }, error: null };
-              },
-              remove: async paths => {
-                window.__calls.push({ kind: 'storage-remove', bucket, paths });
-                return { data: paths, error: null };
-              }
-            };
-          }
-        },
-        from(table) {
-          return {
-            insert: async row => {
-              window.__calls.push({ kind: 'table-insert', table, row });
-              if (table === 'stories' && window.__failStoryInsert) return { data: null, error: { message: 'mock insert failure' } };
-              return { data: row, error: null };
-            }
-          };
-        }
-      };
-    });
     await page.setContent(`<!doctype html><html dir="rtl"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
       <nav id="bottomNav">
         <button data-tab="home" id="homeNav">الرئيسية</button><button data-tab="messages">الرسائل</button>
@@ -77,6 +44,39 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
       <div id="toast"></div>
       <script>document.getElementById('homeNav').addEventListener('click',()=>{window.__calls.push({kind:'home-nav'});document.getElementById('messages').classList.remove('active');document.getElementById('home').classList.add('active');});</script>
     </body></html>`);
+    await page.evaluate(() => {
+      window.__calls = [];
+      window.rimGetCurrentUser = () => ({ id: '11111111-1111-4111-8111-111111111111' });
+      window.rimOpenNewConversation = () => window.__calls.push({ kind: 'direct-chat' });
+      window.rimOpenGroupCreator = source => window.__calls.push({ kind: 'group-creator', source });
+      window.rimRefreshInboxPeople = async () => window.__calls.push({ kind: 'refresh-stories' });
+      window.rimPrepareImage = async file => file;
+      window.rimSupabase = {
+        storage: {
+          from(bucket) {
+            return {
+              upload: async (path, file, options) => {
+                window.__calls.push({ kind: 'storage-upload', bucket, path, type: file.type, options });
+                return { data: { path }, error: null };
+              },
+              remove: async paths => {
+                window.__calls.push({ kind: 'storage-remove', bucket, paths });
+                return { data: paths, error: null };
+              }
+            };
+          }
+        },
+        from(table) {
+          return {
+            insert: async row => {
+              window.__calls.push({ kind: 'table-insert', table, row });
+              if (table === 'stories' && window.__failStoryInsert) return { data: null, error: { message: 'mock insert failure' } };
+              return { data: row, error: null };
+            }
+          };
+        }
+      };
+    });
     await page.addStyleTag({ path: 'otlaaly-messenger-social-v134.css' });
     await page.addStyleTag({ path: 'otlaaly-experience-v135.css' });
     await page.addStyleTag({ content: `
