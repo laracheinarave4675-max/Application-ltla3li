@@ -70,6 +70,7 @@ test('v131 group-call interface exposes core WhatsApp-like controls and reaction
     'rimGroupCallLeaveV130',
     'rimGroupCallEndV130',
     'rimGroupCallMinimizeV131',
+    'syncTileCameraState',
     'rim-gc-reaction',
     'sendSignal(\'reaction\'',
     'MAX_PARTICIPANTS = 4'
