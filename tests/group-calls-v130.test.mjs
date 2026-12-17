@@ -9,12 +9,12 @@ import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
 
-test('v131 app shell loads and caches the group-call module', () => {
+test('current app shell loads and caches the group-call module', () => {
   const html = read('index.html');
   const sw = read('sw.js');
   const registration = read('scripts/legacy-local-shell-v90.js');
   assertCurrentShellVersion(html, sw, registration);
-  assert.ok(html.includes('id="rim-group-calls-v131" src="/scripts/group-calls-v131.js?v=131"'));
+  assert.ok(html.includes('id="rim-group-calls-v132" src="/scripts/group-calls-v131.js?v=132"'));
   assert.ok(sw.includes("'/scripts/group-calls-v131.js'"));
 });
 

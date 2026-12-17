@@ -1,7 +1,7 @@
 /* Otla3li v131 — generated, non-copyrighted call ring and ringback tones. */
 (function(){
   'use strict';
-  let context=null, gain=null, oscillators=[], timer=0, mode='';
+  let context=null, gain=null, oscillator=null, timer=0, mode='';
   function getContext(){
     const C=window.AudioContext||window.webkitAudioContext;
     if(!C)return null;
@@ -10,14 +10,11 @@
       gain=context.createGain();
       gain.gain.value=0;
       gain.connect(context.destination);
-      [425,480].forEach((frequency)=>{
-        const oscillator=context.createOscillator();
-        oscillator.type='sine';
-        oscillator.frequency.value=frequency;
-        oscillator.connect(gain);
-        oscillator.start();
-        oscillators.push(oscillator);
-      });
+      oscillator=context.createOscillator();
+      oscillator.type='sine';
+      oscillator.frequency.value=440;
+      oscillator.connect(gain);
+      oscillator.start();
     }
     return context;
   }
@@ -55,7 +52,7 @@
       const item=pattern[index];
       try{
         gain.gain.cancelScheduledValues(context.currentTime);
-        gain.gain.setTargetAtTime(item[0]?0.058:0,context.currentTime,0.022);
+        gain.gain.setTargetAtTime(item[0]?0.045:0,context.currentTime,0.022);
       }catch(_){}
       if(mode==='incoming'&&item[0]){
         try{if(navigator.vibrate)navigator.vibrate([420,140,420]);}catch(_){}
