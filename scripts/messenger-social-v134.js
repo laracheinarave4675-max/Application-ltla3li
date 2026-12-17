@@ -112,6 +112,23 @@
   $('storyViewerCount').textContent=(storyIndex+1).toLocaleString('ar-MR')+' / '+rows.length.toLocaleString('ar-MR');
   $('storyViewerPrev').disabled=storyIndex<=0;$('storyViewerNext').disabled=storyIndex>=rows.length-1;
   renderStoryProgress(rows,storyIndex);
+  const deleteButton=$('rimStoryDelete');
+  if(deleteButton){
+   deleteButton.hidden=!mine;
+   deleteButton.onclick=async()=>{
+    if(!mine||!currentUser()||currentUser().id!==story.user_id)return;
+    if(!window.rimConfirm||!(await window.rimConfirm('هل تريد حذف هذه القصة؟','حذف القصة')))return;
+    deleteButton.disabled=true;
+    const removal=await sb.from('stories').delete().eq('id',story.id).eq('user_id',me.id);
+    deleteButton.disabled=false;
+    if(removal.error){toast('تعذر حذف القصة: '+removal.error.message);return}
+    storyRows=storyRows.filter(row=>row.id!==story.id);
+    const remaining=storyOwnerRows(activeStoryUser);
+    if(remaining.length){storyIndex=Math.min(storyIndex,remaining.length-1);await renderCurrentStory()}
+    else storyDialog()?.close();
+    renderInboxPeople();toast('حُذفت القصة');
+   };
+  }
   document.dispatchEvent(new CustomEvent('rim:story-render',{detail:{id:story.id,mine:mine}}));
  }
  function openStoryViewer(userId,index){
