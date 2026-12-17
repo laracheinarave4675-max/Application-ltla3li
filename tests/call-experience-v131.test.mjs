@@ -42,6 +42,19 @@ test('direct calls collect WebRTC RTT, jitter, packet loss, FPS and ICE route me
   }
 });
 
+test('group calls expose aggregate WebRTC quality metrics and stop sampling on leave', () => {
+  const group = read('scripts/group-calls-v131.js');
+  assert.ok(group.includes('startGroupQualityMonitor(ctx)'));
+  assert.ok(group.includes('rimGroupCallQualityV132'));
+  assert.ok(group.includes('qualityTimer = setInterval(sample, 5000)'));
+  assert.ok(group.includes('if (qualityTimer) { clearInterval(qualityTimer); qualityTimer = null; }'));
+});
+
+test('incoming call web audio does not run from a hidden PWA page', () => {
+  const calls = read('scripts/live-data-v90.js');
+  assert.ok(calls.includes("if(document.visibilityState==='visible'){try{window.rimCallToneV131?.start('incoming');}catch{}}"));
+});
+
 test('foreground and background push calls use a single audible alert source', () => {
   const worker = read('sw.js');
   assert.ok(worker.includes("client.visibilityState==='visible'"));
