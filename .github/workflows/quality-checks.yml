@@ -38,6 +38,10 @@ jobs:
           node --check scripts/call-tone-v131.js
           node --check scripts/group-calls-v131.js
           node --check scripts/live-data-v90.js
+          node --check scripts/messenger-social-v134.js
+          node --check otlaaly-groups-hub-v99.js
+          node --check chat-v59.js
+          node --check scripts/legacy-local-shell-v90.js
           node --check sw.js
           node --check otlaaly-push-v121.js
       - name: Run source contract tests
