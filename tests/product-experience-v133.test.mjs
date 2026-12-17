@@ -146,9 +146,11 @@ test('story composer uses the active story-create dialog and supports image and 
  assert.equal((html.match(/id="storyCreateDialog"/g)||[]).length,1);
  assert.equal((html.match(/id="storyDeleteV135"/g)||[]).length,1);
 });
-test('Messenger inbox header stays compact and chat exit controls appear only inside a conversation',()=>{
- assert.doesNotMatch(interactions,/function installExitButton/);
- assert.doesNotMatch(interactions,/installExitButton\(\)/);
+test('Messenger inbox header keeps a working compact exit action and distinct chat creation controls',()=>{
+ assert.match(interactions,/function installExitButton/);
+ assert.match(interactions,/installExitButton\(\)/);
+ assert.ok(interactions.includes("target.closest('#rimExitMessengerV135')"));
+ assert.match(interactions,/function exitMessenger/);
  assert.match(interactions,/rimNewGroupChatV133/);
  assert.ok(interactions.includes("rimOpenGroupCreator('messages')"));
  assert.ok(live.includes("layout.dataset.chatOpen='0'"));
@@ -156,6 +158,7 @@ test('Messenger inbox header stays compact and chat exit controls appear only in
  assert.match(html,/rimHomeCreateCommunity/);
  assert.match(messengerCss,/rim-inbox-heading \.rim-new-group-chat-v133/);
  assert.match(messengerCss,/rim-inbox-heading \.rim-new-chat-v85/);
+ assert.match(messengerCss,/rim-inbox-heading \.rim-exit-messenger-v135/);
 });
 test('home, community, direct-chat and post composer entry points stay distinct',()=>{
  assert.match(interactions,/rimInboxPeople .*rim-inbox-own-story .*rim-inbox-story-plus/);
