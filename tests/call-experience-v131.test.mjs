@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { Script } from 'node:vm';
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
@@ -12,6 +13,8 @@ test('direct calls generate caller ringback and callee ringing, then stop on ans
   const tone = read('scripts/call-tone-v131.js');
   const calls = read('scripts/live-data-v90.js');
   assert.doesNotThrow(() => new Script(tone, { filename: 'call-tone-v131.js' }));
+  assert.ok(tone.includes('oscillator.frequency.value=440'));
+  assert.ok(!tone.includes('[425,480]'));
   assert.ok(tone.includes('window.rimCallToneV131={start,stop,unlock}'));
   assert.ok(calls.includes("window.rimCallToneV131?.start('outgoing')"));
   assert.ok(calls.includes("window.rimCallToneV131?.start('incoming')"));
@@ -19,6 +22,32 @@ test('direct calls generate caller ringback and callee ringing, then stop on ans
   assert.ok(calls.includes("window.rimCallToneV131?.unlock()"));
   assert.ok(calls.includes("callStatus('يرن · تم إشعار الطرف الآخر، ننتظر قبوله…')"));
   assert.ok(calls.includes("if(p.kind==='answer'&&callPC&&callState==='outgoing')"));
+});
+
+test('mobile video capture and send bitrate are bounded for smoother calls', () => {
+  const calls = read('scripts/live-data-v90.js');
+  const group = read('scripts/group-calls-v131.js');
+  assert.ok(calls.includes('width:{ideal:640,max:960}'));
+  assert.ok(calls.includes('height:{ideal:480,max:720}'));
+  assert.ok(calls.includes('frameRate:{ideal:24,max:24}'));
+  assert.ok(calls.includes('videoMaxBitrate:600000,maxFramerate:24'));
+  assert.ok(group.includes('videoMaxBitrate:250000,maxFramerate:24'));
+  assert.ok(calls.includes("parameters.degradationPreference='maintain-framerate'"));
+});
+
+test('direct calls collect WebRTC RTT, jitter, packet loss, FPS and ICE route metrics', () => {
+  const calls = read('scripts/live-data-v90.js');
+  for (const token of ['currentRoundTripTime','jitterBufferDelay','packetsLost','framesPerSecond','selectedRoute','rimCallQualityV132']) {
+    assert.ok(calls.includes(token), 'missing call quality metric: ' + token);
+  }
+});
+
+test('foreground and background push calls use a single audible alert source', () => {
+  const worker = read('sw.js');
+  assert.ok(worker.includes("client.visibilityState==='visible'"));
+  assert.ok(worker.includes('options.silent=true'));
+  assert.ok(worker.includes('options.silent=false'));
+  assert.ok(worker.includes('visibleClient.postMessage'));
 });
 
 test('video calls use one remote audio output to avoid doubled audio and echo', () => {
@@ -42,7 +71,7 @@ test('call push notifications carry the call identity and short TTL', () => {
   assert.ok(push.includes('ttl = 45'));
   assert.ok(push.includes('ttl = 90'));
   assert.ok(worker.includes('requireInteraction:isCall'));
-  assert.ok(worker.includes('vibrate:isCall'));
+  assert.ok(worker.includes('options.vibrate=isCall?'));
   assert.ok(worker.includes('rim-incoming-group-call'));
   assert.ok(client.includes("k==='call'"));
   assert.ok(client.includes("k==='group_call'"));
@@ -81,13 +110,11 @@ test('v131 group-call interface exposes core WhatsApp-like controls and reaction
   ]) assert.ok(group.includes(token), 'missing group call UI feature: ' + token);
 });
 
-test('v131 shell, worker and service-worker registration all use the same release version', () => {
+test('current app shell, worker and service-worker registration share the same version', () => {
   const html = read('index.html');
   const worker = read('sw.js');
   const registration = read('scripts/legacy-local-shell-v90.js');
-  assert.match(html, /<meta name="app-version" content="131">/);
-  assert.match(worker, /CACHE_NAME='otlaaly-shell-v131'/);
-  assert.match(registration, /serviceWorker\.register\('\/sw\.js\?v=131'/);
-  assert.ok(html.includes('id="rim-call-tone-v131"'));
-  assert.ok(html.includes('id="rim-group-calls-v131"'));
+  assertCurrentShellVersion(html, worker, registration);
+  assert.ok(html.includes('id="rim-call-tone-v132"'));
+  assert.ok(html.includes('id="rim-group-calls-v132"'));
 });
