@@ -48,6 +48,11 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     await page.evaluate(() => {
       window.__calls = [];
       window.__browserErrors = [];
+      let uuidCounter = 0;
+      Object.defineProperty(window.crypto, 'randomUUID', {
+        configurable: true,
+        value: () => '00000000-0000-4000-8000-' + String(++uuidCounter).padStart(12, '0')
+      });
       window.rimGetCurrentUser = () => ({ id: '11111111-1111-4111-8111-111111111111' });
       window.rimOpenNewConversation = () => window.__calls.push({ kind: 'direct-chat' });
       window.rimOpenGroupCreator = source => window.__calls.push({ kind: 'group-creator', source });
