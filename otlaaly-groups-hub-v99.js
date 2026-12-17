@@ -216,7 +216,8 @@ async function tabPosts(body,my){
   actions.append(like,comment,share);
   var controls=actions;
   if(p.author_id===uid)controls.append(btn('danger gh-post-delete','حذف',async function(){
-   if(!window.rimConfirm||!(await window.rimConfirm('هل تريد حذف هذا المنشور من المجتمع؟','حذف المنشور')))return;
+   var confirmed=window.rimConfirm?await window.rimConfirm('هل تريد حذف هذا المنشور من المجتمع؟','حذف المنشور'):window.confirm('هل تريد حذف هذا المنشور من المجتمع؟');
+   if(!confirmed)return;
    var remove=await sb.from('posts').update({status:'hidden'}).eq('id',p.id).eq('author_id',uid).eq('group_id',cur.id);
    if(remove.error){toast('تعذر حذف المنشور: '+remove.error.message);return}
    toast('حُذف المنشور');await loadTab();
