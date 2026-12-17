@@ -81,7 +81,7 @@ html[data-theme="dark"] #messages .rim-exit-messenger-v135{background:#242729!im
 #storyCreateStatus{min-height:18px;font-size:12px}
 
 /* Community is a first-level destination; it is not a chat group. */
-#bottomNav{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;align-items:center}
+#bottomNav{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;align-items:center}
 #bottomNav button[data-tab="groups"]{min-width:0}
 #bottomNav button[data-tab="groups"] .navico{color:var(--brand,#087f5b)}
 #bottomNav button small{font-size:10px;white-space:nowrap}

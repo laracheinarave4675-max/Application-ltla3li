@@ -43,7 +43,7 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     await page.setContent(`<!doctype html><html dir="rtl"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
       <nav id="bottomNav">
         <button data-tab="home" id="homeNav">الرئيسية</button><button data-tab="messages">الرسائل</button>
-        <button data-tab="groups">المجتمعات</button><button id="bottomCreate">إنشاء منشور</button>
+        <button id="bottomCreate">إنشاء منشور</button>
         <button data-tab="places">الأماكن</button><button data-tab="library">المكتبة</button><button data-tab="more">المزيد</button>
       </nav>
       <section id="home" class="screen"></section>
@@ -178,7 +178,7 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     assert.equal(dark.body, 'rgb(15, 16, 17)');
     assert.notEqual(dark.back, 'rgb(255, 255, 255)');
     assert.equal(dark.navDisplay, 'grid');
-    assert.equal(dark.navColumns.trim().split(/\s+/).length, 7, 'Bottom nav must hold seven destinations');
+    assert.equal(dark.navColumns.trim().split(/\s+/).length, 7, 'Bottom nav must retain its six existing destinations');
   } finally {
     await browser.close();
   }

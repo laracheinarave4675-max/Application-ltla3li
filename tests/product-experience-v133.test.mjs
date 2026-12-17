@@ -133,10 +133,10 @@ test('Messenger new buttons are styled with mobile and dark-theme states',()=>{
 test('story composer uses the active story-create dialog and supports image and video uploads',()=>{
  assert.match(html,/id="storyCreateFile"/);
  assert.match(html,/id="storyCreatePreview"/);
- assert.match(html,/accept="image\\/jpeg,image\\/png,image\\/webp,video\\/mp4,video\\/webm"/);
+ assert.ok(html.includes('accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"'));
  assert.match(interactions,/rimOpenStoryComposerV135/);
- assert.match(interactions,/storage\\.from\\('rim-posts'\\)\\.upload/);
- assert.match(interactions,/expires_at:new Date\\(Date\\.now\\(\\)\\+24\\*60\\*60\\*1000\\)/);
+ assert.ok(interactions.includes("storage.from('rim-posts').upload"));
+ assert.ok(interactions.includes('expires_at:new Date(Date.now()+24*60*60*1000).toISOString()'));
  assert.match(messenger,/storyDeleteV135/);
  assert.match(storyViews,/storyDeleteV135/);
  assert.equal((html.match(/id="storyCreateDialog"/g)||[]).length,1);
@@ -145,9 +145,9 @@ test('story composer uses the active story-create dialog and supports image and 
 test('Messenger exposes distinct exit-to-home and return-to-inbox actions',()=>{
  assert.match(interactions,/rimExitMessengerV135/);
  assert.match(interactions,/rimNewGroupChatV133/);
- assert.match(interactions,/rimOpenGroupCreator\\('messages'\\)/);
- assert.match(interactions,/#bottomNav \\[data-tab="home"\\]/);
- assert.match(live,/layout\\.dataset\\.chatOpen='0'/);
+ assert.ok(interactions.includes("rimOpenGroupCreator('messages')"));
+ assert.ok(interactions.includes('#bottomNav [data-tab="home"]'));
+ assert.ok(live.includes("layout.dataset.chatOpen='0'"));
  assert.match(html,/data-tab="groups"/);
  assert.match(html,/rimHomeCreateCommunity/);
 });
