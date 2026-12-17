@@ -18,6 +18,7 @@ const pageMigration = read('supabase/migrations/20261203112547_social_pages_and_
 const repostMigration = read('supabase/migrations/20261203113115_social_feed_reposts_and_page_bootstrap_v103.sql');
 const audienceMigration = read('supabase/migrations/20261216071827_v120_advanced_audiences.sql');
 const scopeGuardMigration = read('supabase/migrations/20261203112547_social_pages_and_post_audience_v103.sql');
+const pageRoleMigration = read('supabase/migrations/20261203115252_profile_managed_page_identity_v104.sql');
 const scopeGuardExecutionMigration = read('supabase/migrations/20261203113335_restrict_post_scope_trigger_execution_v103.sql');
 const followMigration = read('supabase/migrations/20261213120000_v110_follows_comment_replies_likes.sql');
 
@@ -91,7 +92,11 @@ test('follow, comment replies and comment likes use their active v110 modules', 
 test('post scope is enforced by an active database trigger, not only the browser composer', () => {
   assert.ok(scopeGuardMigration.includes('CREATE TRIGGER posts_guard_scope_v103 BEFORE INSERT OR UPDATE'));
   assert.ok(scopeGuardMigration.includes('NOT private.is_group_member(NEW.group_id)'));
-  assert.ok(scopeGuardMigration.includes('NOT private.can_publish_page(NEW.page_id)'));
+  assert.ok(scopeGuardMigration.includes('NOT private.is_page_manager(NEW.page_id)'));
+  assert.ok(pageRoleMigration.includes('CREATE OR REPLACE FUNCTION private.can_publish_page'));
+  assert.ok(pageRoleMigration.includes("pm.role IN('owner','admin','editor')"));
+  assert.ok(pageRoleMigration.includes('OR NOT private.can_publish_page(NEW.page_id)'));
+  assert.ok(pageRoleMigration.includes('REVOKE ALL ON FUNCTION private.guard_post_scope_v103() FROM PUBLIC,anon,authenticated'));
   assert.ok(scopeGuardMigration.includes("NEW.visibility<>'group'"));
   assert.ok(scopeGuardExecutionMigration.includes('REVOKE ALL ON FUNCTION private.guard_post_scope_v103() FROM PUBLIC,anon,authenticated'));
 });
