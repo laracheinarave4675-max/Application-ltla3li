@@ -26,7 +26,10 @@ test('video calls use one remote audio output to avoid doubled audio and echo', 
   assert.ok(calls.includes('remoteVideo.muted=true'));
   assert.ok(calls.includes('remoteAudio.muted=callSpeakerMuted'));
   assert.ok(calls.includes('remoteAudio.srcObject=callRemote'));
-  assert.ok(calls.includes('echoCancellation:true,noiseSuppression:true,autoGainControl:true'));
+  assert.ok(calls.includes('echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1'));
+  assert.ok(calls.includes('getSettings()'));
+  assert.ok(calls.includes('getCapabilities()'));
+  assert.ok(calls.includes('window.rimCallAudioProcessingV131=snapshot'));
 });
 
 test('call push notifications carry the call identity and short TTL', () => {
