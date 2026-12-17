@@ -7,7 +7,7 @@ test('composer exposes publisher and group audience controls',()=>{
  assert.match(html,/id="postPublisher"/);assert.match(html,/id="postPublisherHint"/);assert.match(html,/id="rimPostAudienceWrap"/);assert.match(html,/id="postGroup"/);assert.match(html,/option value="group"/);
 });
 test('server composer stores page and group scope after membership validation',()=>{
- assert.match(composer,/const publisher=window\.rimGetActivePublisher/);assert.match(composer,/page_id:pageId/);assert.match(composer,/group_id:groupId/);assert.match(composer,/visibility:storedVisibility/);assert.match(composer,/eq\('user_id',user\.id\)\.maybeSingle\(\)/);
+ assert.match(composer,/const publisher=window\.rimGetActivePublisher/);assert.match(composer,/page_id:pageId/);assert.match(composer,/group_id:groupId/);assert.match(composer,/page_id:pageId,group_id:groupId,visibility:\(\['public','friends','only_me'\]/);assert.match(composer,/eq\('user_id',user\.id\)\.maybeSingle\(\)/);
 });
 test('group audience handler is installed once and reacts to publisher changes',()=>{
  assert.match(social,/rimGroupAudienceBound/);assert.match(social,/rim:publisher-changed/);
