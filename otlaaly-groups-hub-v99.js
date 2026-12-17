@@ -12,7 +12,7 @@ function toast(t){var n=$('toast');if(!n)return;n.textContent=t;n.style.display=
 function uuid(){return(window.crypto&&crypto.randomUUID)?crypto.randomUUID():undefined}
 function btn(cls,text,fn){var b=el('button',cls,text);b.type='button';if(fn)b.addEventListener('click',fn);return b}
 function note(host,text){host.replaceChildren(el('div','empty',text))}
-function isAdmin(){return !!(cur&&(cur.role==='owner'||cur.role==='admin'))}
+function isAdmin(){return !!(cur&&(cur.role==='owner'||cur.role==='admin'||cur.role==='moderator'))}
 function when(iso){
  var s=Math.round((Date.now()-new Date(iso).getTime())/1000);
  if(!isFinite(s)||s<60)return 'قبل قليل';
@@ -180,7 +180,7 @@ async function tabAbout(body,my){
   if(person.avatar_path){var img=el('img','rim-avatar-photo');img.alt='';img.src=sb.storage.from('rim-avatars').getPublicUrl(person.avatar_path).data.publicUrl;avatar.replaceChildren(img)}
   details.append(el('b','',person.display_name||'عضو اطلعلي'),el('small','',({owner:'منشئ المجتمع',admin:'مشرف',moderator:'مشرف مساعد',member:'عضو'}[member.role]||'عضو')+(person.city?' · '+person.city:'')));
   row.append(avatar,details);
-  if(isAdmin()&&member.role!=='owner'&&member.user_id!==uid){
+  if(isAdmin()&&member.user_id!==uid&&member.role!=='owner'&&(cur.role==='owner'||cur.role==='admin'||member.role==='member')){
    row.append(btn('ghost','إزالة',async function(){
     if(!window.rimConfirm||!(await window.rimConfirm('هل تريد إزالة هذا العضو من المجتمع؟ سيفقد الوصول إلى محتواه الخاص.','إزالة العضو')))return;
     var removal=await sb.rpc('rim_remove_group_member_v102',{target_group_id:cur.id,target_user_id:member.user_id});
