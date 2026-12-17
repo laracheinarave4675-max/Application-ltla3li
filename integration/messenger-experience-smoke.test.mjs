@@ -46,7 +46,7 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
         <button id="bottomCreate">إنشاء منشور</button>
         <button data-tab="places">الأماكن</button><button data-tab="library">المكتبة</button><button data-tab="more">المزيد</button>
       </nav>
-      <section id="home" class="screen"></section>
+      <section id="home" class="screen"><button id="rimHomeCreateCommunity">إنشاء مجتمع من الرئيسية</button></section>
       <section id="messages" class="screen active rim-chat-fullscreen">
        <div class="rim-chat-layout" data-chat-open="0">
         <aside class="rim-inbox">
@@ -65,7 +65,6 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
         </div>
        </div>
       </section>
-      <button id="rimHomeCreateCommunity">إنشاء مجتمع من الرئيسية</button>
       <dialog id="storyCreateDialog" class="rim-story-create-v135">
        <div class="modalhead"><b>إنشاء قصة</b><button type="button" data-close="storyCreateDialog">×</button></div>
        <div class="modalbody"><textarea id="storyCreateText"></textarea>
@@ -76,7 +75,7 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
       </dialog>
       <dialog id="chatGroupDialog"></dialog><dialog id="groupDialog"></dialog>
       <div id="toast"></div>
-      <script>document.getElementById('homeNav').addEventListener('click',()=>window.__calls.push({kind:'home-nav'}));</script>
+      <script>document.getElementById('homeNav').addEventListener('click',()=>{window.__calls.push({kind:'home-nav'});document.getElementById('messages').classList.remove('active');document.getElementById('home').classList.add('active');});</script>
     </body></html>`);
     await page.addStyleTag({ path: 'otlaaly-messenger-social-v134.css' });
     await page.addStyleTag({ path: 'otlaaly-experience-v135.css' });
@@ -94,16 +93,17 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     // The new-chat, chat-group and social-community controls must not share destinations.
     await page.locator('#rimNewChatV85').click();
     await page.locator('#rimNewGroupChatV133').click();
-    await page.locator('#rimHomeCreateCommunity').click();
     let calls = await page.evaluate(() => window.__calls);
     assert.ok(calls.some(item => item.kind === 'direct-chat'), 'New chat should open the direct-chat flow');
     assert.ok(calls.some(item => item.kind === 'group-creator' && item.source === 'messages'), 'Messenger group button should create a private chat group');
-    assert.ok(calls.some(item => item.kind === 'group-creator' && item.source === 'groups'), 'Home shortcut should create a social community');
 
-    // Messenger has a separate exit-to-home action from its return-to-inbox action.
+    // Messenger has a separate exit-to-home action; the community shortcut lives on the home screen.
     await page.locator('#rimExitMessengerV135').waitFor({ state: 'visible' });
     await page.locator('#rimExitMessengerV135').click();
     assert.ok((await page.evaluate(() => window.__calls)).some(item => item.kind === 'home-nav'), 'Messenger exit should navigate home');
+    await page.locator('#rimHomeCreateCommunity').click();
+    calls = await page.evaluate(() => window.__calls);
+    assert.ok(calls.some(item => item.kind === 'group-creator' && item.source === 'groups'), 'Home shortcut should create a social community');
 
     // Open the chat, verify the back control is not doubled or overlapped, then return to the inbox.
     await page.locator('.rim-chat-layout').evaluate(node => { node.dataset.chatOpen = '1'; });
