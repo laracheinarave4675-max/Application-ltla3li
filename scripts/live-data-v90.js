@@ -570,10 +570,11 @@ $('submitChatGroup')?.addEventListener('click',async()=>{
  if(!inviteIds.length){plain($('chatGroupCreateStatus'),'اختر صديقاً واحداً على الأقل لإضافته إلى مجموعة المحادثة.');return}
  if(inviteIds.some(id=>!acceptedFriends.has(id))){plain($('chatGroupCreateStatus'),'تغيّرت قائمة الأصدقاء. حدّثها ثم اختر الأعضاء من جديد.');return}
  const button=$('submitChatGroup');button.disabled=true;plain($('chatGroupCreateStatus'),'جارٍ إنشاء مجموعة المحادثة...');
- const conversationId=crypto.randomUUID();
+ const conversationId=crypto.randomUUID();let conversationCreated=false;
  try{
   const conversation=await sb.from('conversations').insert({id:conversationId,created_by:user.id,is_group:true,title:name});
   if(conversation.error)throw conversation.error;
+  conversationCreated=true;
   const participants=[user.id,...inviteIds].map(user_id=>({conversation_id:conversationId,user_id}));
   const members=await sb.from('conversation_members').insert(participants);
   if(members.error)throw members.error;
@@ -584,7 +585,12 @@ $('submitChatGroup')?.addEventListener('click',async()=>{
   $('messages').classList.add('active');document.querySelectorAll('[data-tab]').forEach(node=>node.classList.toggle('active',node.dataset.tab==='messages'));
   await openConversation(conversationId,name,{isGroup:true});
  }catch(error){
-  plain($('chatGroupCreateStatus'),'تعذر إنشاء مجموعة المحادثة: '+(error?.message||'تحقق من اتصالك وعضوية الأصدقاء ثم حاول مجدداً. إن ظهرت رسالة خطأ، لا تكرر المحاولة قبل تحديث قائمة المحادثات.'));
+  let cleanup='';
+  if(conversationCreated){
+   const removal=await sb.from('conversations').delete().eq('id',conversationId).eq('created_by',user.id);
+   cleanup=removal.error?' وتعذر تأكيد إزالة المحادثة غير المكتملة؛ حدّث قائمة المحادثات قبل إعادة المحاولة.':' تمت إزالة المحادثة غير المكتملة.';
+  }
+  plain($('chatGroupCreateStatus'),'تعذر إنشاء مجموعة المحادثة: '+(error?.message||'تحقق من اتصالك وعضوية الأصدقاء ثم حاول مجدداً.')+cleanup);
  }finally{button.disabled=false}
 });
 async function showChatInfo(){
