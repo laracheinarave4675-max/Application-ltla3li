@@ -157,6 +157,13 @@
   if(!video||!fill)return;
   storyCurrentVideo=video;storyAutoRemaining=0;storyAutoStarted=0;
   let frame=0,ended=false;
+  const playOverlay=document.createElement('button');
+  playOverlay.type='button';playOverlay.className='rim-story-play-button-v139';playOverlay.textContent='▶ تشغيل الفيديو';playOverlay.hidden=true;
+  const mediaHost=video.parentElement;if(mediaHost)mediaHost.append(playOverlay);
+  playOverlay.addEventListener('click',async()=>{
+   try{await video.play();playOverlay.hidden=true}
+   catch(error){toast('تعذر تشغيل الفيديو. حاول مرة أخرى.')}
+  });
   const update=()=>{
    const duration=Number(video.duration);
    const current=Number(video.currentTime)||0;
@@ -169,7 +176,7 @@
    if(!video.paused&&!video.ended)frame=requestAnimationFrame(tick);
    else frame=0;
   };
-  const onPlay=()=>{stopFrame();tick()};
+  const onPlay=()=>{playOverlay.hidden=true;stopFrame();tick()};
   const onPause=()=>{stopFrame();update()};
   const onEnded=()=>{
    if(ended)return;
@@ -189,13 +196,14 @@
    video.removeEventListener('loadedmetadata',update);
    video.removeEventListener('seeking',update);
    video.removeEventListener('ended',onEnded);
+   playOverlay.remove();
    try{video.pause();video.currentTime=0}catch(error){console.warn('[stories] could not stop previous video',error)}
   };
   update();
   if(!video.paused)onPlay();
   else{
    // The story viewer was opened by a user gesture; attempt autoplay, but keep controls if blocked.
-   Promise.resolve(video.play()).catch(()=>{update()});
+   Promise.resolve(video.play()).then(()=>{playOverlay.hidden=true}).catch(()=>{update();playOverlay.hidden=false});
   }
  }
  async function renderCurrentStory(){
@@ -233,7 +241,8 @@
    deleteButton.hidden=!mine;
    deleteButton.onclick=async()=>{
     if(!mine||!currentUser()||currentUser().id!==story.user_id)return;
-    if(!window.rimConfirm||!(await window.rimConfirm('هل تريد حذف هذه القصة؟','حذف القصة')))return;
+    const confirmed=window.rimConfirm?await window.rimConfirm('هل تريد حذف هذه القصة؟','حذف القصة'):window.confirm('هل تريد حذف هذه القصة؟');
+    if(!confirmed)return;
     deleteButton.disabled=true;
     const removal=await sb.from('stories').delete().eq('id',story.id).eq('user_id',me.id);
     deleteButton.disabled=false;
