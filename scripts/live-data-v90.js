@@ -1432,6 +1432,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       callPendingOffer=p.offer;$('rimCallAcceptV50').disabled=false;callStatus('المكالمة جاهزة — اضغط قبول للاتصال');return;
     }
     if(p.kind==='answer'&&callPC&&callState==='outgoing'){
+      try{window.rimCallToneV131?.stop();}catch{}
       await callPC.setRemoteDescription(p.answer);await applyQueuedIce();callState='connecting';callStatus('تم قبول المكالمة، جارٍ ربط الصوت والصورة…');callButtons(false,false,true);
     }else if(p.kind==='candidate'&&p.candidate){
       const c=new RTCIceCandidate(p.candidate);if(callPC?.remoteDescription)await callPC.addIceCandidate(c);else callIceQueue.push(c);
@@ -1537,7 +1538,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       callStatus(type==='video'?'يرن · معاينة الكاميرا ظاهرة لك فقط حتى يرد الطرف الآخر':'يرن · الميكروفون جاهز حتى يرد الطرف الآخر');
       try{window.rimCallToneV131?.start('outgoing');}catch{}
       await ready;
-      try{window.rimCallToneV131?.stop();}catch{}
       if(attempt!==callAttemptSeq||callState!=='outgoing')return;
       callStatus('تم الرد · جارٍ إنشاء اتصال الصوت والصورة…');
       const offer=await callPC.createOffer();
