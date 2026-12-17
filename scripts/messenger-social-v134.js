@@ -152,6 +152,7 @@
    video.removeEventListener('loadedmetadata',update);
    video.removeEventListener('seeking',update);
    video.removeEventListener('ended',onEnded);
+   try{video.pause();video.currentTime=0}catch(error){console.warn('[stories] could not stop previous video',error)}
   };
   update();
   if(!video.paused)onPlay();
