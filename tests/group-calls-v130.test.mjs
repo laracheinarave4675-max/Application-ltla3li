@@ -49,9 +49,9 @@ test('existing call buttons route only group conversations to the new mesh imple
 });
 
 test('group call Realtime policies restrict private topics to group members', () => {
-  const migration = read('supabase/migrations/20261217080000_group_call_realtime_auth_v131.sql');
-  assert.ok(migration.includes('group_call_room_read_members_v131'));
-  assert.ok(migration.includes('group_call_room_send_members_v131'));
+  const migration = read('supabase/migrations/20261217073627_group_call_realtime_auth_v130.sql');
+  assert.ok(migration.includes('group_call_room_read_members_v130'));
+  assert.ok(migration.includes('group_call_room_send_members_v130'));
   assert.ok(migration.includes("realtime.messages.extension IN ('broadcast', 'presence')"));
   assert.ok(migration.includes("'^rim-group-call:([0-9a-fA-F-]{36})$'"));
   assert.ok(migration.includes('private.is_conversation_member(c.id)'));
