@@ -18,7 +18,7 @@ test('TURN credentials are time-limited, user-bound and signed only on the serve
   assert.ok(source.includes('`${expiresAt}:${userId}`'));
   assert.ok(source.includes('consume_auth_rate_limit'));
   assert.ok(source.includes('"Cache-Control": "no-store, max-age=0"'));
-  assert.ok(source.includes('configured: false'));
+  assert.ok(source.includes('configured: uniqueIceServers.some'));
   assert.ok(!source.includes('sb_secret_'));
 });
 
@@ -54,4 +54,40 @@ test('Cloudflare STUN uses its documented UDP port, not the TURN-over-TLS port',
   const client = read('scripts/live-data-v90.js');
   assert.ok(client.includes("stun:stun.cloudflare.com:3478"));
   assert.ok(!client.includes("stun:stun.cloudflare.com:443"));
+});
+
+
+test('Turnix creates per-user temporary TURN credentials without exposing its API token', () => {
+  const source = read('supabase/functions/rim-turn-credentials/index.ts');
+  assert.ok(source.includes('TURNIX_API_TOKEN'));
+  assert.ok(source.includes('https://turnix.io/api/v1/credentials/ice'));
+  assert.ok(source.includes('Authorization: "Bearer " + apiToken'));
+  assert.ok(source.includes('ttl: ttlSeconds'));
+  assert.ok(source.includes('room: "otla3li-" + userId'));
+  assert.ok(source.includes('fetchTurnixIceServers(turnixToken, data.user.id, ttl)'));
+  assert.ok(source.includes('providerFailures.push("turnix")'));
+  assert.ok(!source.includes('TURNIX_API_TOKEN:'));
+});
+
+test('ExpressTURN static free-tier credentials remain optional and server-configured', () => {
+  const source = read('supabase/functions/rim-turn-credentials/index.ts');
+  assert.ok(source.includes('EXPRESSTURN_SERVER_URLS'));
+  assert.ok(source.includes('EXPRESSTURN_USERNAME'));
+  assert.ok(source.includes('EXPRESSTURN_PASSWORD'));
+  assert.ok(source.includes('providerFailures.push("expressturn")'));
+  assert.ok(source.includes('iceServers.push({ urls, username: expressUsername, credential: expressPassword })'));
+  assert.ok(source.includes('consume_auth_rate_limit'));
+});
+
+test('one TURN provider failure does not block other providers or the STUN-only fallback', () => {
+  const source = read('supabase/functions/rim-turn-credentials/index.ts');
+  assert.ok(source.includes('const providerFailures: string[] = []'));
+  assert.ok(source.includes('const uniqueIceServers = iceServers.filter'));
+  assert.ok(source.includes('providers,'));
+  assert.ok(source.includes('providerFailures,'));
+  assert.ok(source.includes('iceServers: uniqueIceServers'));
+  const client = read('scripts/live-data-v90.js');
+  assert.ok(client.includes("stun:stun.cloudflare.com:3478"));
+  assert.ok(client.includes("stun:stun.l.google.com:19302"));
+  assert.ok(client.includes('return stun'));
 });
