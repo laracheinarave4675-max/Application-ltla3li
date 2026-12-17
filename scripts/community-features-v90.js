@@ -133,10 +133,19 @@ async function loadComments(postId){
  host.innerHTML='';if(!(data||[]).length){host.innerHTML='<div class="empty">لا توجد تعليقات بعد. ابدأ الحوار باحترام.</div>';return}
  data.forEach(c=>{const row=document.createElement('div');row.className='bubble';const who=document.createElement('b');who.textContent=c.author?.display_name||'عضو اطلعلي';const body=document.createElement('span');body.textContent=c.body;const stamp=document.createElement('small');stamp.textContent=fmt(c.created_at);row.append(who,body,stamp);host.append(row)});
 }
+window.rimOpenPostCommentsV139=async function(postId){
+ if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(postId||'')))return false;
+ if(!user){openAuth();return false}
+ activePostId=postId;
+ await loadComments(postId);
+ openDialog('commentDialog');
+ return true;
+};
+
 $('addComment').onclick=async()=>{
  if(!user){openAuth();return}const input=$('commentText'),body=input.value.trim();if(!body)return toast('اكتب تعليقاً أولاً');if(body.length>2000)return toast('الحد الأقصى للتعليق 2000 حرف');
  const button=$('addComment');button.disabled=true;const {error}=await sb.from('comments').insert(Object.assign({post_id:activePostId,author_id:user.id,body},window.rimCommentExtra?window.rimCommentExtra(activePostId):{}));button.disabled=false;
- if(error){toast('تعذر نشر التعليق: '+error.message);return}input.value='';window.rimCommentSent?.();toast('تم نشر تعليقك');await loadComments(activePostId);await loadFeed();
+ if(error){toast('تعذر نشر التعليق: '+error.message);return}input.value='';window.rimCommentSent?.();toast('تم نشر تعليقك');await loadComments(activePostId);await loadFeed();await window.rimRefreshGroupPostsV139?.(activePostId);
 };
 $('rimFeedFilters')?.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{feedMode=b.dataset.filter||'all';savedMode=feedMode==='saved';$('rimFeedFilters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));loadFeed()}));
 $('mySaved')?.addEventListener('click',()=>{feedMode='saved';savedMode=true;document.querySelectorAll('#rimFeedFilters button').forEach(x=>x.classList.toggle('active',x.dataset.filter==='saved'));showTab('home');loadFeed()});
