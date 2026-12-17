@@ -55,7 +55,7 @@
       const item=pattern[index];
       try{
         gain.gain.cancelScheduledValues(context.currentTime);
-        gain.gain.setTargetAtTime(item[0]?0.038:0,context.currentTime,0.022);
+        gain.gain.setTargetAtTime(item[0]?0.058:0,context.currentTime,0.022);
       }catch(_){}
       if(mode==='incoming'&&item[0]){
         try{if(navigator.vibrate)navigator.vibrate([420,140,420]);}catch(_){}
@@ -67,5 +67,14 @@
     };
     step();
   }
+  let gestureBound=false;
+  function bindGestureUnlock(){
+    if(gestureBound||typeof document==='undefined')return;
+    gestureBound=true;
+    const onGesture=()=>{void unlock();};
+    document.addEventListener('pointerdown',onGesture,{once:true,capture:true,passive:true});
+    document.addEventListener('keydown',onGesture,{once:true,capture:true});
+  }
+  bindGestureUnlock();
   window.rimCallToneV131={start,stop,unlock};
 })();
