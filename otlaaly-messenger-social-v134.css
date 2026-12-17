@@ -434,3 +434,7 @@ html[data-theme="dark"] #groups #ghHub .gh-post-card .poststats{border-color:#34
 #chatBody .rim-group-sender-name-v139{display:block;margin:0 0 5px;color:#138b68;font-size:11px;font-weight:900}
 html[data-theme="dark"] #chatView.rim-group-chat-v139 #chatAvatar.rim-group-chat-avatar-v139{background:#234538;color:#bcebd4;border-color:#2c8b68}
 html[data-theme="dark"] #chatBody .rim-group-sender-name-v139{color:#79d8b1}
+
+.rim-story-content{position:relative}
+.rim-story-play-button-v139{position:absolute;z-index:3;top:50%;left:50%;transform:translate(-50%,-50%);min-height:46px;padding:10px 20px;border:1px solid rgba(255,255,255,.55);border-radius:28px;background:rgba(7,15,13,.78);color:#fff;font-size:15px;font-weight:850;box-shadow:0 7px 28px rgba(0,0,0,.28)}
+.rim-story-play-button-v139[hidden]{display:none!important}
