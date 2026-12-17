@@ -231,3 +231,52 @@ html[data-theme="dark"] #groups .gh-about-meta span{background:#203a31;color:#d6
 #rimOutboxDialog.rim-outbox-dialog{width:min(94vw,620px);max-height:min(88dvh,760px)}
 
 #rimOutboxDialog.rim-outbox-dialog{width:min(94vw,620px);max-height:min(88dvh,760px)}
+
+/* v137 — Facebook-style community landing and clear group cards */
+#groups .gh-community-hero{display:grid;gap:0;overflow:hidden;border:1px solid var(--line);border-radius:20px;background:var(--surface,#fff);box-shadow:0 8px 24px rgba(5,42,28,.06)}
+#groups .gh-community-cover{position:relative;height:clamp(130px,28vw,230px);overflow:hidden;background:linear-gradient(125deg,#075b45,#0e8c67 55%,#d6b24d)}
+#groups .gh-community-cover>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#groups .gh-community-cover-fallback{display:grid;place-items:center;width:100%;height:100%;font-size:54px;color:rgba(255,255,255,.9);text-shadow:0 3px 16px rgba(0,0,0,.2)}
+#groups .gh-community-identity{display:flex;align-items:center;gap:12px;padding:14px 16px 16px}
+#groups .gh-community-avatar{display:grid;place-items:center;flex:none;width:58px;height:58px;margin-top:-34px;border:4px solid var(--surface,#fff);border-radius:18px;background:#e3f4eb;color:#087653;font-size:22px;font-weight:900;box-shadow:0 4px 16px rgba(0,0,0,.12)}
+#groups .gh-community-details{display:grid;gap:6px;min-width:0;flex:1}
+#groups .gh-community-title{margin:0!important;font-size:20px!important;line-height:1.25}
+#groups .gh-community-description{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+#groups .gh-community-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+#groups .gh-community-meta span{padding:5px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px}
+#groups .gh-community-tabs{margin-top:12px!important;padding:8px 0!important;border-bottom:1px solid var(--line)}
+#groups .gh-community-tabs button{font-weight:800}
+#groups .gh-compose-card{display:grid;gap:10px;padding:13px;border:1px solid var(--line);border-radius:17px;background:var(--surface,#fff);box-shadow:0 4px 15px rgba(5,42,28,.04)}
+#groups .gh-compose-prompt{display:flex;align-items:center;gap:10px}
+#groups .gh-compose-avatar{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:50%;background:#e5f3eb;color:#087653;font-weight:900}
+#groups .gh-compose-trigger{flex:1;min-height:44px;padding:10px 14px;border:1px solid var(--line);border-radius:24px;background:var(--bg,#f5f7f5);color:var(--muted);text-align:right}
+#groups .gh-compose-publish{justify-self:stretch;min-height:40px}
+#groups .gh-post-card{box-shadow:0 3px 12px rgba(5,42,28,.035)}
+#groups .gh-post-card .rim-explore-person{align-items:center}
+#groups .gh-post-card .rim-pg-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:9px;border-top:1px solid var(--line)}
+#groups .gh-post-card .rim-pg-actions button{min-height:36px;border-radius:18px}
+#groups .gh-about-cover{height:clamp(120px,26vw,210px);border-radius:13px}
+#groups .gh-about-cover img{width:100%;height:100%;object-fit:cover}
+#groups .gh-member-search{width:100%;min-height:42px;margin:8px 0 4px;padding:9px 13px;border:1px solid var(--line);border-radius:13px;background:var(--surface,#fff);color:var(--ink)}
+#groups .rim-group-card{display:grid;grid-template-columns:1fr;overflow:hidden;margin:12px 0;border:1px solid var(--line);border-radius:18px;background:var(--surface,#fff);box-shadow:0 5px 18px rgba(5,42,28,.055)}
+#groups .rim-group-card .rim-group-cover{position:relative;height:clamp(100px,25vw,168px);overflow:hidden;background:linear-gradient(130deg,#075b45,#0b8d68 58%,#d4b04b)}
+#groups .rim-group-card .rim-group-cover img{display:block;width:100%;height:100%;object-fit:cover}
+#groups .rim-group-card .rim-group-cover>span{position:absolute;inset:auto 14px 10px auto;display:grid;place-items:center;width:44px;height:44px;border:3px solid #fff;border-radius:14px;background:#e3f4eb;color:#087653;font-size:23px;box-shadow:0 3px 10px rgba(0,0,0,.12)}
+#groups .rim-group-card .rim-group-content{display:grid;gap:7px;padding:13px 14px}
+#groups .rim-group-card .rim-group-content>b{font-size:16px;font-weight:900}
+#groups .rim-group-card .rim-group-content>p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+#groups .rim-group-card .rim-group-content>small{color:var(--muted);font-size:10px}
+#groups .rim-group-card .rim-group-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:5px}
+#groups .rim-group-card .rim-group-actions button{min-height:38px;flex:1 1 auto;border-radius:18px}
+#messages .rim-inbox-heading .rim-outbox-status{display:inline-flex;align-items:center;gap:5px;margin-inline-start:auto;padding:5px 10px;border:1px solid var(--line);border-radius:16px;color:var(--muted);font-size:10px;font-weight:700;pointer-events:none;user-select:none}
+#messages .rim-inbox-heading .rim-outbox-status b{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:99px;background:#e9f3ed;color:#087653;font-size:10px}
+html[data-theme="dark"] #groups .gh-community-hero,html[data-theme="dark"] #groups .gh-compose-card,html[data-theme="dark"] #groups .rim-group-card{background:#172534;border-color:#34475a}
+html[data-theme="dark"] #groups .gh-community-avatar,html[data-theme="dark"] #groups .gh-compose-avatar{background:#203a31;color:#d6f2e1}
+html[data-theme="dark"] #groups .gh-compose-trigger{background:#101c26;color:#d3e1da;border-color:#34475a}
+html[data-theme="dark"] #messages .rim-inbox-heading .rim-outbox-status b{background:#203a31;color:#d6f2e1}
+@media(max-width:560px){
+ #groups .gh-community-identity{align-items:flex-start}
+ #groups .gh-community-avatar{width:50px;height:50px;border-radius:15px}
+ #groups .gh-community-title{font-size:18px!important}
+ #groups .rim-group-card .rim-group-actions button{flex:1 1 calc(50% - 8px)}
+}
