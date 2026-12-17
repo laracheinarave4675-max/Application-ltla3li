@@ -1159,7 +1159,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   const callQualityPanel=document.createElement('small');
   callQualityPanel.id='rimCallQualityV132';
   callQualityPanel.hidden=true;
-  callQualityPanel.style.cssText='display:block;padding:7px 12px;color:#577064;font-size:10px;line-height:1.6;text-align:center;direction:ltr';
+  callQualityPanel.style.cssText='padding:7px 12px;color:#577064;font-size:10px;line-height:1.6;text-align:center;direction:ltr';
   callQualityPanel.textContent='جار قياس جودة الاتصال…';
   callDialog.querySelector('.rim-call-heading')?.insertAdjacentElement('afterend',callQualityPanel);
   callDialog.addEventListener('cancel',event=>{
@@ -1247,6 +1247,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     // The hang-up button therefore reacts immediately even on slow mobile data.
     if(callDurationTimer){clearInterval(callDurationTimer);callDurationTimer=null;}
     stopCallQualityMonitor();
+    const qualityPanel=$('rimCallQualityV132');
+    if(qualityPanel){qualityPanel.hidden=true;qualityPanel.style.display='none';qualityPanel.textContent='جار قياس جودة الاتصال…';}
     if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;try{callPC.close();}catch{}callPC=null;}
     if(callLocal){callLocal.getTracks().forEach(track=>{try{track.stop();}catch{}});}
     callLocal=null;callRemote=null;callIceQueue=[];callPendingOffer=null;
@@ -1422,7 +1424,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   function startCallQualityMonitor(pc,mode){
     stopCallQualityMonitor();
     const panel=$('rimCallQualityV132');
-    if(panel)panel.hidden=false;
+    if(panel){panel.hidden=false;panel.style.display='block';}
     const sample=async()=>{
       if(callPC!==pc&&pc!==null)return;
       try{
