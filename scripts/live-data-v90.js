@@ -300,7 +300,21 @@ async function searchChatPeople(term=''){
 async function newConversation(){if(!user){$('authOpen').click();return}$('chatPeopleSearch').value='';$('newChatDialog').showModal();await searchChatPeople('')}
 $('chatPeopleSearch').addEventListener('input',()=>searchChatPeople($('chatPeopleSearch').value));
 $('chatSearch').addEventListener('input',applyChatFilters);
-$('rimChatFilters')?.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{chatFilter=b.dataset.filter||'all';$('chatList').dataset.filter=chatFilter;$('rimChatFilters').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));applyChatFilters()}));
+$('rimChatFilters')?.addEventListener('click',event=>{
+ const button=event.target?.closest?.('button[data-filter]');
+ if(!button)return;
+ event.preventDefault();
+ const host=$('chatList');if(!host)return;
+ chatFilter=button.dataset.filter||'all';
+ host.dataset.filter=chatFilter;
+ host.dataset.view='';
+ $('rimChatFilters').querySelectorAll('button[data-filter]').forEach(item=>{
+  const active=item===button;
+  item.classList.toggle('active',active);
+  item.setAttribute('aria-pressed',String(active));
+ });
+ void applyChatFilters();
+});
 
 async function sendLiveMessage(){
  const input=$('messageDraft'),body=(input?.value||'').trim(),file=$('messageFile')?.files?.[0];
