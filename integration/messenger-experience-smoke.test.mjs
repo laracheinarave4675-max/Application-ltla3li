@@ -106,7 +106,11 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     calls = await page.evaluate(() => window.__calls);
     assert.ok(calls.some(item => item.kind === 'group-creator' && item.source === 'groups'), 'Home shortcut should create a social community');
 
-    // Open the chat, verify the back control is not doubled or overlapped, then return to the inbox.
+    // Re-enter Messenger, open the chat, and verify the back control in the active screen.
+    await page.evaluate(() => {
+      document.getElementById('home').classList.remove('active');
+      document.getElementById('messages').classList.add('active');
+    });
     await page.locator('.rim-chat-layout').evaluate(node => { node.dataset.chatOpen = '1'; });
     await page.locator('#chatView').evaluate(node => { node.hidden = false; });
     const header = await page.locator('#messages .rim-chat-header').evaluate(node => {
