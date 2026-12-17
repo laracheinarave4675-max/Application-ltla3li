@@ -17,7 +17,7 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
       <section id="messages" class="screen active rim-chat-fullscreen">
        <div class="rim-chat-layout" data-chat-open="0">
         <aside class="rim-inbox">
-         <div class="rim-inbox-heading"><b>المحادثات</b><span id="chatTotal">4</span><button id="rimOutboxOpen">الصادر</button><button id="rimNewGroupChatV133">إنشاء مجموعة محادثة</button><button id="rimNewChatV85">محادثة جديدة</button></div>
+         <div class="rim-inbox-heading"><b>المحادثات</b><span id="chatTotal" class="rim-counter">4</span><span id="rimOutboxStatus" class="rim-outbox-status"><span>معلّقة</span><b id="pendingCountBadge">0</b></span><button id="rimNewGroupChatV133" class="rim-new-group-chat-v133">إنشاء مجموعة محادثة</button><button id="rimNewChatV85" class="rim-new-chat-v85">محادثة جديدة</button></div>
          <div id="rimInboxPeople"><button class="rim-inbox-person rim-inbox-own-story"><span class="rim-inbox-avatar"><span class="rim-inbox-story-plus">＋</span></span></button></div>
          <div id="chatList"></div>
         </aside>
@@ -105,10 +105,22 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     assert.ok(calls.some(item => item.kind === 'direct-chat'), 'New chat should open the direct-chat flow');
     assert.ok(calls.some(item => item.kind === 'group-creator' && item.source === 'messages'), 'Messenger group button should create a private chat group');
 
-    // Messenger has a separate exit-to-home action; the community shortcut lives on the home screen.
-    await page.locator('#rimExitMessengerV135').waitFor({ state: 'visible' });
-    await page.locator('#rimExitMessengerV135').click();
-    assert.ok((await page.evaluate(() => window.__calls)).some(item => item.kind === 'home-nav'), 'Messenger exit should navigate home');
+    // The inbox header has no redundant close button; actions must fit without overlapping.
+    assert.equal(await page.locator('#rimExitMessengerV135').count(), 0, 'Inbox must not show a close-to-home control');
+    const headerLayout = await page.locator('#messages .rim-inbox-heading').evaluate(node => {
+      const items = Array.from(node.children).map(item => ({id:item.id||item.tagName,rect:item.getBoundingClientRect()}));
+      const overlaps = [];
+      for(let a=0;a<items.length;a++)for(let b=a+1;b<items.length;b++){
+        const x=items[a].rect,y=items[b].rect;
+        if(Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1)overlaps.push([items[a].id,items[b].id]);
+      }
+      return {items:items.map(item=>({id:item.id,x:item.rect.x,width:item.rect.width})),overlaps};
+    });
+    assert.deepEqual(headerLayout.overlaps, [], 'Inbox title, counters and creation controls must not overlap');
+    assert.ok(headerLayout.items.some(item=>item.id==='rimNewChatV85'), 'Direct-chat action remains visible');
+    assert.ok(headerLayout.items.some(item=>item.id==='rimNewGroupChatV133'), 'Group-chat action remains visible');
+
+    // The community shortcut lives on the home screen and remains a distinct flow.
     await page.locator('#rimHomeCreateCommunity').click();
     calls = await page.evaluate(() => window.__calls);
     assert.ok(calls.some(item => item.kind === 'group-creator' && item.source === 'groups'), 'Home shortcut should create a social community');
