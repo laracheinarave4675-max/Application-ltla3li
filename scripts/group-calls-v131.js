@@ -409,6 +409,16 @@
     return tile;
   }
 
+  function syncTileCameraState(tile, cameraOn) {
+    const video = tile?.querySelector('video');
+    const avatar = tile?.querySelector('.rim-gc-avatar');
+    if (!video) return;
+    const tracks = video.srcObject?.getVideoTracks?.() || [];
+    const visible = cameraOn !== false && tracks.some(track => track.readyState === 'live' && track.enabled);
+    video.hidden = !visible;
+    if (avatar) avatar.hidden = visible;
+  }
+
   function renderParticipants() {
     const ctx = callContext;
     if (!ctx) return;
@@ -427,12 +437,14 @@
     if (ownTile) {
       const hand = ownTile.querySelector('.rim-gc-hand');
       if (hand) hand.hidden = !ctx.handRaised;
+      syncTileCameraState(ownTile, !!ctx.localStream.getVideoTracks().some(track => track.enabled));
     }
     participants.forEach(participant => {
       if (participant.user_id === ctx.user.id) return;
       const tile = createTile(participant.user_id, participant.display_name || 'عضو اطلعلي', false);
       const hand = tile?.querySelector('.rim-gc-hand');
       if (hand) hand.hidden = !participant.hand_raised;
+      syncTileCameraState(tile, participant.camera_on !== false);
     });
     for (const peerId of ctx.peers.keys()) {
       if (!participants.some(participant => participant.user_id === peerId)) closePeer(peerId);
@@ -491,6 +503,7 @@
           const video = tile.querySelector('video');
           if (video) {
             video.srcObject = entry.stream;
+            syncTileCameraState(tile, participant?.camera_on !== false);
             try { await video.play(); } catch (error) { console.warn('[group-call] video autoplay blocked', error); }
           }
         } else {
