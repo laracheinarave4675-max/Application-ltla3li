@@ -676,7 +676,11 @@ $('rimNewChat')?.addEventListener('click',newConversation);
 
 
 $('backChats')?.addEventListener('click',async()=>{
-  activeConversation=null;$('chatView').hidden=true;$('chatList').hidden=false;
+  activeConversation=null;activeIsGroup=false;activeGroupId=null;activeTitle='';
+  $('chatView').hidden=true;$('chatList').hidden=false;
+  const layout=$('messages')?.querySelector('.rim-chat-layout');
+  if(layout)layout.dataset.chatOpen='0';
+  document.body.classList.remove('rim-messenger-conversation-open');
   if(activeChannel){await sb.removeChannel(activeChannel);activeChannel=null}
   await loadChats();
 });

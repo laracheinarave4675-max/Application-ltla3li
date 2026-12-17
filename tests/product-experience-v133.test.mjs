@@ -13,6 +13,9 @@ const messenger=read('../scripts/messenger-social-v134.js');
 const messengerCss=read('../otlaaly-messenger-social-v134.css');
 const groupHub=read('../otlaaly-groups-hub-v99.js');
 const sw=read('../sw.js');
+const storyViews=read('../otlaaly-story-views-v118.js');
+const interactions=read('../scripts/experience-interactions-v135.js');
+const experienceCss=read('../otlaaly-experience-v135.css');
 
 test('composer exposes publisher and group audience controls',()=>{
  assert.match(html,/id="postPublisher"/);
@@ -116,8 +119,8 @@ test('outbox is accessible from inbox header rather than reducing inbox height',
  assert.match(messenger,/rimOutboxOpen/);
  assert.match(messengerCss,/rim-outbox-dialog/);
 });
-test('service worker caches v134 messenger assets',()=>{
- assert.match(sw,/otlaaly-shell-v134/);
+test('service worker caches the current v135 shell and Messenger assets',()=>{
+ assert.match(sw,/otlaaly-shell-v135/);
  assert.match(sw,/messenger-social-v134\.js/);
  assert.match(sw,/otlaaly-messenger-social-v134\.css/);
 });
@@ -125,4 +128,40 @@ test('Messenger new buttons are styled with mobile and dark-theme states',()=>{
  assert.match(css,/rim-new-group-chat-v133/);
  assert.match(messengerCss,/data-theme="dark"/);
  assert.match(messengerCss,/@media\(max-width:760px\)/);
+});
+
+test('story composer uses the active story-create dialog and supports image and video uploads',()=>{
+ assert.match(html,/id="storyCreateFile"/);
+ assert.match(html,/id="storyCreatePreview"/);
+ assert.ok(html.includes('accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"'));
+ assert.match(interactions,/rimOpenStoryComposerV135/);
+ assert.ok(interactions.includes("storage.from('rim-posts').upload"));
+ assert.ok(interactions.includes('expires_at:new Date(Date.now()+24*60*60*1000).toISOString()'));
+ assert.match(messenger,/storyDeleteV135/);
+ assert.match(storyViews,/storyDeleteV135/);
+ assert.equal((html.match(/id="storyCreateDialog"/g)||[]).length,1);
+ assert.equal((html.match(/id="storyDeleteV135"/g)||[]).length,1);
+});
+test('Messenger exposes distinct exit-to-home and return-to-inbox actions',()=>{
+ assert.match(interactions,/rimExitMessengerV135/);
+ assert.match(interactions,/rimNewGroupChatV133/);
+ assert.ok(interactions.includes("rimOpenGroupCreator('messages')"));
+ assert.ok(interactions.includes('#bottomNav [data-tab="home"]'));
+ assert.ok(live.includes("layout.dataset.chatOpen='0'"));
+ assert.match(html,/data-tab="groups"/);
+ assert.match(html,/rimHomeCreateCommunity/);
+});
+test('home, community, direct-chat and post composer entry points stay distinct',()=>{
+ assert.match(interactions,/rimInboxPeople .*rim-inbox-own-story .*rim-inbox-story-plus/);
+ assert.match(interactions,/rimHomeCreateCommunity/);
+ assert.match(button,/rimOpenGroupCreator/);
+ assert.match(html,/id="postDialog"/);
+ assert.match(html,/id="postImage"/);
+ assert.match(html,/id="rimNewGroup"/);
+});
+test('dark mode overrides blue-gray Messenger surfaces with neutral charcoal and green accents',()=>{
+ assert.match(experienceCss,/--o-bg:#0c0d0f/);
+ assert.match(experienceCss,/background:#0f1011!important/);
+ assert.match(experienceCss,/background:#141618!important/);
+ assert.match(experienceCss,/--o-brand:#07845f/);
 });
