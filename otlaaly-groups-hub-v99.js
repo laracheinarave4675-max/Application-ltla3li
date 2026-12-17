@@ -213,14 +213,7 @@ async function tabPosts(body,my){
    else if(navigator.clipboard){try{await navigator.clipboard.writeText(shareText+' '+url);toast('نُسخ رابط المنشور')}catch(error){toast(url)}}
    else toast(url);
   });
-  var save=btn('','☆ حفظ',async function(){
-   save.disabled=true;
-   var result=await sb.from('saved_posts').insert({post_id:p.id,user_id:uid});
-   save.disabled=false;
-   if(result.error&&result.error.code!=='23505'){toast('تعذر حفظ المنشور: '+result.error.message);return}
-   save.textContent='★ محفوظ';save.classList.add('saved');
-  });
-  actions.append(like,comment,share,save);card.append(actions);body.append(card);
+  actions.append(like,comment,share);card.append(actions);body.append(card);
  });
 }
 async function tabAbout(body,my){
