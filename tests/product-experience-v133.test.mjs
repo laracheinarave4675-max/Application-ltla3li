@@ -70,7 +70,7 @@ test('chat information button loads actual conversation and group metadata',()=>
  assert.match(live,/from\('group_members'\)\.select\('user_id,role,joined_at,profiles/);
  assert.match(html,/id="chatInfoSummary"/);
  assert.match(html,/id="chatInfoMembers"/);
- assert.match(live,/addMembers/);
+ assert.match(messenger,/rimOpenChatGroupAddMembers/);
 });
 test('Facebook-style group hub has dedicated about and members view',()=>{
  assert.match(groupHub,/\['about','حول والأعضاء'\]/);
