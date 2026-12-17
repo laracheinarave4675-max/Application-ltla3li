@@ -1322,6 +1322,25 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     return stun;
   }
   window.rimLoadCallIceServersV130 = loadCallIceServers;
+  function recordCallAudioSettings(stream, source){
+    const track=stream?.getAudioTracks?.()[0];
+    if(!track)return null;
+    const settings=typeof track.getSettings==='function'?track.getSettings():{};
+    const capabilities=typeof track.getCapabilities==='function'?track.getCapabilities():{};
+    const snapshot={
+      source:source||'call',
+      echoCancellation:typeof settings.echoCancellation==='boolean'?settings.echoCancellation:null,
+      noiseSuppression:typeof settings.noiseSuppression==='boolean'?settings.noiseSuppression:null,
+      autoGainControl:typeof settings.autoGainControl==='boolean'?settings.autoGainControl:null,
+      channelCount:settings.channelCount??null,
+      echoCancellationSupported:Array.isArray(capabilities.echoCancellation)?capabilities.echoCancellation.slice():null
+    };
+    window.rimCallAudioProcessingV131=snapshot;
+    console.info('[call] active microphone processing settings',snapshot);
+    if(snapshot.echoCancellation===false)console.warn('[call] device/browser did not enable echo cancellation');
+    return snapshot;
+  }
+  window.rimRecordCallAudioSettingsV131=recordCallAudioSettings;
   async function setupPeerConnection(type){
     callDialog.dataset.mode=type;
     callDialog.dataset.callRole='outgoing';
@@ -1333,7 +1352,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       iceServers:await loadCallIceServers(),
       iceCandidatePoolSize:2
     });
-    callLocal=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'});
+    callLocal=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:type==='video'});
+    recordCallAudioSettings(callLocal,'direct');
     if(!callLocal.getAudioTracks().length)throw new Error('لم يمنح المتصفح إذن الميكروفون');
     if(type==='video'&&!callLocal.getVideoTracks().length)throw new Error('لم يتم تشغيل الكاميرا');
     callRemote=new MediaStream();
@@ -1353,6 +1373,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         try{await remoteVideo.play();}catch(error){console.warn('[call] remote video autoplay was blocked',error);}
         const remoteAudio=$('rimRemoteAudioV50');
         remoteAudio.srcObject=callRemote;
+        remoteAudio.volume=0.9;
         remoteAudio.muted=callSpeakerMuted;
         try{await remoteAudio.play();}catch(error){callSpeakerMuted=true;remoteAudio.muted=true;updateCallMediaButtons();console.warn('[call] remote audio autoplay was blocked; waiting for speaker button',error);}
         if(callRemote.getVideoTracks().length||event.track.kind==='video'){
@@ -1367,6 +1388,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         $('rimCallHintV88').textContent='تم ربط مسار الصوت من الطرف الآخر.';
         const remoteAudio=$('rimRemoteAudioV50');
         remoteAudio.srcObject=callRemote;
+        remoteAudio.volume=0.9;
         remoteAudio.muted=callSpeakerMuted;
         try{await remoteAudio.play();}catch(error){callSpeakerMuted=true;remoteAudio.muted=true;updateCallMediaButtons();console.warn('[call] remote audio autoplay was blocked; waiting for speaker button',error);}
       }
