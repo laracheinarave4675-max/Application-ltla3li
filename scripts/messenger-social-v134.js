@@ -139,10 +139,26 @@
   const dialog=storyDialog();if(!dialog)return;
   if(!dialog.open)dialog.showModal();void renderCurrentStory();
  }
+ function storyUserOrder(){
+  const me=currentUser(),available=new Set(storyRows.map(row=>row.user_id)),order=[];
+  if(me?.id&&available.has(me.id))order.push(me.id);
+  const accepted=acceptedFriendIds();
+  const friends=(window.rimGetFriends?.()||[]).filter(person=>person?.id&&person.id!==me?.id&&accepted.has(person.id)&&available.has(person.id));
+  const latest=userId=>Math.max(0,...storyOwnerRows(userId).map(row=>new Date(row.created_at).getTime()||0));
+  friends.sort((a,b)=>latest(b.id)-latest(a.id)||(a.display_name||'').localeCompare(b.display_name||'','ar'));
+  friends.forEach(person=>{if(!order.includes(person.id))order.push(person.id)});
+  return order;
+ }
  function moveStory(direction){
+  if(direction!==1&&direction!==-1)return;
   const rows=storyOwnerRows(activeStoryUser),next=storyIndex+direction;
-  if(next<0||next>=rows.length)return;
-  storyIndex=next;void renderCurrentStory();
+  if(next>=0&&next<rows.length){storyIndex=next;void renderCurrentStory();return}
+  const owners=storyUserOrder(),ownerIndex=owners.indexOf(activeStoryUser),nextOwner=owners[ownerIndex+direction];
+  if(!nextOwner){if(direction>0)storyDialog()?.close();return}
+  activeStoryUser=nextOwner;
+  const nextRows=storyOwnerRows(nextOwner);
+  storyIndex=direction>0?0:Math.max(0,nextRows.length-1);
+  void renderCurrentStory();
  }
  async function openAddMembers(conversationId){
   const me=currentUser();if(!me||!validId(conversationId))return;
@@ -186,10 +202,18 @@
  $('storyViewerNext')?.addEventListener('click',()=>moveStory(1));
  document.addEventListener('keydown',event=>{
   if(!storyDialog()?.open)return;
-  if(event.key==='ArrowRight')moveStory(-1);
-  if(event.key==='ArrowLeft')moveStory(1);
+  if(event.key==='ArrowRight')moveStory(1);
+  if(event.key==='ArrowLeft')moveStory(-1);
  });
- $('storyViewerDialog')?.addEventListener('click',event=>{if(event.target===$('storyViewerDialog'))$('storyViewerDialog').close()});
+ $('storyViewerDialog')?.addEventListener('click',event=>{
+  const dialog=$('storyViewerDialog'),target=event.target?.nodeType===1?event.target:event.target?.parentElement;
+  if(!dialog||!target)return;
+  if(target===dialog){dialog.close();return}
+  if(!target.closest('#storyViewerContent'))return;
+  if(target.closest('button,video,audio,input,textarea,select,a,[role="button"]'))return;
+  const rect=dialog.getBoundingClientRect();
+  moveStory(event.clientX>=rect.left+rect.width/2?1:-1);
+ });
  const pending=$('pendingCount');
  if(pending)new MutationObserver(()=>{const badge=$('pendingCountBadge');if(badge)badge.textContent=(pending.textContent.match(/\d+/)||['0'])[0]}).observe(pending,{childList:true,characterData:true,subtree:true});
  window.addEventListener('rim:friends-loaded',()=>void loadInboxStories());
