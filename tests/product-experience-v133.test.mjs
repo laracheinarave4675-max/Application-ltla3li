@@ -211,12 +211,13 @@ test('chat filters apply unread, group and archive predicates to visible rows',(
  assert.match(messengerCss,/#messages \.rim-chat-row\[hidden\]\{display:none!important\}/);
 });
 test('Messenger group info stays inside the options sheet and includes real member management',()=>{
- assert.ok(live.includes("id='rimChatGroupInfoPageV139'"));
+ assert.ok(live.includes("groupInfoPage.id='rimChatGroupInfoPageV139'"));
  assert.ok(live.includes("actions.addEventListener('click',event=>"));
  assert.ok(live.includes("window.rimOpenChatGroupDetailsV139"));
  assert.ok(live.includes("conversation_members').select('user_id,joined_at,profiles"));
  assert.ok(live.includes("conversation_members').insert(ids.map(user_id=>({conversation_id:conversationId,user_id}))"));
- assert.ok(live.includes("groupInfoPage.dataset.page"));
+ assert.ok(live.includes("actions.dataset.page='group-info'"));
+ assert.ok(live.includes("rimGroupInlineChoiceV139"));
  assert.ok(interactions.includes("window.rimActiveConversationIsGroup?window.rimOpenChatGroupDetailsV139:window.rimShowChatInfo"));
  assert.doesNotMatch(live,/openInfoAfterActionsClose/);
 });
