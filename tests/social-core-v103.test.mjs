@@ -17,6 +17,8 @@ const comments = read('otlaaly-comments-v110.js');
 const pageMigration = read('supabase/migrations/20261203112547_social_pages_and_post_audience_v103.sql');
 const repostMigration = read('supabase/migrations/20261203113115_social_feed_reposts_and_page_bootstrap_v103.sql');
 const audienceMigration = read('supabase/migrations/20261216071827_v120_advanced_audiences.sql');
+const scopeGuardMigration = read('supabase/migrations/20261203112547_social_pages_and_post_audience_v103.sql');
+const scopeGuardExecutionMigration = read('supabase/migrations/20261203113335_restrict_post_scope_trigger_execution_v103.sql');
 const followMigration = read('supabase/migrations/20261213120000_v110_follows_comment_replies_likes.sql');
 
 test('the active Pages directory is wired separately from personal profile and cached offline', () => {
@@ -84,6 +86,14 @@ test('follow, comment replies and comment likes use their active v110 modules', 
   assert.ok(followMigration.includes('create table if not exists public.user_follows'));
   assert.ok(followMigration.includes('parent_id'));
   assert.ok(followMigration.includes('comment_likes'));
+});
+
+test('post scope is enforced by an active database trigger, not only the browser composer', () => {
+  assert.ok(scopeGuardMigration.includes('CREATE TRIGGER posts_guard_scope_v103 BEFORE INSERT OR UPDATE'));
+  assert.ok(scopeGuardMigration.includes('NOT private.is_group_member(NEW.group_id)'));
+  assert.ok(scopeGuardMigration.includes('NOT private.can_publish_page(NEW.page_id)'));
+  assert.ok(scopeGuardMigration.includes("NEW.visibility<>'group'"));
+  assert.ok(scopeGuardExecutionMigration.includes('REVOKE ALL ON FUNCTION private.guard_post_scope_v103() FROM PUBLIC,anon,authenticated'));
 });
 
 test('advanced audience database policies bind custom lists to the author and current friendships', () => {
