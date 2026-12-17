@@ -169,9 +169,8 @@ async function loadChats(){
  const last=new Map();(messages.data||[]).forEach(m=>{if(!last.has(m.conversation_id))last.set(m.conversation_id,m)});
  host.innerHTML='';
  convs.forEach(c=>{
-  const arr=peers.get(c.id)||[],peer=arr[0]?.profile||{},title=c.is_group?(c.title||'مجموعة اطلعلي'):(peer.display_name||'محادثة جديدة'),m=last.get(c.id),readAt=readMap.has(c.id)?new Date(readMap.get(c.id)).getTime():0;
+  const arr=peers.get(c.id)||[],peer=arr[0]?.profile||{},isGroupChat=!!(c.is_group||c.group_id||arr.length>1),title=isGroupChat?(c.title||'مجموعة اطلعلي'):(peer.display_name||'محادثة جديدة'),m=last.get(c.id),readAt=readMap.has(c.id)?new Date(readMap.get(c.id)).getTime():0;
   const unread=(messages.data||[]).filter(x=>x.conversation_id===c.id&&x.sender_id!==user.id&&new Date(x.created_at).getTime()>readAt).length;
-  const isGroupChat=!!(c.is_group||c.group_id||arr.length>1);
   const row=document.createElement('button');row.type='button';row.className='chatrow rim-chat-row';row.style.width='100%';row.style.border='0';row.dataset.group=isGroupChat?'1':'0';row.dataset.unread=unread?'1':'0';row.dataset.peerId=isGroupChat?'':(arr[0]?.user_id||'');row.dataset.conversationId=c.id;
   const av=document.createElement('div');av.className='avatar';if(!c.is_group&&arr[0]?.user_id){av.dataset.rimProfileId=arr[0].user_id;av.tabIndex=0;av.setAttribute('role','button')}paintAvatar(av,c.is_group?null:peer.avatar_path,title);
   const info=document.createElement('div');info.className='rim-chat-row-info';if(!c.is_group&&arr[0]?.user_id){info.dataset.rimProfileId=arr[0].user_id;info.tabIndex=0;info.setAttribute('role','button')}const name=document.createElement('b');name.textContent=title;
