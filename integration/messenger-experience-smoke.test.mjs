@@ -80,7 +80,8 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     await page.addStyleTag({ path: 'otlaaly-messenger-social-v134.css' });
     await page.addStyleTag({ path: 'otlaaly-experience-v135.css' });
     await page.addStyleTag({ content: `
-      #messages.screen{display:block}
+      .screen{display:none!important}
+      .screen.active{display:block!important}
       #messages .rim-chat-layout{height:500px;min-height:0}
       #messages .rim-chat-header{min-height:62px}
       #messages .rim-chat-tools button{width:34px;height:34px}
