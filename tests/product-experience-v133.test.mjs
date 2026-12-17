@@ -136,7 +136,8 @@ test('story composer uses the active story-create dialog and supports image and 
  assert.ok(html.includes('accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"'));
  assert.match(interactions,/rimOpenStoryComposerV135/);
  assert.ok(interactions.includes("storage.from('rim-posts').upload"));
- assert.ok(interactions.includes('expires_at:new Date(Date.now()+24*60*60*1000).toISOString()'));
+ assert.ok(interactions.includes('Let PostgreSQL apply its server-clock 24-hour expires_at default.'));
+ assert.ok(!interactions.includes('expires_at:new Date('));
  assert.match(messenger,/storyDeleteV135/);
  assert.match(storyViews,/storyDeleteV135/);
  assert.equal((html.match(/id="storyCreateDialog"/g)||[]).length,1);

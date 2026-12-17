@@ -85,7 +85,7 @@
     if(uploaded.error)throw uploaded.error;
    }
    setStoryStatus('جارٍ حفظ القصة...');
-   const row={id:crypto.randomUUID(),user_id:me.id,body,expires_at:new Date(Date.now()+24*60*60*1000).toISOString()};
+   const row={id:crypto.randomUUID(),user_id:me.id,body}; // Let PostgreSQL apply its server-clock 24-hour expires_at default.
    if(mediaPath)row.media_path=mediaPath;
    const saved=await sb.from('stories').insert(row);
    if(saved.error)throw saved.error;

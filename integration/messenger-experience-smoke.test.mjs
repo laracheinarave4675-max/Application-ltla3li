@@ -76,9 +76,12 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
         from(table) {
           return {
             insert: async row => {
-              window.__calls.push({ kind: 'table-insert', table, row });
+              const persistedRow = table === 'stories' && !Object.hasOwn(row, 'expires_at')
+                ? { ...row, expires_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() }
+                : row;
+              window.__calls.push({ kind: 'table-insert', table, row: persistedRow, submittedRow: row });
               if (table === 'stories' && window.__failStoryInsert) return { data: null, error: { message: 'mock insert failure' } };
-              return { data: row, error: null };
+              return { data: persistedRow, error: null };
             }
           };
         }
@@ -171,6 +174,8 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     assert.equal(upload?.type, 'video/webm');
     assert.equal(savedStory?.media_path, upload?.path);
     assert.equal(savedStory?.body, 'لقطة من اليوم');
+    const submittedStory = calls.find(item => item.kind === 'table-insert' && item.table === 'stories')?.submittedRow;
+    assert.equal(Object.hasOwn(submittedStory || {}, 'expires_at'), false, 'The database default must set expiry using its own clock');
     assert.ok(new Date(savedStory?.expires_at).getTime() > Date.now());
     assert.ok(new Date(savedStory?.expires_at).getTime() <= Date.now() + 24 * 60 * 60 * 1000 + 5000);
     assert.equal(await page.locator('#storyCreateDialog').evaluate(node => node.open), false);
