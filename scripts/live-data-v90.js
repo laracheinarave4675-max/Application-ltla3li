@@ -416,16 +416,6 @@ function renderGroups(){
  });
 }
 window.rimRefreshGroups=loadGroups;
-async function openGroupChat(group){
- if(!user||!joinedGroups.has(group.id)){toast('انضم إلى المجموعة أولاً');return}
- const find=await sb.from('conversations').select('id').eq('group_id',group.id).eq('is_group',true).eq('title',group.name).maybeSingle();if(find.error){toast('تعذر فتح المحادثة الرئيسية للمجموعة: '+find.error.message);return}
- let id=find.data?.id;
- if(!id){id=crypto.randomUUID();const made=await sb.from('conversations').insert({id,created_by:user.id,is_group:true,title:group.name,group_id:group.id});if(made.error){toast('تعذر إنشاء غرفة المجموعة: '+made.error.message);return}
-  const roster=await sb.from('group_members').select('user_id').eq('group_id',group.id);if(roster.error){toast('تعذر تحميل أعضاء المجموعة: '+roster.error.message);return}
-  const ids=[...new Set([user.id,...(roster.data||[]).map(x=>x.user_id)])];const added=await sb.from('conversation_members').insert(ids.map(user_id=>({conversation_id:id,user_id})));if(added.error){toast('أُنشئت المحادثة لكن تعذرت إضافة بعض الأعضاء: '+added.error.message);return}
- }else{const mine=await sb.from('conversation_members').select('user_id').eq('conversation_id',id).eq('user_id',user.id).maybeSingle();if(mine.error){toast('تعذر التحقق من عضوية المحادثة: '+mine.error.message);return}if(!mine.data){const added=await sb.from('conversation_members').insert({conversation_id:id,user_id:user.id});if(added.error){toast('تعذر الانضمام إلى محادثة المجموعة: '+added.error.message);return}}}
- await loadChats();document.querySelectorAll('.screen').forEach(x=>x.classList.remove('active'));$('messages').classList.add('active');document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x.dataset.tab==='messages'));await openConversation(id,group.name,{groupId:group.id,avatarPath:group.cover_url||null});
-}
 async function uploadGroupCover(groupId,file){
  if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024){toast('اختر صورة JPG أو PNG أو WebP لا تتجاوز 15 ميغابايت');return}
  let path=null;
