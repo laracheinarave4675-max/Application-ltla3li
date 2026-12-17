@@ -313,3 +313,6 @@ html[data-theme="dark"] #groups .rim-group-card .rim-group-content>small{color:#
  #messages .rim-inbox-heading .rim-new-group-chat-v133{flex-basis:34px!important;width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important}
  #groups .gh-post-card .posttext{font-size:15px!important;line-height:1.9!important}
 }
+/* WhatsApp-like story playback progress */
+.rim-story-progress-track i.current{width:0!important;opacity:1;transition:width .08s linear}
+.rim-story-progress-track i.done{width:100%!important}
