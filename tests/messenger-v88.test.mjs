@@ -30,7 +30,7 @@ test('local camera preview is bound to a muted video element and actively played
   const end=html.indexOf('async function applyQueuedIce()',start);
   const source=html.slice(start,end);
   new Script(source);
-  assert.ok(source.includes("getUserMedia({audio:true,video:type==='video'})"));
+  assert.ok(source.includes("getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'})"));
   assert.ok(source.includes("localVideo.srcObject=type==='video'?callLocal:null"));
   assert.ok(source.includes('localVideo.muted=true'));
   assert.ok(source.includes('await localVideo.play()'));
