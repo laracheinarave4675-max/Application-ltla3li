@@ -24,9 +24,11 @@ test('the main feed shows public, friends and own-only posts but never group pos
 
 test('the group wall posts with visibility group, is the first tab, and only the author can delete', () => {
   const js = read('otlaaly-groups-hub-v99.js');
-  assert.ok(js.includes("tab='posts'") && js.includes("[['posts','المنشورات'],['announcements'"));
-  assert.ok(js.includes("group_id:cur.id,visibility:'group'"));
-  assert.ok(js.includes("if(p.author_id===uid){"));
+  const bootstrap = read('scripts/supabase-bootstrap-v90.js');
+  assert.ok(js.includes("tab=['posts','announcements','polls','events','about']") && js.includes("[['posts','المنشورات'],['announcements'"));
+  assert.ok(js.includes("audience.value='group'") && js.includes("select.value=id"));
+  assert.ok(bootstrap.includes('group_id:groupId') && bootstrap.includes("(groupId?'group':"));
+  assert.ok(js.includes("if(p.author_id===uid)controls.append("), 'only the author receives a delete action');
   assert.ok(js.includes("eq('group_id',cur.id).eq('status','published')"));
   assert.ok(!js.includes('innerHTML'));
 });

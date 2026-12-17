@@ -27,7 +27,7 @@ test('group hub only uses group tables and the v102 RPCs, and mirrors the databa
 
 test('announcements are admin-only in the UI and a failed poll never stays open without options', () => {
   const js = read('otlaaly-groups-hub-v99.js');
-  assert.ok(js.includes("cur.role==='owner'||cur.role==='admin'"));
+  assert.ok(js.includes("cur.role==='owner'||cur.role==='moderator'"));
   assert.ok(js.includes("if(isAdmin()){"));
   assert.ok(js.includes("update({is_closed:true}).eq('id',id)"), 'rollback by closing when options fail to save');
 });

@@ -66,8 +66,11 @@ test('group administration policies protect owner and moderator capabilities', (
   assert.ok(groups.includes('function isAdmin()'));
 });
 
-test('the active Groups hub creates group posts and admin-only announcements', () => {
-  assert.ok(groups.includes("from('posts').insert({id:uuid(),author_id:uid,group_id:cur.id,visibility:'group'"));
+test('the active Groups hub uses the shared composer for group posts and retains admin-only announcements', () => {
+  assert.ok(groups.includes('async function openGroupPostComposer'));
+  assert.ok(groups.includes("audience.value='group'"));
+  assert.ok(groups.includes('select.value=id'));
+  assert.ok(groups.includes(".eq('group_id',cur.id).eq('status','published')"));
   assert.ok(groups.includes("from('group_announcements')"));
   assert.ok(groups.includes('if(isAdmin())'));
   assert.ok(groups.includes("['posts','المنشورات']"));
