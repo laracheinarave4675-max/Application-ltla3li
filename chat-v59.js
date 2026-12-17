@@ -39,10 +39,12 @@
     if (!screen || !layout) return;
     const active = screen.classList.contains('active');
     const opened = layout.dataset.chatOpen === '1' && !!window.rimGetCurrentUser?.();
-    const full = active && opened;
+    const mobile = window.matchMedia('(max-width: 760px)').matches;
+    const conversationOpen = active && opened;
+    const full = active && (opened || mobile);
     screen.classList.toggle('rim-chat-fullscreen', full);
     document.body.classList.toggle('rim-messenger-open', active);
-    document.body.classList.toggle('rim-messenger-conversation-open', full);
+    document.body.classList.toggle('rim-messenger-conversation-open', conversationOpen);
     const back = $('backChats');
     if (back) {
       back.setAttribute('aria-label', 'العودة إلى قائمة المحادثات');
