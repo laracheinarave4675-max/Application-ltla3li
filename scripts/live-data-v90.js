@@ -107,6 +107,7 @@ async function loadFriends(){
     }
     if(!blocked.has(person.id)&&rel?.kind!=='accepted'){action('حظر','ghost',async()=>{if(!(window.rimConfirm?await window.rimConfirm('هل تريد حظر هذا العضو؟ سيُمنع التواصل بين الحسابين.','حظر'):window.confirm('هل تريد حظر هذا العضو؟ سيُمنع التواصل بين الحسابين.')))return;const res=await sb.from('user_blocks').insert({blocker_id:user.id,blocked_id:person.id});if(res.error){toast('تعذر الحظر: '+res.error.message);return}toast('تم حظر العضو');await loadFriends();await loadChats()})}action('إبلاغ عن الحساب','ghost',async()=>{const reason=window.rimPrompt?await window.rimPrompt('ما سبب الإبلاغ عن هذا الحساب؟'):window.prompt('ما سبب الإبلاغ عن هذا الحساب؟');if(!reason||reason.trim().length<3){if(reason!==null)toast('اكتب سبباً لا يقل عن 3 أحرف.');return}const res=await sb.from('reports').insert({reporter_id:user.id,target_type:'profile',target_id:person.id,reason:reason.trim().slice(0,500)});if(res.error){toast('تعذر إرسال البلاغ: '+res.error.message);return}toast('تم تسجيل البلاغ. شكراً لإبلاغنا.')});row.append(avatar,info,controls);host.append(row);
   });
+  window.dispatchEvent(new Event('rim:friends-loaded'));
 }
 
 function avatarUrl(path,bucket='rim-avatars'){if(!path)return '';if(String(path).startsWith('http://')||String(path).startsWith('https://'))return path;return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl}
