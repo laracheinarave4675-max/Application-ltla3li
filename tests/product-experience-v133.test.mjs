@@ -94,6 +94,8 @@ test('Messenger people strip displays active stories only, with a working viewer
  assert.match(html,/id="rimInboxPeople"/);
  assert.match(html,/id="storyCreateDialog"/);
  assert.match(html,/id="storyViewerDialog"/);
+ assert.match(html,/id="rimStoryDelete"/);
+ assert.match(messenger,/from\('stories'\)\.delete\(\)/);
  assert.match(messenger,/gt\('expires_at'/);
  assert.match(messenger,/activeByUser\.has\(person\.id\)/);
  assert.match(messenger,/openStoryViewer/);
