@@ -17,6 +17,8 @@ test('direct calls generate caller ringback and callee ringing, then stop on ans
   assert.ok(calls.includes("window.rimCallToneV131?.start('incoming')"));
   assert.ok(calls.includes("window.rimCallToneV131?.stop()"));
   assert.ok(calls.includes("window.rimCallToneV131?.unlock()"));
+  assert.ok(calls.includes("callStatus('يرن · تم إشعار الطرف الآخر، ننتظر قبوله…')"));
+  assert.ok(calls.includes("if(p.kind==='answer'&&callPC&&callState==='outgoing')"));
 });
 
 test('video calls use one remote audio output to avoid doubled audio and echo', () => {
@@ -38,6 +40,7 @@ test('call push notifications carry the call identity and short TTL', () => {
   assert.ok(push.includes('ttl = 90'));
   assert.ok(worker.includes('requireInteraction:isCall'));
   assert.ok(worker.includes('vibrate:isCall'));
+  assert.ok(worker.includes('rim-incoming-group-call'));
   assert.ok(client.includes("k==='call'"));
   assert.ok(client.includes("k==='group_call'"));
   assert.ok(client.includes('rimOpenCallFromNotificationV131'));
