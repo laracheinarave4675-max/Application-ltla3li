@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { readApplicationSource } from './helpers/read-application-source.mjs';
 import { Script } from 'node:vm';
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFileSync(resolve(root, path), 'utf8');
@@ -54,10 +55,10 @@ test('legal copy does not claim password recovery is unavailable', () => {
 
 test('service worker cache and HTML app version are aligned', () => {
   const sw = read('sw.js');
-  const html = readApplicationSource(root);
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v130'"));
+  const html = read('index.html');
+  const registration = read('scripts/legacy-local-shell-v90.js');
+  assertCurrentShellVersion(html, sw, registration);
   assert.ok(sw.includes("'/otlaaly-maskable-icon.svg'"));
-  assert.ok(html.includes('name="app-version" content="130"'));
 });
 
 test('recovery UI JavaScript parses without syntax errors', () => {
