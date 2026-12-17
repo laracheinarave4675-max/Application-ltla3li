@@ -124,7 +124,7 @@ test('outbox is a non-interactive pending counter with profile access to its det
  assert.ok(messengerCss.includes('rim-outbox-dialog'));
 });
 test('service worker caches the current v137 shell and Messenger assets',()=>{
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v137'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v138'"));
  assert.ok(sw.includes("'/scripts/messenger-social-v134.js'"));
  assert.ok(sw.includes("'/otlaaly-messenger-social-v134.css'"));
 });
@@ -146,14 +146,16 @@ test('story composer uses the active story-create dialog and supports image and 
  assert.equal((html.match(/id="storyCreateDialog"/g)||[]).length,1);
  assert.equal((html.match(/id="storyDeleteV135"/g)||[]).length,1);
 });
-test('Messenger exposes distinct exit-to-home and return-to-inbox actions',()=>{
- assert.match(interactions,/rimExitMessengerV135/);
+test('Messenger inbox header stays compact and chat exit controls appear only inside a conversation',()=>{
+ assert.doesNotMatch(interactions,/function installExitButton/);
+ assert.doesNotMatch(interactions,/installExitButton\(\)/);
  assert.match(interactions,/rimNewGroupChatV133/);
  assert.ok(interactions.includes("rimOpenGroupCreator('messages')"));
- assert.ok(interactions.includes('#bottomNav [data-tab="home"]'));
  assert.ok(live.includes("layout.dataset.chatOpen='0'"));
  assert.match(html,/data-tab="groups"/);
  assert.match(html,/rimHomeCreateCommunity/);
+ assert.match(messengerCss,/rim-inbox-heading \.rim-new-group-chat-v133/);
+ assert.match(messengerCss,/rim-inbox-heading \.rim-new-chat-v85/);
 });
 test('home, community, direct-chat and post composer entry points stay distinct',()=>{
  assert.match(interactions,/rimInboxPeople .*rim-inbox-own-story .*rim-inbox-story-plus/);
@@ -170,19 +172,39 @@ test('dark mode overrides blue-gray Messenger surfaces with neutral charcoal and
  assert.match(experienceCss,/--o-brand:#07845f/);
 });
 
-test('story entry points share one composer and story viewing supports tap navigation',()=>{
+test('story entry points share one composer and story viewing follows image and video playback',()=>{
  assert.ok(interactions.includes("target.closest('#rimAddStory')"));
  assert.ok(interactions.includes("target.closest('#rimInboxPeople .rim-inbox-own-story .rim-inbox-story-plus')"));
  assert.ok(!interactions.includes("storyCreateText')?.focus"));
  assert.ok(messenger.includes('function storyUserOrder()'));
  assert.ok(messenger.includes('event.clientX>=rect.left+rect.width/2?1:-1'));
+ assert.ok(messenger.includes("video.addEventListener('timeupdate',update)"));
+ assert.ok(messenger.includes("video.addEventListener('ended',onEnded)"));
+ assert.ok(messenger.includes('function startTimedStoryProgress'));
+ assert.ok(messenger.includes('function startVideoStoryProgress'));
+ assert.match(messengerCss,/rim-story-progress-track i\.current\{width:0!important/);
 });
-test('chat filters apply unread, groups and archive state to visible rows',()=>{
+test('chat filters apply unread, group and archive predicates to visible rows',()=>{
  assert.ok(live.includes("matchesMode=mode==='all'"));
  assert.ok(live.includes("matchesArchive=archivedOnly?row.dataset.archived==='1':row.dataset.archived!=='1'"));
+ assert.ok(live.includes("row.hidden=!show"));
+ assert.ok(live.includes("host.dataset.filter=chatFilter"));
+ assert.ok(live.includes("button[data-filter]"));
+ assert.ok(live.includes("const isGroupChat=!!(c.is_group||c.group_id||arr.length>1)"));
  assert.ok(read('../otlaaly-chat-prefs-v107.js').includes('window.rimApplyChatFilters?.()'));
+ assert.match(messengerCss,/#messages \.rim-chat-row\[hidden\]\{display:none!important\}/);
 });
-test('group information action opens the dedicated member and metadata dialog',()=>{
+test('group information action waits for the options sheet to close before opening the info dialog',()=>{
  assert.ok(interactions.includes("target.closest('#chatDetails')"));
  assert.ok(live.includes('window.rimShowChatInfo=showChatInfo'));
+ assert.ok(live.includes('openInfoAfterActionsClose'));
+ assert.ok(live.includes("actions.addEventListener('close',afterClose,{once:true})"));
+ assert.ok(live.includes("window.rimActiveConversationIsGroup=activeIsGroup"));
+ assert.ok(live.includes("const isConversationGroup=!!(conversation.is_group||conversation.group_id)"));
+});
+
+test('community posts and group cards use readable Arabic typography in light and dark themes',()=>{
+ assert.match(messengerCss,/#groups \.gh-post-card \.posttext\{font-family:inherit!important;font-size:16px!important/);
+ assert.match(messengerCss,/html\[data-theme="dark"\] #groups \.gh-post-card \.posttext/);
+ assert.match(messengerCss,/#groups \.rim-group-card \.rim-group-content>p\{font-size:14px!important/);
 });
