@@ -154,18 +154,26 @@ async function fetchTurnixIceServers(
   ttlSeconds: number,
   fetchImpl: typeof fetch = fetch,
 ): Promise<IceServer[]> {
-  const response = await fetchImpl("https://turnix.io/api/v1/credentials/ice", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + apiToken,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      ttl: ttlSeconds,
-      room: "otla3li-" + userId,
-      initiator_client: userId,
-    }),
-  });
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 7000);
+  let response: Response;
+  try {
+    response = await fetchImpl("https://turnix.io/api/v1/credentials/ice", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + apiToken,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        ttl: ttlSeconds,
+        room: "otla3li-" + userId,
+        initiator_client: userId,
+      }),
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
   if (!response.ok) throw new Error("turnix credentials request failed");
   const data = await response.json();
   const servers = normalizeIceServers(data?.iceServers);
