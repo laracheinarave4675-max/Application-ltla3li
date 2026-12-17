@@ -226,7 +226,7 @@
   if(storyVideo)startVideoStoryProgress(storyVideo,progressFill);
   else startTimedStoryProgress(progressFill,story.media_path?6500:7000);
   const deleteButton=$('storyDeleteV135'),ownerActions=$('storyOwnerActionsV139'),moreButton=$('storyViewerMore'),replyBar=$('storyReplyBarV139');
-  if(ownerActions)ownerActions.hidden=!mine;
+  if(ownerActions)ownerActions.hidden=true;
   if(moreButton)moreButton.hidden=!mine;
   if(replyBar)replyBar.hidden=mine;
   if(deleteButton){
