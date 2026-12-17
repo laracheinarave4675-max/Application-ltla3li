@@ -2207,7 +2207,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       const leave=document.createElement('button');
       leave.type='button';leave.className='danger rim-group-info-primary-v139';leave.textContent='مغادرة المجموعة';
       leave.addEventListener('click',async()=>{
-        const confirmed=window.rimConfirm?await window.rimConfirm('هل تريد مغادرة هذه المجموعة؟ لن تظهر محادثاتها في قائمتك بعد ذلك.','مغادرة المجموعة'):window.confirm('هل تريد مغادرة هذه المجموعة؟');
+        if(typeof window.rimConfirm!=='function'){feedback.textContent='تعذر فتح نافذة التأكيد. أعد تحميل الصفحة وحاول مجدداً.';return}
+        const confirmed=await window.rimConfirm('هل تريد مغادرة هذه المجموعة؟ لن تظهر محادثاتها في قائمتك بعد ذلك.','مغادرة المجموعة');
         if(!confirmed)return;
         leave.disabled=true;feedback.textContent='جارٍ مغادرة المجموعة...';
         const result=await sb.from('conversation_members').delete().eq('conversation_id',conversationId).eq('user_id',user.id);
