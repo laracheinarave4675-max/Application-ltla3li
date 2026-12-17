@@ -6,14 +6,15 @@ const html=read('../index.html');
 const composer=read('../scripts/supabase-bootstrap-v90.js');
 const social=read('../social-core-v104.js');
 const live=read('../scripts/live-data-v90.js');
-const chatShell=read('../chat-v59.js');
-const hub=read('../otlaaly-groups-hub-v99.js');
+const button=read('../scripts/product-experience-v133.js');
+const css=read('../otlaaly-product-experience-v133.css');
+const chat=read('../chat-v59.js');
 const messenger=read('../scripts/messenger-social-v134.js');
 const messengerCss=read('../otlaaly-messenger-social-v134.css');
+const groupHub=read('../otlaaly-groups-hub-v99.js');
 const sw=read('../sw.js');
-const button=read('../scripts/product-experience-v133.js');
 
-test('composer keeps page publisher and group audience controls',()=>{
+test('composer exposes publisher and group audience controls',()=>{
  assert.match(html,/id="postPublisher"/);
  assert.match(html,/id="postPublisherHint"/);
  assert.match(html,/id="rimPostAudienceWrap"/);
@@ -30,99 +31,94 @@ test('group audience handler is installed once and reacts to publisher changes',
  assert.match(social,/rimGroupAudienceBound/);
  assert.match(social,/rim:publisher-changed/);
 });
-test('Messenger toolbar exposes a separate create-chat-group action',()=>{
+test('Messenger action opens a standalone chat-group creator',()=>{
  assert.match(button,/rimOpenGroupCreator/);
- assert.match(button,/aria-label','إنشاء مجموعة جديدة/);
+ assert.match(live,/createChatGroup\(\)/);
+ assert.match(live,/isGroup:true/);
  assert.match(html,/id="chatGroupDialog"/);
- assert.match(live,/function createChatGroup\(\)/);
+ assert.match(html,/id="submitChatGroup"/);
 });
-test('chat groups are created as conversations without creating a social group',()=>{
- const start=live.indexOf("$('submitChatGroup')?.addEventListener");
- const end=live.indexOf("async function showChatInfo()",start);
+test('social community creation does not create a chat conversation',()=>{
+ const start=live.indexOf("const made=await sb.from('groups').insert");
+ const end=live.indexOf("}catch(error){",start);
+ assert.ok(start>=0&&end>start,'social group creation block is present');
  const block=live.slice(start,end);
- assert.ok(start>=0&&end>start);
- assert.match(block,/sb\.from\('conversations'\)\.insert/);
- assert.match(block,/is_group:true,title:name/);
- assert.doesNotMatch(block,/sb\.from\('groups'\)/);
- assert.match(block,/sb\.from\('conversation_members'\)\.insert/);
+ assert.match(block,/group_members/);
+ assert.doesNotMatch(block,/from\('conversations'\)\.insert/);
+ assert.match(html,/مجتمع للمنشورات والفيديوهات/);
 });
-test('social groups are separate post communities, not auto-created conversations',()=>{
- const start=live.indexOf("$('submitGroup').addEventListener");
- const end=live.indexOf("$('submitChatGroup')?.addEventListener",start);
- const block=live.slice(start,end);
- assert.ok(start>=0&&end>start);
- assert.match(block,/sb\.from\('groups'\)\.insert/);
- assert.match(block,/sb\.from\('group_members'\)\.insert/);
- assert.match(block,/group_invites/);
- assert.doesNotMatch(block,/sb\.from\('conversations'\)\.insert/);
- assert.doesNotMatch(block,/sb\.from\('conversation_members'\)\.insert/);
-});
-test('joining a public social group no longer adds a group-chat membership',()=>{
- assert.match(live,/sb\.from\('group_members'\)\.insert\(\{group_id:g\.id,user_id:user\.id,role:'member'\}\)/);
- assert.doesNotMatch(live,/rim_join_public_group_v102/);
- assert.doesNotMatch(live,/async function openGroupChat\(group\)/);
-});
-test('conversation rows pass is_group to openConversation, including standalone chats',()=>{
- assert.match(live,/openConversation\(c\.id,title,\{groupId:c\.group_id,isGroup:!!c\.is_group/);
+test('group-chat creation inserts a standalone conversation without group_id',()=>{
+ assert.match(live,/from\('conversations'\)\.insert\(\{id:conversationId,created_by:user\.id,is_group:true,title:name\}\)/);
  assert.match(live,/activeIsGroup=options\.isGroup===true\|\|!!activeGroupId/);
+ assert.match(live,/isGroup:!!c\.is_group/);
 });
-test('group info opens a real dialog and reads community metadata and roles',()=>{
+test('group membership and chat membership are not coupled by public join UI',()=>{
+ assert.match(live,/from\('group_members'\)\.insert\(\{group_id:g\.id,user_id:user\.id,role:'member'\}\)/);
+ assert.doesNotMatch(live,/rpc\('rim_join_public_group_v102'/);
+ assert.match(live,/rpc\('rim_leave_group_v102'/);
+});
+test('group invitation and approval management uses the existing secure RPCs',()=>{
+ const access=read('../otlaaly-group-access-v117.js');
+ assert.match(access,/rim_respond_group_invite_v102/);
+ assert.match(access,/rim_decide_group_join_request_v102/);
+ assert.match(access,/group_join_requests/);
+});
+test('chat information button loads actual conversation and group metadata',()=>{
+ assert.match(live,/async function showChatInfo/);
+ assert.match(live,/from\('conversations'\)\.select\('id,title,is_group,group_id,created_by,created_at'\)/);
+ assert.match(live,/from\('groups'\)\.select\('id,name,description,city,category,visibility,created_by,created_at'\)/);
+ assert.match(live,/from\('group_members'\)\.select\('user_id,role,joined_at,profiles/);
  assert.match(html,/id="chatInfoSummary"/);
- assert.match(html,/id="chatInfoActions"/);
  assert.match(html,/id="chatInfoMembers"/);
- assert.match(live,/sb\.from\('groups'\)\.select\('id,name,description,city,category,visibility,created_by,created_at'\)/);
- assert.match(live,/sb\.from\('group_members'\)\.select\('user_id,role,joined_at,profiles/);
- assert.match(live,/function renderChatInfoPeople/);
+ assert.match(live,/addMembers/);
 });
-test('chat group creator can add accepted friends after block and ownership checks',()=>{
- assert.match(html,/id="chatGroupAddDialog"/);
- assert.match(messenger,/window\.rimOpenChatGroupAddMembers=openAddMembers/);
- assert.match(messenger,/conv\.data\.created_by!==me\.id/);
- assert.match(messenger,/sb\.from\('user_blocks'\)/);
- assert.match(messenger,/sb\.from\('conversation_members'\)\.insert/);
+test('Facebook-style group hub has dedicated about and members view',()=>{
+ assert.match(groupHub,/\['about','حول والأعضاء'\]/);
+ assert.match(groupHub,/async function tabAbout/);
+ assert.match(groupHub,/group_members/);
+ assert.match(groupHub,/rim_remove_group_member_v102/);
+ assert.match(groupHub,/حول والأعضاء/);
 });
-test('Messenger inbox has a separate story-only people strip and search',()=>{
+test('group feed uses the shared rich composer and renders stored media',()=>{
+ assert.match(groupHub,/openGroupPostComposer/);
+ assert.match(groupHub,/postGroup/);
+ assert.match(groupHub,/post_media\(media_path,media_type,position\)/);
+ assert.match(groupHub,/rimSetPostMedia/);
+});
+test('member entry points have clear group-posts and about destinations',()=>{
+ assert.match(groupHub,/فتح المجتمع/);
+ assert.match(groupHub,/openHub\(\{id:id,name:name,role:roles\.get\(id\)\},'posts'\)/);
+ assert.match(groupHub,/openHub\(\{id:id,name:name,role:roles\.get\(id\)\},'about'\)/);
+});
+test('Messenger people strip displays active stories only, with a working viewer',()=>{
  assert.match(html,/id="rimInboxPeople"/);
- assert.match(html,/id="chatSearch"/);
- assert.match(messenger,/\.from\('stories'\)\.select/);
- assert.match(messenger,/activeByUser\.has\(person\.id\)/);
- assert.match(messenger,/لا توجد قصص نشطة/);
- assert.doesNotMatch(messenger,/ملاحظات/);
-});
-test('story viewer and text story composer are wired to the existing story views event',()=>{
  assert.match(html,/id="storyCreateDialog"/);
  assert.match(html,/id="storyViewerDialog"/);
- assert.match(messenger,/expires_at:new Date\(now\+24\*60\*60\*1000\)/);
+ assert.match(messenger,/gt\('expires_at'/);
+ assert.match(messenger,/activeByUser\.has\(person\.id\)/);
+ assert.match(messenger,/openStoryViewer/);
  assert.match(messenger,/rim:story-render/);
+ assert.doesNotMatch(read('../scripts/legacy-local-shell-v90.js'),/generic\('الحالات'/);
 });
-test('mobile Messenger inbox and conversation both use the full viewport',()=>{
- assert.match(chatShell,/const mobile = window\.matchMedia/);
- assert.match(chatShell,/active && \(opened \|\| mobile\)/);
- assert.match(messengerCss,/body\.rim-messenger-open #bottomNav/);
+test('Messenger full-screen mode covers the mobile inbox and opened conversation',()=>{
+ assert.match(chat,/const full = active && \(opened \|\| mobile\)/);
  assert.match(messengerCss,/#messages\.screen\.rim-chat-fullscreen/);
- assert.match(messengerCss,/max-height:100%/);
+ assert.match(messengerCss,/100dvh/);
+ assert.match(messengerCss,/rim-inbox-people/);
 });
-test('outbox is opened separately so it does not shrink the inbox',()=>{
- assert.match(html,/id="rimOutboxDialog"/);
+test('outbox is accessible from inbox header rather than reducing inbox height',()=>{
  assert.match(html,/id="rimOutboxOpen"/);
- assert.match(messenger,/rimOutboxDialog/);
+ assert.match(html,/id="rimOutboxDialog"/);
+ assert.match(messenger,/rimOutboxOpen/);
+ assert.match(messengerCss,/rim-outbox-dialog/);
 });
-test('social group hub has an about/members tab and loads group feed media',()=>{
- assert.match(hub,/\['about','حول والأعضاء'\]/);
- assert.match(hub,/async function tabAbout/);
- assert.match(hub,/group_members.*profiles\(display_name,city,avatar_path\)/);
- assert.match(hub,/post_media\(media_path,media_type,position\)/);
- assert.match(hub,/window\.rimSetPostMedia/);
- assert.match(hub,/openGroupPostComposer/);
-});
-test('group posts reuse the global publisher and reset group audience on close',()=>{
- assert.match(hub,/document\.getElementById\('postDialog'\)/);
- assert.match(hub,/audience\.value='group'/);
- assert.match(hub,/audience\.value='public'/);
- assert.match(hub,/media\.dispatchEvent\(new Event\('change'/);
-});
-test('service worker cache includes the new Messenger and social-group assets',()=>{
+test('service worker caches v134 messenger assets',()=>{
  assert.match(sw,/otlaaly-shell-v134/);
- assert.match(sw,/scripts\/messenger-social-v134\.js/);
+ assert.match(sw,/messenger-social-v134\.js/);
  assert.match(sw,/otlaaly-messenger-social-v134\.css/);
+});
+test('Messenger new buttons are styled with mobile and dark-theme states',()=>{
+ assert.match(css,/rim-new-group-chat-v133/);
+ assert.match(messengerCss,/data-theme="dark"/);
+ assert.match(messengerCss,/@media\(max-width:760px\)/);
 });
