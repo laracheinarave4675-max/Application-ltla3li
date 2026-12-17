@@ -191,7 +191,7 @@ test('chat filters apply unread, group and archive predicates to visible rows',(
  assert.ok(live.includes("row.hidden=!show"));
  assert.ok(live.includes("host.dataset.filter=chatFilter"));
  assert.ok(live.includes("button[data-filter]"));
- assert.ok(live.includes("const isGroupChat=!!(c.is_group||c.group_id||arr.length>1)"));
+ assert.ok(live.includes("isGroupChat=!!(c.is_group||c.group_id||arr.length>1)"));
  assert.ok(read('../otlaaly-chat-prefs-v107.js').includes('window.rimApplyChatFilters?.()'));
  assert.match(messengerCss,/#messages \.rim-chat-row\[hidden\]\{display:none!important\}/);
 });
