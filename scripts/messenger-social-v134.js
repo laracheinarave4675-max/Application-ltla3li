@@ -220,8 +220,8 @@
   if(!story.body&&!story.media_path)content.append(el('p','rim-story-body','لا يحتوي هذا التحديث على نص.'));
   host.append(content);
   if(renderSeq!==storyRenderSeq)return;
-  $('storyViewerCount').textContent=(storyIndex+1).toLocaleString('ar-MR')+' / '+rows.length.toLocaleString('ar-MR');
-  $('storyViewerPrev').disabled=storyIndex<=0;$('storyViewerNext').disabled=storyIndex>=rows.length-1;
+  const storyCount=$('storyViewerCount');
+  if(storyCount)storyCount.textContent=(storyIndex+1).toLocaleString('ar-MR')+' / '+rows.length.toLocaleString('ar-MR');
   const progressFill=renderStoryProgress(rows,storyIndex);
   if(storyVideo)startVideoStoryProgress(storyVideo,progressFill);
   else startTimedStoryProgress(progressFill,story.media_path?6500:7000);
