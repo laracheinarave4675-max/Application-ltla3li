@@ -39,8 +39,9 @@ async function decorate(){
   var id=card.dataset.groupId,box=card.querySelector('.rim-group-actions');
   if(!box||card.querySelector('.gh-open-btn')||!roles.has(id))return;
   var name=(card.querySelector('.rim-group-content b')||{}).textContent||'المجموعة';
-  var b=btn('ghost gh-open-btn','📋 إعلانات واستطلاعات وفعاليات',function(){openHub({id:id,name:name,role:roles.get(id)})});
-  box.append(b);
+  var b=btn('ghost gh-open-btn','فتح المجتمع',function(){openHub({id:id,name:name,role:roles.get(id)},'posts')});
+  var about=btn('ghost gh-open-btn','حول والأعضاء',function(){openHub({id:id,name:name,role:roles.get(id)},'about')});
+  box.append(b,about);
  });
 }
 function openHub(g,initialTab){cur=g;tab=['posts','announcements','polls','events','about'].indexOf(initialTab)>-1?initialTab:'posts';section.classList.add('gh-open');hub.hidden=false;shell();window.scrollTo({top:0})}
@@ -178,7 +179,16 @@ async function tabAbout(body,my){
   row.dataset.search=((person.display_name||'')+' '+(person.city||'')+' '+(member.role||'')).toLowerCase();
   if(person.avatar_path){var img=el('img','rim-avatar-photo');img.alt='';img.src=sb.storage.from('rim-avatars').getPublicUrl(person.avatar_path).data.publicUrl;avatar.replaceChildren(img)}
   details.append(el('b','',person.display_name||'عضو اطلعلي'),el('small','',({owner:'منشئ المجتمع',admin:'مشرف',moderator:'مشرف مساعد',member:'عضو'}[member.role]||'عضو')+(person.city?' · '+person.city:'')));
-  row.append(avatar,details);list.append(row);
+  row.append(avatar,details);
+  if(isAdmin()&&member.role!=='owner'&&member.user_id!==uid){
+   row.append(btn('ghost','إزالة',async function(){
+    if(!(window.rimConfirm?await window.rimConfirm('هل تريد إزالة هذا العضو من المجتمع؟ سيفقد الوصول إلى محتواه الخاص.','إزالة العضو'):window.confirm('هل تريد إزالة هذا العضو من المجتمع؟')))return;
+    var removal=await sb.rpc('rim_remove_group_member_v102',{target_group_id:cur.id,target_user_id:member.user_id});
+    if(removal.error){toast('تعذرت إزالة العضو: '+removal.error.message);return}
+    toast('أُزيل العضو من المجتمع');loadTab();
+   }));
+  }
+  list.append(row);
  });
  search.addEventListener('input',function(){var q=search.value.trim().toLowerCase();list.querySelectorAll('.gh-member-row').forEach(function(row){row.hidden=!!q&&!row.dataset.search.includes(q)})});
  body.append(list);
