@@ -1539,7 +1539,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       try{window.rimCallToneV131?.start('outgoing');}catch{}
       await ready;
       if(attempt!==callAttemptSeq||callState!=='outgoing')return;
-      callStatus('تم الرد · جارٍ إنشاء اتصال الصوت والصورة…');
+      callStatus('يرن · تم إشعار الطرف الآخر، ننتظر قبوله…');
       const offer=await callPC.createOffer();
       await callPC.setLocalDescription(offer);
       await callSend('offer',{media:type,offer:callPC.localDescription});
