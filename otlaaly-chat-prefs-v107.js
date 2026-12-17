@@ -62,6 +62,7 @@ function applyList(){
   r.dataset.archived=p&&p.archived_at?'1':'0';
  });
  host.dataset.view=archivedView?'archived':'';
+ window.rimApplyChatFilters?.();
 }
 function buildChip(){
  var f=document.querySelector('#messages .rim-chat-filters');
