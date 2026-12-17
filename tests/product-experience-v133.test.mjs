@@ -217,6 +217,8 @@ test('Messenger group info stays inside the options sheet and includes real memb
  assert.ok(live.includes("conversation_members').select('user_id,joined_at,profiles"));
  assert.ok(live.includes("conversation_members').insert(ids.map(user_id=>({conversation_id:conversationId,user_id}))"));
  assert.ok(live.includes("actions.dataset.page='group-info'"));
+ assert.ok(live.includes("$('chatView').dataset.conversationType=activeIsGroup?'group':'direct'"));
+ assert.ok(live.includes("senderName.className='rim-group-sender-name-v139'"));
  assert.ok(live.includes("rimGroupInlineChoiceV139"));
  assert.ok(interactions.includes("window.rimActiveConversationIsGroup?window.rimOpenChatGroupDetailsV139:window.rimShowChatInfo"));
  assert.doesNotMatch(live,/openInfoAfterActionsClose/);
