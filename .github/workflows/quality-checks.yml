@@ -107,3 +107,5 @@ jobs:
             sleep 1
           done
           node --test integration/library-browser-smoke.test.mjs integration/messenger-experience-smoke.test.mjs
+
+# v139 final regression run 3: app confirmation fallback and story views version alignment.
