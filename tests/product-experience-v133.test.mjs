@@ -123,8 +123,8 @@ test('outbox is a non-interactive pending counter with profile access to its det
  assert.doesNotMatch(messenger,/rimOutboxOpen/);
  assert.ok(messengerCss.includes('rim-outbox-dialog'));
 });
-test('service worker caches the current v137 shell and Messenger assets',()=>{
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v138'"));
+test('service worker caches the current v139 shell and Messenger assets',()=>{
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v139'"));
  assert.ok(sw.includes("'/scripts/messenger-social-v134.js'"));
  assert.ok(sw.includes("'/otlaaly-messenger-social-v134.css'"));
 });
@@ -219,7 +219,7 @@ test('Messenger group info stays inside the options sheet and includes real memb
  assert.ok(live.includes("actions.dataset.page='group-info'"));
  assert.ok(live.includes("$('chatView').dataset.conversationType=activeIsGroup?'group':'direct'"));
  assert.ok(live.includes("senderName.className='rim-group-sender-name-v139'"));
- assert.ok(live.includes("rimGroupInlineChoiceV139"));
+ assert.ok(live.includes("rim-group-inline-choice-v139"));
  assert.ok(interactions.includes("window.rimActiveConversationIsGroup?window.rimOpenChatGroupDetailsV139:window.rimShowChatInfo"));
  assert.doesNotMatch(live,/openInfoAfterActionsClose/);
 });
