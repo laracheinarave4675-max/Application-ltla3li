@@ -1156,6 +1156,12 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     '<div class="rim-call-actions-v50 rim-call-actions-v66"><button id="rimCallAcceptV50" type="button">قبول</button><button id="rimCallRejectV50" type="button" class="rim-danger-v50">رفض</button><button id="rimCallMuteV66" type="button" hidden>كتم الميكروفون</button><button id="rimCallCameraV66" type="button" hidden>إيقاف الكاميرا</button><button id="rimCallFlipV88" type="button" hidden>قلب الكاميرا</button><button id="rimCallSpeakerV66" type="button" hidden>كتم الصوت</button><button id="rimCallHangupV50" type="button" class="rim-danger-v50">إنهاء المكالمة</button></div>'
   ].join('');
   document.body.append(callDialog);
+  const callQualityPanel=document.createElement('small');
+  callQualityPanel.id='rimCallQualityV132';
+  callQualityPanel.hidden=true;
+  callQualityPanel.style.cssText='display:block;padding:7px 12px;color:#577064;font-size:10px;line-height:1.6;text-align:center;direction:ltr';
+  callQualityPanel.textContent='جار قياس جودة الاتصال…';
+  callDialog.querySelector('.rim-call-heading')?.insertAdjacentElement('afterend',callQualityPanel);
   callDialog.addEventListener('cancel',event=>{
     event.preventDefault();
     void closeCall(true,'ended');
@@ -1240,6 +1246,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     // Stop media and close the peer connection before any network round-trip.
     // The hang-up button therefore reacts immediately even on slow mobile data.
     if(callDurationTimer){clearInterval(callDurationTimer);callDurationTimer=null;}
+    stopCallQualityMonitor();
     if(callPC){callPC.ontrack=null;callPC.onicecandidate=null;try{callPC.close();}catch{}callPC=null;}
     if(callLocal){callLocal.getTracks().forEach(track=>{try{track.stop();}catch{}});}
     callLocal=null;callRemote=null;callIceQueue=[];callPendingOffer=null;
@@ -1341,6 +1348,103 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     return snapshot;
   }
   window.rimRecordCallAudioSettingsV131=recordCallAudioSettings;
+
+  function callVideoConstraints(extra={}){
+    return Object.assign({
+      width:{ideal:640,max:960},
+      height:{ideal:480,max:720},
+      frameRate:{ideal:24,max:24}
+    },extra||{});
+  }
+  window.rimCallVideoConstraintsV132=callVideoConstraints;
+
+  async function configureCallSenders(pc,options={}){
+    if(!pc?.getSenders)return;
+    const maxBitrate=Math.max(120000,Math.min(900000,Number(options.videoMaxBitrate)||600000));
+    const maxFramerate=Math.max(12,Math.min(30,Number(options.maxFramerate)||24));
+    for(const sender of pc.getSenders()){
+      if(sender.track?.kind!=='video')continue;
+      try{
+        const parameters=sender.getParameters();
+        if(!Array.isArray(parameters.encodings)||!parameters.encodings.length)continue;
+        parameters.degradationPreference='maintain-framerate';
+        parameters.encodings=parameters.encodings.map(encoding=>Object.assign({},encoding,{
+          maxBitrate,
+          maxFramerate
+        }));
+        await sender.setParameters(parameters);
+      }catch(error){
+        console.warn('[call] video sender adaptation unavailable',error?.message||error);
+      }
+    }
+  }
+  window.rimConfigureCallSendersV132=configureCallSenders;
+
+  async function readPeerConnectionQuality(pc){
+    if(!pc?.getStats)return null;
+    const stats=await pc.getStats();
+    const records=Array.from(stats.values());
+    const byId=new Map(records.map(item=>[item.id,item]));
+    let pair=null;
+    for(const item of records){
+      if(item.type==='transport'&&item.selectedCandidatePairId) pair=byId.get(item.selectedCandidatePairId)||pair;
+    }
+    if(!pair)pair=records.find(item=>item.type==='candidate-pair'&&item.state==='succeeded'&&(item.selected||item.nominated))||null;
+    const local=pair?.localCandidateId?byId.get(pair.localCandidateId):null;
+    const remote=pair?.remoteCandidateId?byId.get(pair.remoteCandidateId):null;
+    const inboundAudio=records.find(item=>item.type==='inbound-rtp'&&(item.kind==='audio'||item.mediaType==='audio'));
+    const inboundVideo=records.find(item=>item.type==='inbound-rtp'&&(item.kind==='video'||item.mediaType==='video'));
+    const outboundVideo=records.find(item=>item.type==='outbound-rtp'&&(item.kind==='video'||item.mediaType==='video'));
+    const received=Math.max(0,Number(inboundAudio?.packetsReceived)||0);
+    const lost=Math.max(0,Number(inboundAudio?.packetsLost)||0);
+    return {
+      rttMs:Number.isFinite(pair?.currentRoundTripTime)?Math.round(pair.currentRoundTripTime*1000):null,
+      audioJitterMs:Number.isFinite(inboundAudio?.jitter)?Math.round(inboundAudio.jitter*1000):null,
+      jitterBufferMs:inboundAudio?.jitterBufferEmittedCount>0&&Number.isFinite(inboundAudio.jitterBufferDelay)
+        ?Math.round(inboundAudio.jitterBufferDelay/inboundAudio.jitterBufferEmittedCount*1000):null,
+      audioPacketLossPct:(received+lost)>0?Math.round(lost/(received+lost)*1000)/10:null,
+      videoFps:Number.isFinite(inboundVideo?.framesPerSecond)?Math.round(inboundVideo.framesPerSecond):(
+        Number.isFinite(outboundVideo?.framesPerSecond)?Math.round(outboundVideo.framesPerSecond):null
+      ),
+      videoSize:inboundVideo?.frameWidth&&inboundVideo?.frameHeight?inboundVideo.frameWidth+'×'+inboundVideo.frameHeight:null,
+      availableOutgoingKbps:Number.isFinite(pair?.availableOutgoingBitrate)?Math.round(pair.availableOutgoingBitrate/1000):null,
+      selectedRoute:local?.candidateType&&remote?.candidateType?local.candidateType+' → '+remote.candidateType:null,
+      iceState:pc.iceConnectionState||null,
+      connectionState:pc.connectionState||null
+    };
+  }
+  window.rimReadPeerConnectionQualityV132=readPeerConnectionQuality;
+
+  let callQualityTimer=null;
+  function stopCallQualityMonitor(){
+    if(callQualityTimer){clearInterval(callQualityTimer);callQualityTimer=null;}
+  }
+  function startCallQualityMonitor(pc,mode){
+    stopCallQualityMonitor();
+    const panel=$('rimCallQualityV132');
+    if(panel)panel.hidden=false;
+    const sample=async()=>{
+      if(callPC!==pc&&pc!==null)return;
+      try{
+        const quality=await readPeerConnectionQuality(pc);
+        if(!quality)return;
+        window.rimCallQualityV132=Object.assign({
+          sampledAt:new Date().toISOString(),
+          mode:mode||'direct',
+          turnState:window.rimCallTurnState||'unknown'
+        },quality);
+        const n=$('rimCallQualityV132');
+        if(n){
+          const val=x=>x==null?'—':String(x);
+          n.textContent='RTT '+val(quality.rttMs)+' ms · تقطّع '+val(quality.audioJitterMs)+' ms · فقد صوت '+val(quality.audioPacketLossPct)+'% · فيديو '+val(quality.videoFps)+' fps · ICE '+val(quality.selectedRoute);
+        }
+      }catch(error){console.warn('[call] quality stats sample failed',error?.message||error);}
+    };
+    void sample();
+    callQualityTimer=setInterval(sample,5000);
+  }
+  window.rimStopCallQualityMonitorV132=stopCallQualityMonitor;
+
   async function setupPeerConnection(type){
     callDialog.dataset.mode=type;
     callDialog.dataset.callRole='outgoing';
@@ -1352,12 +1456,13 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       iceServers:await loadCallIceServers(),
       iceCandidatePoolSize:2
     });
-    callLocal=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:type==='video'});
+    callLocal=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1},video:type==='video'?callVideoConstraints():false});
     recordCallAudioSettings(callLocal,'direct');
     if(!callLocal.getAudioTracks().length)throw new Error('لم يمنح المتصفح إذن الميكروفون');
     if(type==='video'&&!callLocal.getVideoTracks().length)throw new Error('لم يتم تشغيل الكاميرا');
     callRemote=new MediaStream();
     callLocal.getTracks().forEach(track=>callPC.addTrack(track,callLocal));
+    await configureCallSenders(callPC,{videoMaxBitrate:600000,maxFramerate:24});
     callPC.ontrack=async event=>{
       const stream=event.streams?.[0];
       if(stream){
@@ -1422,6 +1527,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         void closeCall(false,'failed',{keepOpen:true,title:'تعذّر الاتصال',message:window.rimCallFailMessage()});
       }
     };
+    startCallQualityMonitor(callPC,'direct');
     const localVideo=$('rimLocalVideoV50');
     localVideo.srcObject=type==='video'?callLocal:null;
     localVideo.hidden=type!=='video';
@@ -1771,8 +1877,8 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     const preferred=otherCameras.find(device=>targetPattern.test(device.label||''))||
       (currentFacing==='user'?otherCameras[otherCameras.length-1]:otherCameras[0])||null;
     const constraints=[];
-    if(preferred?.deviceId)constraints.push({deviceId:{exact:preferred.deviceId}});
-    constraints.push({facingMode:{exact:nextFacing}},{facingMode:{ideal:nextFacing}});
+    if(preferred?.deviceId)constraints.push(callVideoConstraints({deviceId:{exact:preferred.deviceId}}));
+    constraints.push(callVideoConstraints({facingMode:{exact:nextFacing}}),callVideoConstraints({facingMode:{ideal:nextFacing}}));
     let nextStream=null,nextTrack=null,oldReleased=false,lastError=null;
     const acquire=async()=>{
       for(const video of constraints){
@@ -1880,7 +1986,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     callStatus('يتصل بك الآن');callButtons(true,true,false);$('rimCallAcceptV50').disabled=true;
     $('rimCallHangupV50').textContent='إنهاء المكالمة';
     if(!callDialog.open)callDialog.showModal();
-    try{window.rimCallToneV131?.start('incoming');}catch{}
+    if(document.visibilityState==='visible'){try{window.rimCallToneV131?.start('incoming');}catch{}}
     callTimer=setTimeout(()=>{if(callState==='incoming'&&callSessionId===incomingSession)void closeCall(false,'missed',{keepOpen:true,title:'مكالمة فائتة',message:'انتهت مهلة الرد على المكالمة الواردة.'});},35000);
     void sb.from('profiles').select('display_name').eq('id',row.caller_id).maybeSingle().then(profileResult=>{
       if(callSessionId!==incomingSession||callState!=='incoming')return;
