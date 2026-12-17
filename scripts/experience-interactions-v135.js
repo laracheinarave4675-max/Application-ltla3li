@@ -125,6 +125,8 @@
   $('rimHomeCreateCommunity')?.addEventListener('click',openSocialCommunity);
   document.addEventListener('click',event=>{
    const target=event.target?.nodeType===1?event.target:event.target?.parentElement;if(!target)return;
+   const chatInfo=target.closest('#chatDetails');
+   if(chatInfo){event.preventDefault();event.stopImmediatePropagation();const show=window.rimShowChatInfo;if(typeof show==='function')void show();else toast('معلومات المحادثة لم تجهز بعد. أعد تحميل الصفحة.');return}
    const exit=target.closest('#rimExitMessengerV135');
    if(exit){event.preventDefault();event.stopImmediatePropagation();exitMessenger();return}
    const direct=target.closest('#rimNewChatV85,#rimNewChatV86');
