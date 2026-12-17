@@ -43,16 +43,16 @@ async function decorate(){
   box.append(b);
  });
 }
-function openHub(g,initialTab){cur=g;tab=['posts','announcements','polls','events'].indexOf(initialTab)>-1?initialTab:'posts';section.classList.add('gh-open');hub.hidden=false;shell();window.scrollTo({top:0})}
+function openHub(g,initialTab){cur=g;tab=['posts','announcements','polls','events','about'].indexOf(initialTab)>-1?initialTab:'posts';section.classList.add('gh-open');hub.hidden=false;shell();window.scrollTo({top:0})}
 window.rimOpenGroupHubV99=async function(groupId,initialTab){
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(groupId||'')))return false;
  var me=await session();if(!me)return false;
  var out=await Promise.all([
-  sb.from('groups').select('id,name').eq('id',groupId).maybeSingle(),
+  sb.from('groups').select('id,name,description,city,category,visibility,created_by,created_at').eq('id',groupId).maybeSingle(),
   sb.from('group_members').select('role').eq('group_id',groupId).eq('user_id',me).maybeSingle()
  ]);
  if(out[0].error||!out[0].data||out[1].error||!out[1].data)return false;
- openHub({id:out[0].data.id,name:out[0].data.name,role:out[1].data.role},initialTab);
+ openHub({...out[0].data,role:out[1].data.role},initialTab);
  return true;
 };
 function closeHub(){cur=null;section.classList.remove('gh-open');hub.hidden=true;hub.replaceChildren()}
@@ -60,7 +60,7 @@ function shell(){
  hub.replaceChildren();
  hub.append(btn('ghost','→ كل المجموعات',closeHub),el('h3','gh-title',cur.name));
  var tabs=el('div','rim-explore-tabs');tabs.setAttribute('role','tablist');
- [['posts','المنشورات'],['announcements','الإعلانات'],['polls','الاستطلاعات'],['events','الفعاليات']].forEach(function(t){
+ [['posts','المنشورات'],['announcements','الإعلانات'],['polls','الاستطلاعات'],['events','الفعاليات'],['about','حول والأعضاء']].forEach(function(t){
   var b=btn(t[0]===tab?'active':'',t[1],function(){tab=t[0];Array.prototype.forEach.call(tabs.children,function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-selected',x===b?'true':'false')});loadTab()});
   b.setAttribute('role','tab');b.setAttribute('aria-selected',t[0]===tab?'true':'false');tabs.append(b);
  });
@@ -74,43 +74,97 @@ async function loadTab(){
   if(tab==='posts')await tabPosts(body,my);
   else if(tab==='announcements')await tabAnnouncements(body,my);
   else if(tab==='polls')await tabPolls(body,my);
-  else await tabEvents(body,my);
+  else if(tab==='events')await tabEvents(body,my);
+  else await tabAbout(body,my);
  }catch(e){if(my===seq)note(body,'تعذر التحميل الآن. حاول مرة أخرى.')}
 }
 function form(){var f=el('div','gh-form');return f}
 function field(label,node){var l=el('label','rim-pg-field',label);l.append(node);return l}
+async function openGroupPostComposer(){
+ var id=cur&&cur.id,dialog=document.getElementById('postDialog'),audience=document.getElementById('postVisibility'),select=document.getElementById('postGroup');
+ if(!id||!dialog||!audience||!select){toast('محرر المنشورات غير متاح الآن.');return}
+ if(typeof window.rimSetActivePublisher==='function')window.rimSetActivePublisher(null);
+ var membership=await sb.from('group_members').select('group_id,groups!group_members_group_id_fkey(name)').eq('user_id',uid).limit(200);
+ if(membership.error){toast('تعذر التحقق من عضوية المجتمع: '+membership.error.message);return}
+ var mine=membership.data||[];
+ if(!mine.some(function(item){return item.group_id===id})){toast('يجب الانضمام إلى المجتمع قبل النشر فيه.');return}
+ select.replaceChildren(new Option('اختر مجموعة',''));
+ mine.forEach(function(item){if(item.groups&&item.groups.name)select.add(new Option(item.groups.name,item.group_id))});
+ audience.value='group';audience.dispatchEvent(new Event('change',{bubbles:true}));
+ select.hidden=false;if(document.getElementById('postGroupLabel'))document.getElementById('postGroupLabel').hidden=false;
+ select.value=id;
+ if(select.value!==id){toast('تعذر تحديد هذا المجتمع في محرر المنشورات. حدّث الصفحة وحاول مجدداً.');return}
+ document.getElementById('postText').value='';
+ var media=document.getElementById('postImage');if(media)media.value='';
+ var onClose=function(){dialog.removeEventListener('close',onClose);if(cur&&cur.id===id&&tab==='posts')loadTab()};
+ dialog.addEventListener('close',onClose);dialog.showModal();
+}
 async function tabPosts(body,my){
- var r=await sb.from('posts').select('id,author_id,body,created_at,profiles!posts_author_id_fkey(display_name)').eq('group_id',cur.id).eq('status','published').order('created_at',{ascending:false}).limit(30);
+ var r=await sb.from('posts').select('id,author_id,body,created_at,image_path,primary_media_path,primary_media_type,post_media(media_path,media_type,position),profiles!posts_author_id_fkey(display_name,avatar_path,city)').eq('group_id',cur.id).eq('status','published').order('created_at',{ascending:false}).limit(30);
  if(my!==seq)return;if(r.error)throw r.error;
  body.replaceChildren();
- var f=form(),ta=el('textarea');ta.maxLength=5000;ta.rows=3;ta.placeholder='اكتب شيئاً لأعضاء المجموعة...';ta.setAttribute('aria-label','منشور جديد في المجموعة');
- f.append(ta,btn('primary','نشر في المجموعة',async function(){
-  var text=ta.value.trim();if(!text){toast('اكتب نص المنشور أولاً');return}
-  var x=await sb.from('posts').insert({id:uuid(),author_id:uid,group_id:cur.id,visibility:'group',body:text,city:'موريتانيا'});
-  if(x.error){toast('تعذر النشر: '+x.error.message);return}
-  toast('نُشر في المجموعة');loadTab();
- }));
- body.append(f);
- if(!(r.data||[]).length){body.append(el('div','empty','لا توجد منشورات في هذه المجموعة بعد. ابدأ النقاش.'));return}
+ var f=form();f.append(btn('primary','＋ إنشاء منشور أو إضافة صورة أو فيديو',openGroupPostComposer));body.append(f);
+ if(!(r.data||[]).length){body.append(el('div','empty','لا توجد منشورات في هذا المجتمع بعد. ابدأ النقاش أو شارك صورة أو فيديو.'));return}
  r.data.forEach(function(p){
-  var c=el('article','gh-card'),name=(p.profiles&&p.profiles.display_name)||'عضو اطلعلي';
+  var c=el('article','gh-card gh-post-card'),profile=p.profiles||{},name=profile.display_name||'عضو اطلعلي';
   var head=el('div','rim-explore-person'),av=el('div','avatar',name.slice(0,1)),meta=el('div','rim-explore-meta');
   av.dataset.rimProfileId=p.author_id;av.tabIndex=0;av.setAttribute('role','button');meta.dataset.rimProfileId=p.author_id;
-  meta.append(el('b','',name),el('small','',when(p.created_at)));head.append(av,meta);c.append(head);
-  var tx=el('p','posttext',p.body||'');tx.tabIndex=0;tx.setAttribute('role','link');tx.setAttribute('aria-label','فتح المنشور');
-  var go=function(){location.hash='#post='+p.id};tx.addEventListener('click',go);tx.addEventListener('keydown',function(e){if(e.key==='Enter')go()});c.append(tx);
-  if(p.author_id===uid){
-   var ctl=el('div','rim-pg-actions');
-   ctl.append(btn('ghost','حذف',async function(){
-    if(!(window.rimConfirm?await window.rimConfirm('حذف هذا المنشور؟','حذف'):window.confirm('حذف هذا المنشور؟')))return;
-    var x=await sb.from('posts').delete().eq('id',p.id);
-    if(x.error){toast('تعذر الحذف: '+x.error.message);return}
-    loadTab();
-   }));
-   c.append(ctl);
+  meta.append(el('b','',name),el('small','',when(p.created_at)+(profile.city?' · '+profile.city:'')));head.append(av,meta);c.append(head);
+  if(p.body)c.append(el('p','posttext',p.body));
+  var media=Array.isArray(p.post_media)?p.post_media.slice().sort(function(a,b){return (a.position||0)-(b.position||0)}):[];
+  if(!media.length&&p.primary_media_path)media=[{media_path:p.primary_media_path,media_type:p.primary_media_type||'image'}];
+  if(!media.length&&p.image_path)media=[{media_path:p.image_path,media_type:'image'}];
+  if(media.length){
+   var gallery=el('div','rim-post-media-grid gh-post-media');
+   media.forEach(function(item,index){
+    if(!item.media_path)return;
+    var wrap=el('div','rim-post-media-item');
+    if(item.media_type==='video'){
+     var video=el('video','rim-post-video');video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','فيديو المجموعة '+(index+1));window.rimSetPostMedia?.(video,item.media_path);wrap.append(video,el('span','rim-media-kind','فيديو'));
+    }else{
+     var img=el('img','postpic rim-gallery-image');img.alt='صورة من منشور المجموعة';img.loading='lazy';img.tabIndex=0;window.rimSetPostMedia?.(img,item.media_path);img.addEventListener('click',function(){window.rimOpenImage?.(img.currentSrc||img.src,'صورة من منشور المجموعة')});img.onerror=function(){wrap.remove()};wrap.append(img);
+    }
+    gallery.append(wrap);
+   });
+   c.append(gallery);
   }
-  body.append(c);
+  var controls=el('div','rim-pg-actions');controls.append(btn('ghost','عرض المنشور والتعليقات',function(){location.hash='#post='+p.id}));
+  if(p.author_id===uid)controls.append(btn('ghost','حذف',async function(){
+   if(!(window.rimConfirm?await window.rimConfirm('حذف هذا المنشور؟','حذف'):window.confirm('حذف هذا المنشور؟')))return;
+   var x=await sb.from('posts').delete().eq('id',p.id);
+   if(x.error){toast('تعذر الحذف: '+x.error.message);return}
+   loadTab();
+  }));
+  c.append(controls);body.append(c);
  });
+}
+async function tabAbout(body,my){
+ var out=await Promise.all([
+  sb.from('groups').select('id,name,description,city,category,visibility,created_by,created_at').eq('id',cur.id).maybeSingle(),
+  sb.from('group_members').select('user_id,role,joined_at,profiles(display_name,city,avatar_path)').eq('group_id',cur.id).order('joined_at',{ascending:true}).limit(500)
+ ]);
+ if(my!==seq)return;
+ if(out[0].error||!out[0].data)throw out[0].error||new Error('المجتمع غير متاح');
+ if(out[1].error)throw out[1].error;
+ var group=out[0].data,members=out[1].data||[];
+ body.replaceChildren();
+ var hero=el('section','gh-about-card'),name=el('h3','gh-title',group.name),desc=el('p','posttext',group.description||'لم يضف منشئ المجتمع وصفاً بعد.');
+ hero.append(name,desc);
+ var meta=el('div','gh-about-meta');
+ [group.category||'عام',group.city||'موريتانيا',group.visibility==='private'?'مجتمع خاص':'مجتمع عام',members.length.toLocaleString('ar-MR')+' أعضاء'].forEach(function(x){meta.append(el('span','',x))});
+ hero.append(meta);body.append(hero);
+ body.append(el('h4','gh-about-heading','الأعضاء والإدارة'));
+ if(!members.length){body.append(el('div','empty','لا توجد بيانات أعضاء لعرضها.'));return}
+ var list=el('div','gh-member-list');
+ members.forEach(function(member){
+  var person=Array.isArray(member.profiles)?member.profiles[0]:member.profiles||{};
+  var row=el('div','rim-person-row gh-member-row'),avatar=el('div','avatar',(person.display_name||'ر').slice(0,1)),details=el('div','rim-person-info');
+  if(person.avatar_path){var img=el('img','rim-avatar-photo');img.alt='';img.src=sb.storage.from('rim-avatars').getPublicUrl(person.avatar_path).data.publicUrl;avatar.replaceChildren(img)}
+  details.append(el('b','',person.display_name||'عضو اطلعلي'),el('small','',({owner:'منشئ المجتمع',admin:'مشرف',moderator:'مشرف مساعد',member:'عضو'}[member.role]||'عضو')+(person.city?' · '+person.city:'')));
+  row.append(avatar,details);list.append(row);
+ });
+ body.append(list);
+ if(isAdmin())body.append(el('small','gh-meta','تُدار طلبات الانضمام والدعوات من لوحة إدارة المجموعات في صفحة المجتمعات.'));
 }
 async function tabAnnouncements(body,my){
  var r=await sb.from('group_announcements').select('id,content,is_pinned,created_at').eq('group_id',cur.id).order('is_pinned',{ascending:false}).order('created_at',{ascending:false}).limit(30);
