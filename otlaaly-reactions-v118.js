@@ -123,7 +123,8 @@ async function refresh(feed){
  try{
   if(!(await hasReactions()))return;
   var u=await me();if(!u)return;
-  var cards=Array.prototype.slice.call(feed.querySelectorAll('article.post[data-post-id]')).filter(function(c){return ID.test(c.dataset.postId)});
+  var feeds=Array.isArray(feed)?feed:[feed];
+  var cards=feeds.flatMap(function(host){return Array.prototype.slice.call(host.querySelectorAll('article.post[data-post-id]'))}).filter(function(c){return ID.test(c.dataset.postId)});
   if(!cards.length)return;
   var ids=cards.map(function(c){return c.dataset.postId});
   var r=await sb.from('post_likes').select('post_id,user_id,actor_page_id,reaction').in('post_id',ids).limit(5000);
@@ -136,9 +137,10 @@ async function refresh(feed){
  finally{busy=false;if(again){again=false;refresh(feed)}}
 }
 function start(){
- var feed=$('feed');if(!feed)return;
- refresh(feed);
- new MutationObserver(function(){refresh(feed)}).observe(feed,{childList:true});
+ var feeds=[$('feed'),$('ghHub')].filter(Boolean);if(!feeds.length)return;
+ refresh(feeds);
+ var observer=new MutationObserver(function(){refresh(feeds)});
+ feeds.forEach(function(feed){observer.observe(feed,{childList:true,subtree:true})});
 }
 window.rimReactionsV118={kinds:KINDS};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
