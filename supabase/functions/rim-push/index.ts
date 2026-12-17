@@ -61,7 +61,7 @@ Deno.serve(async (req) => {
   if (!body || typeof body !== "object") return json({ error: "bad_request" }, 400);
 
   let recipient: string;
-  let payload: { title: string; body: string; url: string; tag: string };
+  let payload: { title: string; body: string; url: string; tag: string; kind?: string };
   let ttl = 86400;
 
   const secret = req.headers.get("x-rim-push-secret");
@@ -91,6 +91,7 @@ Deno.serve(async (req) => {
         body: actorName + (video ? " يتصل بك عبر الفيديو" : " يتصل بك صوتياً"),
         url: "/?rimNotif=call&e=" + encodeURIComponent(entityId),
         tag: "call-" + entityId,
+        kind: "call",
       };
       ttl = 45;
     } else if (kind === "group_call" && entityId && UUID.test(entityId)) {
@@ -99,6 +100,7 @@ Deno.serve(async (req) => {
         body: actorName + " بدأ مكالمة جماعية في مجموعتك",
         url: "/?rimNotif=group_call&e=" + encodeURIComponent(entityId),
         tag: "group-call-" + entityId,
+        kind: "group_call",
       };
       ttl = 90;
     } else {
