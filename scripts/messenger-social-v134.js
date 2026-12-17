@@ -28,10 +28,11 @@
   const activeByUser=new Map();
   storyRows.forEach(row=>{if(!activeByUser.has(row.user_id))activeByUser.set(row.user_id,[]);activeByUser.get(row.user_id).push(row)});
   const selfProfile=storyProfiles.get(me.id)||{id:me.id,display_name:'قصتي'};
-  const people=friends.filter(person=>accepted.has(person.id)&&person.id!==me.id&&validId(person.id));
+  const people=friends.filter(person=>accepted.has(person.id)&&person.id!==me.id&&validId(person.id)&&activeByUser.has(person.id));
   people.sort((a,b)=>{
-   const aStory=activeByUser.has(a.id)?0:1,bStory=activeByUser.has(b.id)?0:1;
-   return aStory-bStory||(a.display_name||'').localeCompare(b.display_name||'','ar');
+   const aTime=Math.max(...activeByUser.get(a.id).map(row=>new Date(row.created_at).getTime()||0));
+   const bTime=Math.max(...activeByUser.get(b.id).map(row=>new Date(row.created_at).getTime()||0));
+   return bTime-aTime||(a.display_name||'').localeCompare(b.display_name||'','ar');
   });
   host.replaceChildren();
   const own=el('button','rim-inbox-person rim-inbox-own-story');own.type='button';own.setAttribute('aria-label',activeByUser.has(me.id)?'عرض قصتك':'إضافة قصة');
@@ -42,15 +43,14 @@
   host.append(own);
   people.slice(0,40).forEach(person=>{
    const rows=activeByUser.get(person.id)||[],button=el('button','rim-inbox-person'+(rows.length?' has-story':''));button.type='button';
-   button.setAttribute('aria-label',(person.display_name||'صديق')+(rows.length?' لديه قصة':''));
+   button.setAttribute('aria-label',(person.display_name||'صديق')+' لديه قصة');
    button.append(buildAvatar(person),el('span','rim-inbox-person-name',person.display_name||'صديق'));
    button.addEventListener('click',()=>{
-    if(rows.length){openStoryViewer(person.id,0);return}
-    void window.rimOpenDirectConversation?.(person.id,person.display_name,person.avatar_path);
+    openStoryViewer(person.id,0);
    });
    host.append(button);
   });
-  if(!people.length)host.append(el('span','rim-inbox-people-hint','أضف أصدقاء لتظهر قصصهم وأسماؤهم هنا.'));
+  if(!people.length)host.append(el('span','rim-inbox-people-hint','لا توجد قصص نشطة لدى أصدقائك الآن.'));
  }
  async function loadInboxStories(){
   const me=currentUser();if(!me)return;
