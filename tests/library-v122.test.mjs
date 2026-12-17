@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Script } from 'node:vm';
+import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 
 test('library reader module parses as classic JavaScript',()=>{
@@ -61,18 +62,16 @@ test('library screens and fields use the dark app theme instead of fixed white s
  assert.match(css,/html\[data-theme="dark"\] #library \.rim-library-reader-frame/);
 });
 
-test('library v126 assets are linked and precached in the v130 PWA shell',()=>{
+test('library v126 assets are linked and precached in the current PWA shell',()=>{
  const html=read('index.html');
  const sw=read('sw.js');
  const registration=read('scripts/legacy-local-shell-v90.js');
- assert.match(html,/<meta name="app-version" content="130">/);
+ assertCurrentShellVersion(html,sw,registration);
  assert.ok(html.includes('href="/otlaaly-library-v122.css?v=126"'));
  assert.ok(html.includes('src="/otlaaly-library-v122.js?v=126"'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v130'"));
  assert.ok(sw.includes("'/otlaaly-library-v122.js'"));
  assert.ok(sw.includes("'/otlaaly-library-v122.css'"));
  assert.ok(sw.includes("'/otlaaly-library-state-v126.js'"));
- assert.ok(registration.includes("serviceWorker.register('/sw.js?v=130'"));
  assert.ok(html.indexOf('supabase-bootstrap-v90.js') < html.indexOf('otlaaly-library-v122.js'));
 });
 

@@ -35,6 +35,11 @@ jobs:
           node --check social-core-v104.js
           node --check scripts/community-features-v90.js
           node --check scripts/supabase-bootstrap-v90.js
+          node --check scripts/call-tone-v131.js
+          node --check scripts/group-calls-v131.js
+          node --check scripts/live-data-v90.js
+          node --check sw.js
+          node --check otlaaly-push-v121.js
       - name: Run source contract tests
         run: node --test tests/*.test.mjs
 

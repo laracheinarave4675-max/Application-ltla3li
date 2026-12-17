@@ -80,16 +80,32 @@ async function mount(){
  grid.append(card);paint(card);
 }
 /* ---------- فتح الوجهة عند النقر على إشعار ---------- */
-function route(url){
+async function route(url){
  try{
-  var u=new URL(url,location.origin),k=u.searchParams.get('rimNotif');if(!k)return;
+  var u=new URL(url,location.origin),k=u.searchParams.get('rimNotif'),entity=u.searchParams.get('e');if(!k)return;
+  if(k==='call'){
+   var messagesTab=document.querySelector('[data-tab="messages"]');if(messagesTab)messagesTab.click();
+   setTimeout(function(){if(entity&&typeof window.rimOpenCallFromNotificationV131==='function')window.rimOpenCallFromNotificationV131(entity)},650);
+   return;
+  }
+  if(k==='group_call'){
+   var messagesTab=document.querySelector('[data-tab="messages"]');if(messagesTab)messagesTab.click();
+   setTimeout(async function(){
+    if(!entity)return;
+    try{
+     var found=await sb.from('conversations').select('id,group_id,is_group').eq('id',entity).maybeSingle();
+     if(!found.error&&found.data&&found.data.is_group&&found.data.group_id&&typeof window.rimOpenConversation==='function')await window.rimOpenConversation(entity,'مجموعة',{groupId:found.data.group_id});
+    }catch(error){console.warn('[push] group call destination failed',error?.message||error)}
+   },450);
+   return;
+  }
   var tab=null;
   if(k==='message')tab='messages';else if(/^group_/.test(k))tab='groups';
   if(tab){var b=document.querySelector('[data-tab="'+tab+'"]');if(b)b.click();return}
   var bell=$('notifications');if(bell)bell.click();
  }catch(e){}
 }
-if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='rim-open')route(e.data.url)});
+if('serviceWorker' in navigator)navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.type==='rim-open')route(e.data.url);else if(e.data&&e.data.type==='rim-incoming-call'&&e.data.kind==='call'&&e.data.entity_id){if(typeof window.rimOpenCallFromNotificationV131==='function')window.rimOpenCallFromNotificationV131(e.data.entity_id);else setTimeout(function(){window.rimOpenCallFromNotificationV131?.(e.data.entity_id)},800)}else if(e.data&&e.data.type==='rim-incoming-group-call'&&e.data.kind==='group_call'&&e.data.entity_id){route(e.data.url)}});
 (function(){var p=new URLSearchParams(location.search);if(p.get('rimNotif')){var u=location.pathname+'?'+p.toString();setTimeout(function(){route(u);history.replaceState(null,'',location.pathname)},1800)}})();
 /* ---------- مزامنة الاشتراك عند كل فتح ---------- */
 async function sync(){
