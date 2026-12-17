@@ -80,7 +80,7 @@ test('Facebook-style group hub has dedicated about and members view',()=>{
  assert.match(groupHub,/async function tabAbout/);
  assert.match(groupHub,/group_members/);
  assert.match(groupHub,/rim_remove_group_member_v102/);
- assert.match(groupHub,/function isAdmin\(\)\{return !!\(cur&&\(cur\.role==='owner'\|\|cur\.role==='moderator'\)\)\}/);
+ assert.match(groupHub,/function isAdmin\(\)\{return !!\(cur&&\(cur\.role==='owner'\|\|cur\.role==='admin'\|\|cur\.role==='moderator'\)\)\}/);
  assert.match(groupHub,/cur\.role==='owner'\|\|member\.role==='member'/);
  assert.match(groupHub,/حول والأعضاء/);
 });
@@ -92,8 +92,8 @@ test('group feed uses the shared rich composer and renders stored media',()=>{
 });
 test('member entry points have clear group-posts and about destinations',()=>{
  assert.match(groupHub,/فتح المجتمع/);
- assert.match(groupHub,/openHub\(\{id:id,name:name,role:roles\.get\(id\)\},'posts'\)/);
- assert.match(groupHub,/openHub\(\{id:id,name:name,role:roles\.get\(id\)\},'about'\)/);
+ assert.match(groupHub,/rimOpenGroupHubV99\(id,'posts'\)/);
+ assert.match(groupHub,/rimOpenGroupHubV99\(id,'about'\)/);
 });
 test('Messenger people strip displays active stories only, with a working viewer',()=>{
  assert.match(html,/id="rimInboxPeople"/);
@@ -113,16 +113,19 @@ test('Messenger full-screen mode covers the mobile inbox and opened conversation
  assert.match(messengerCss,/100dvh/);
  assert.match(messengerCss,/rim-inbox-people/);
 });
-test('outbox is accessible from inbox header rather than reducing inbox height',()=>{
- assert.match(html,/id="rimOutboxOpen"/);
+test('outbox is a non-interactive pending counter with profile access to its detail dialog',()=>{
+ assert.match(html,/id="rimOutboxStatus"/);
+ assert.match(html,/id="pendingCountBadge"/);
+ assert.doesNotMatch(html,/<button[^>]*id="rimOutboxStatus"/);
  assert.match(html,/id="rimOutboxDialog"/);
- assert.match(messenger,/rimOutboxOpen/);
+ assert.match(read('../scripts/community-features-v90.js'),/myOutbox[\\s\\S]*?dialog\\.showModal\\(\\)/);
+ assert.doesNotMatch(messenger,/rimOutboxOpen/);
  assert.match(messengerCss,/rim-outbox-dialog/);
 });
-test('service worker caches the current v135 shell and Messenger assets',()=>{
- assert.match(sw,/otlaaly-shell-v135/);
- assert.match(sw,/messenger-social-v134\.js/);
- assert.match(sw,/otlaaly-messenger-social-v134\.css/);
+test('service worker caches the current v137 shell and Messenger assets',()=>{
+ assert.match(sw,/otlaaly-shell-v137/);
+ assert.match(sw,/messenger-social-v134\\.js/);
+ assert.match(sw,/otlaaly-messenger-social-v134\\.css/);
 });
 test('Messenger new buttons are styled with mobile and dark-theme states',()=>{
  assert.match(css,/rim-new-group-chat-v133/);
@@ -164,4 +167,21 @@ test('dark mode overrides blue-gray Messenger surfaces with neutral charcoal and
  assert.match(experienceCss,/background:#0f1011!important/);
  assert.match(experienceCss,/background:#141618!important/);
  assert.match(experienceCss,/--o-brand:#07845f/);
+});
+
+test('story entry points share one composer and story viewing supports tap navigation',()=>{
+ assert.match(interactions,/target\\.closest\\('#rimAddStory'\\)/);
+ assert.match(interactions,/target\\.closest\\('#rimInboxPeople \\.rim-inbox-own-story \\.rim-inbox-story-plus'\\)/);
+ assert.doesNotMatch(interactions,/storyCreateText[^\\n]{0,120}\\.focus/);
+ assert.match(messenger,/function storyUserOrder\\(\\)/);
+ assert.match(messenger,/event\\.clientX>=rect\\.left\\+rect\\.width\\/2\\?1:-1/);
+});
+test('chat filters apply unread, groups and archive state to visible rows',()=>{
+ assert.match(live,/matchesMode=mode==='all'[\\s\\S]*?mode==='groups'/);
+ assert.match(live,/matchesArchive=archivedOnly\\?row\\.dataset\\.archived==='1':row\\.dataset\\.archived!=='1'/);
+ assert.match(read('../otlaaly-chat-prefs-v107.js'),/window\\.rimApplyChatFilters\\?\\.\\(\\)/);
+});
+test('group information action opens the dedicated member and metadata dialog',()=>{
+ assert.match(interactions,/target\\.closest\\('#chatDetails'\\)/);
+ assert.match(live,/window\\.rimShowChatInfo=showChatInfo/);
 });
