@@ -2203,6 +2203,25 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         add.disabled=false;search.focus({preventScroll:true});
       });
       content.append(add);
+    }else{
+      const leave=document.createElement('button');
+      leave.type='button';leave.className='danger rim-group-info-primary-v139';leave.textContent='مغادرة المجموعة';
+      leave.addEventListener('click',async()=>{
+        const confirmed=window.rimConfirm?await window.rimConfirm('هل تريد مغادرة هذه المجموعة؟ لن تظهر محادثاتها في قائمتك بعد ذلك.','مغادرة المجموعة'):window.confirm('هل تريد مغادرة هذه المجموعة؟');
+        if(!confirmed)return;
+        leave.disabled=true;feedback.textContent='جارٍ مغادرة المجموعة...';
+        const result=await sb.from('conversation_members').delete().eq('conversation_id',conversationId).eq('user_id',user.id);
+        leave.disabled=false;
+        if(result.error){feedback.textContent='تعذر مغادرة المجموعة: '+result.error.message;return}
+        closeMoreActions();
+        activeConversation=null;activeIsGroup=false;activeGroupId=null;activeTitle='';
+        window.rimActiveConversationId=null;window.rimActiveConversationIsGroup=false;window.rimActiveConversationGroupId=null;
+        $('chatView').hidden=true;$('chatList').hidden=false;
+        const layout=document.querySelector('#messages .rim-chat-layout');if(layout)layout.dataset.chatOpen='0';
+        if(typeof loadChats==='function')await loadChats();
+        toast('غادرت المجموعة');
+      });
+      content.append(leave);
     }
     return true;
   };
