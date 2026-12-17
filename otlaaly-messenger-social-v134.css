@@ -49,6 +49,9 @@
 #messages .rim-inbox-person.has-story .rim-inbox-avatar{
  padding:3px;background:conic-gradient(from 0deg,#08a66b,#4d8dff,#a43bca,#ef8c42,#08a66b);
 }
+#messages .rim-inbox-person.has-story .rim-inbox-avatar::before{
+ content:"";position:absolute;inset:3px;z-index:-1;border-radius:50%;background:var(--rim-ms-surface);
+}
 #messages .rim-inbox-person.has-story .rim-inbox-avatar img{
  border:2px solid var(--rim-ms-surface);
 }
