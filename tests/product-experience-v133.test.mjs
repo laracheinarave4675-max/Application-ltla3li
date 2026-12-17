@@ -182,6 +182,7 @@ test('story entry points share one composer and story viewing follows image and 
  assert.ok(messenger.includes("video.addEventListener('ended',onEnded)"));
  assert.ok(messenger.includes('function startTimedStoryProgress'));
  assert.ok(messenger.includes('function startVideoStoryProgress'));
+ assert.ok(messenger.includes('video.pause();video.currentTime=0'));
  assert.match(messengerCss,/rim-story-progress-track i\.current\{width:0/);
 });
 test('chat filters apply unread, group and archive predicates to visible rows',()=>{
