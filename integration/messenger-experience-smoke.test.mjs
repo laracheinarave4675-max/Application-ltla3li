@@ -120,7 +120,10 @@ test('Messenger v135 actions, story media flow, mobile layout and charcoal dark 
     assert.ok(headerLayout.items.some(item=>item.id==='rimNewChatV85'), 'Direct-chat action remains visible');
     assert.ok(headerLayout.items.some(item=>item.id==='rimNewGroupChatV133'), 'Group-chat action remains visible');
 
-    // The community shortcut lives on the home screen and remains a distinct flow.
+    // Navigate to the home screen first; the community shortcut remains a separate flow.
+    await page.locator('#homeNav').click();
+    calls = await page.evaluate(() => window.__calls);
+    assert.ok(calls.some(item => item.kind === 'home-nav'), 'Home navigation should open the home screen');
     await page.locator('#rimHomeCreateCommunity').click();
     calls = await page.evaluate(() => window.__calls);
     assert.ok(calls.some(item => item.kind === 'group-creator' && item.source === 'groups'), 'Home shortcut should create a social community');
