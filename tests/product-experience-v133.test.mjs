@@ -77,6 +77,8 @@ test('Facebook-style group hub has dedicated about and members view',()=>{
  assert.match(groupHub,/async function tabAbout/);
  assert.match(groupHub,/group_members/);
  assert.match(groupHub,/rim_remove_group_member_v102/);
+ assert.match(groupHub,/cur\.role==='moderator'/);
+ assert.match(groupHub,/member\.role==='member'/);
  assert.match(groupHub,/حول والأعضاء/);
 });
 test('group feed uses the shared rich composer and renders stored media',()=>{
