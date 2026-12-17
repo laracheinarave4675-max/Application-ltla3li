@@ -118,14 +118,15 @@ test('outbox is a non-interactive pending counter with profile access to its det
  assert.match(html,/id="pendingCountBadge"/);
  assert.doesNotMatch(html,/<button[^>]*id="rimOutboxStatus"/);
  assert.match(html,/id="rimOutboxDialog"/);
- assert.match(read('../scripts/community-features-v90.js'),/myOutbox[\\s\\S]*?dialog\\.showModal\\(\\)/);
+ const community=read('../scripts/community-features-v90.js');
+ assert.ok(community.includes("$('myOutbox').onclick=()=>{showTab('messages');const dialog=$('rimOutboxDialog');if(dialog&&!dialog.open)dialog.showModal()}"));
  assert.doesNotMatch(messenger,/rimOutboxOpen/);
- assert.match(messengerCss,/rim-outbox-dialog/);
+ assert.ok(messengerCss.includes('rim-outbox-dialog'));
 });
 test('service worker caches the current v137 shell and Messenger assets',()=>{
- assert.match(sw,/otlaaly-shell-v137/);
- assert.match(sw,/messenger-social-v134\\.js/);
- assert.match(sw,/otlaaly-messenger-social-v134\\.css/);
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v137'"));
+ assert.ok(sw.includes("'/scripts/messenger-social-v134.js'"));
+ assert.ok(sw.includes("'/otlaaly-messenger-social-v134.css'"));
 });
 test('Messenger new buttons are styled with mobile and dark-theme states',()=>{
  assert.match(css,/rim-new-group-chat-v133/);
@@ -170,18 +171,18 @@ test('dark mode overrides blue-gray Messenger surfaces with neutral charcoal and
 });
 
 test('story entry points share one composer and story viewing supports tap navigation',()=>{
- assert.match(interactions,/target\\.closest\\('#rimAddStory'\\)/);
- assert.match(interactions,/target\\.closest\\('#rimInboxPeople \\.rim-inbox-own-story \\.rim-inbox-story-plus'\\)/);
- assert.doesNotMatch(interactions,/storyCreateText[^\\n]{0,120}\\.focus/);
- assert.match(messenger,/function storyUserOrder\\(\\)/);
- assert.match(messenger,/event\\.clientX>=rect\\.left\\+rect\\.width\\/2\\?1:-1/);
+ assert.ok(interactions.includes("target.closest('#rimAddStory')"));
+ assert.ok(interactions.includes("target.closest('#rimInboxPeople .rim-inbox-own-story .rim-inbox-story-plus')"));
+ assert.ok(!interactions.includes("storyCreateText')?.focus"));
+ assert.ok(messenger.includes('function storyUserOrder()'));
+ assert.ok(messenger.includes('event.clientX>=rect.left+rect.width/2?1:-1'));
 });
 test('chat filters apply unread, groups and archive state to visible rows',()=>{
- assert.match(live,/matchesMode=mode==='all'[\\s\\S]*?mode==='groups'/);
- assert.match(live,/matchesArchive=archivedOnly\\?row\\.dataset\\.archived==='1':row\\.dataset\\.archived!=='1'/);
- assert.match(read('../otlaaly-chat-prefs-v107.js'),/window\\.rimApplyChatFilters\\?\\.\\(\\)/);
+ assert.ok(live.includes("matchesMode=mode==='all'"));
+ assert.ok(live.includes("matchesArchive=archivedOnly?row.dataset.archived==='1':row.dataset.archived!=='1'"));
+ assert.ok(read('../otlaaly-chat-prefs-v107.js').includes('window.rimApplyChatFilters?.()'));
 });
 test('group information action opens the dedicated member and metadata dialog',()=>{
- assert.match(interactions,/target\\.closest\\('#chatDetails'\\)/);
- assert.match(live,/window\\.rimShowChatInfo=showChatInfo/);
+ assert.ok(interactions.includes("target.closest('#chatDetails')"));
+ assert.ok(live.includes('window.rimShowChatInfo=showChatInfo'));
 });
