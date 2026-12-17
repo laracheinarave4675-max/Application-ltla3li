@@ -213,7 +213,15 @@ async function tabPosts(body,my){
    else if(navigator.clipboard){try{await navigator.clipboard.writeText(shareText+' '+url);toast('نُسخ رابط المنشور')}catch(error){toast(url)}}
    else toast(url);
   });
-  actions.append(like,comment,share);card.append(actions);body.append(card);
+  actions.append(like,comment,share);
+  var controls=actions;
+  if(p.author_id===uid)controls.append(btn('danger gh-post-delete','حذف',async function(){
+   if(!window.rimConfirm||!(await window.rimConfirm('هل تريد حذف هذا المنشور من المجتمع؟','حذف المنشور')))return;
+   var remove=await sb.from('posts').update({status:'hidden'}).eq('id',p.id).eq('author_id',uid).eq('group_id',cur.id);
+   if(remove.error){toast('تعذر حذف المنشور: '+remove.error.message);return}
+   toast('حُذف المنشور');await loadTab();
+  }));
+  card.append(actions);body.append(card);
  });
 }
 async function tabAbout(body,my){
