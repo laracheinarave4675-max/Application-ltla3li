@@ -265,7 +265,7 @@ window.rimSetPostMedia=function(element,objectPath){
    const post=await sb.from('posts').insert({
     id:postId,author_id:user.id,body:textBody,image_path:legacyImage,
     primary_media_path:primary?.media_path||null,primary_media_type:primary?.media_type||null,
-    city:profile?.city||'نواكشوط',page_id:pageId,group_id:groupId,visibility:(['public','friends','only_me'].includes(document.getElementById('postVisibility')?.value)?(pageId?'public':document.getElementById('postVisibility').value):(groupId?'group':(['friends_except','specific_friends'].includes(document.getElementById('postVisibility')?.value)&&window.rimAudienceV120?.ready()?'only_me':'public')),status:'published'
+    city:profile?.city||'نواكشوط',page_id:pageId,group_id:groupId,visibility:(['public','friends','only_me'].includes(document.getElementById('postVisibility')?.value)?(pageId?'public':document.getElementById('postVisibility').value):(groupId?'group':(['friends_except','specific_friends'].includes(document.getElementById('postVisibility')?.value)&&window.rimAudienceV120?.ready()?'only_me':'public'))),status:'published'
    }).select('id,status,visibility').single();
    if(post.error)throw post.error;postCreated=true;
     if(window.rimAudienceV120?.needsAudience())await window.rimAudienceV120.finishPublish(postId);
