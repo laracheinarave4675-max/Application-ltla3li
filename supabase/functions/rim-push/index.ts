@@ -62,6 +62,7 @@ Deno.serve(async (req) => {
 
   let recipient: string;
   let payload: { title: string; body: string; url: string; tag: string };
+  let ttl = 86400;
 
   const secret = req.headers.get("x-rim-push-secret");
   if (secret) {
@@ -73,7 +74,36 @@ Deno.serve(async (req) => {
       const { data } = await admin.from("profiles").select("display_name").eq("id", body.actor_id).maybeSingle();
       if (data?.display_name) actorName = String(data.display_name).slice(0, 60);
     }
-    payload = describe(String(body.kind || ""), actorName, body.entity_id ? String(body.entity_id) : null);
+    const kind = String(body.kind || "");
+    const entityId = body.entity_id ? String(body.entity_id) : null;
+    if (kind === "call" && entityId && UUID.test(entityId)) {
+      const { data: session } = await admin.from("call_sessions")
+        .select("id,call_type,status,created_at")
+        .eq("id", entityId)
+        .maybeSingle();
+      if (!session || session.status !== "ringing" ||
+          Date.now() - new Date(session.created_at).getTime() > 60000) {
+        return json({ sent: 0, skipped: true, reason: "call_not_ringing" });
+      }
+      const video = session.call_type === "video";
+      payload = {
+        title: video ? "مكالمة فيديو واردة" : "مكالمة صوتية واردة",
+        body: actorName + (video ? " يتصل بك عبر الفيديو" : " يتصل بك صوتياً"),
+        url: "/?rimNotif=call&e=" + encodeURIComponent(entityId),
+        tag: "call-" + entityId,
+      };
+      ttl = 45;
+    } else if (kind === "group_call" && entityId && UUID.test(entityId)) {
+      payload = {
+        title: "مكالمة جماعية في اطلعلي",
+        body: actorName + " بدأ مكالمة جماعية في مجموعتك",
+        url: "/?rimNotif=group_call&e=" + encodeURIComponent(entityId),
+        tag: "group-call-" + entityId,
+      };
+      ttl = 90;
+    } else {
+      payload = describe(kind, actorName, entityId);
+    }
   } else {
     const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data, error } = token ? await admin.auth.getUser(token) : { data: null, error: new Error("no token") };
@@ -93,7 +123,7 @@ Deno.serve(async (req) => {
       await webpush.sendNotification(
         { endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
         JSON.stringify(payload),
-        { TTL: 86400, urgency: "high" },
+        { TTL: ttl, urgency: "high" },
       );
       sent++;
     } catch (e) {
