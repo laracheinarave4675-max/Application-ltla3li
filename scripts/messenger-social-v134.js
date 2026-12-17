@@ -1,0 +1,186 @@
+/* Otla3li Messenger + social groups UX v134.
+ * Story circles, working story viewer/text story composer, independent group-chat member picker.
+ * This file only enhances UI flows; authorization remains enforced by Supabase RLS. */
+(()=>{
+ 'use strict';
+ const sb=window.rimSupabase;
+ if(!sb)return;
+ const $=id=>document.getElementById(id);
+ const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n};
+ const toast=message=>{const n=$('toast');if(!n)return;n.textContent=message;n.style.display='block';clearTimeout(n._rimSocial134Timer);n._rimSocial134Timer=setTimeout(()=>n.style.display='none',3200)};
+ const validId=value=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value||''));
+ const profilePhoto=path=>path?(String(path).startsWith('http')?path:sb.storage.from('rim-avatars').getPublicUrl(path).data.publicUrl):'';
+ let storyRows=[],storyProfiles=new Map(),storyIndex=0,activeStoryUser=null,peopleRequest=0,storiesChannel=null,authUserId=null;
+ function currentUser(){return window.rimGetCurrentUser?.()||null}
+ function acceptedFriendIds(){const value=window.rimGetAcceptedFriends?.();return value instanceof Set?value:new Set(value||[])}
+ function storyDialog(){return $('storyViewerDialog')}
+ function storyOwnerRows(userId){return storyRows.filter(row=>row.user_id===userId)}
+ function buildAvatar(profile,sizeClass){
+  const avatar=el('span','rim-inbox-avatar '+(sizeClass||''));const path=profile?.avatar_path;
+  if(path){const img=el('img');img.alt='';img.loading='lazy';img.src=profilePhoto(path);avatar.append(img)}
+  else avatar.textContent=(profile?.display_name||'ر').trim().slice(0,1)||'ر';
+  return avatar;
+ }
+ function renderInboxPeople(){
+  const host=$('rimInboxPeople');if(!host)return;
+  const me=currentUser(),friends=window.rimGetFriends?.()||[],accepted=acceptedFriendIds();
+  if(!me){host.replaceChildren(el('div','rim-inbox-people-empty','سجّل الدخول لرؤية الأشخاص والقصص.'));return}
+  const activeByUser=new Map();
+  storyRows.forEach(row=>{if(!activeByUser.has(row.user_id))activeByUser.set(row.user_id,[]);activeByUser.get(row.user_id).push(row)});
+  const selfProfile=storyProfiles.get(me.id)||{id:me.id,display_name:'قصتي'};
+  const people=friends.filter(person=>accepted.has(person.id)&&person.id!==me.id&&validId(person.id));
+  people.sort((a,b)=>{
+   const aStory=activeByUser.has(a.id)?0:1,bStory=activeByUser.has(b.id)?0:1;
+   return aStory-bStory||(a.display_name||'').localeCompare(b.display_name||'','ar');
+  });
+  host.replaceChildren();
+  const own=el('button','rim-inbox-person rim-inbox-own-story');own.type='button';own.setAttribute('aria-label',activeByUser.has(me.id)?'عرض قصتك':'إضافة قصة');
+  const ownAvatar=buildAvatar(selfProfile);const plus=el('span','rim-inbox-story-plus','＋');ownAvatar.append(plus);
+  const ownStories=activeByUser.get(me.id)||[];if(ownStories.length)own.classList.add('has-story');
+  own.append(ownAvatar,el('span','rim-inbox-person-name',ownStories.length?'قصتك':'أضف قصة'));
+  own.addEventListener('click',()=>{if(ownStories.length)openStoryViewer(me.id,0);else openStoryComposer()});
+  host.append(own);
+  people.slice(0,40).forEach(person=>{
+   const rows=activeByUser.get(person.id)||[],button=el('button','rim-inbox-person'+(rows.length?' has-story':''));button.type='button';
+   button.setAttribute('aria-label',(person.display_name||'صديق')+(rows.length?' لديه قصة':''));
+   button.append(buildAvatar(person),el('span','rim-inbox-person-name',person.display_name||'صديق'));
+   button.addEventListener('click',()=>{
+    if(rows.length){openStoryViewer(person.id,0);return}
+    void window.rimOpenDirectConversation?.(person.id,person.display_name,person.avatar_path);
+   });
+   host.append(button);
+  });
+  if(!people.length)host.append(el('span','rim-inbox-people-hint','أضف أصدقاء لتظهر قصصهم وأسماؤهم هنا.'));
+ }
+ async function loadInboxStories(){
+  const me=currentUser();if(!me)return;
+  const ticket=++peopleRequest,accepted=acceptedFriendIds();
+  const people=(window.rimGetFriends?.()||[]).filter(person=>accepted.has(person.id)&&validId(person.id));
+  const ids=[me.id,...people.map(person=>person.id)];
+  const [storiesResult,ownProfileResult]=await Promise.all([
+   sb.from('stories').select('id,user_id,body,media_path,created_at,expires_at').in('user_id',ids).gt('expires_at',new Date().toISOString()).order('created_at',{ascending:true}).limit(500),
+   sb.from('profiles').select('id,display_name,avatar_path,city').eq('id',me.id).maybeSingle()
+  ]);
+  if(ticket!==peopleRequest)return;
+  if(storiesResult.error){
+   storyRows=[];storyProfiles.clear();
+   const host=$('rimInboxPeople');if(host){host.replaceChildren(el('div','rim-inbox-people-empty','تعذر تحميل القصص الآن. يمكنك استخدام قائمة المحادثات كالمعتاد.'))}
+   console.warn('[messenger-v134] stories query failed',storiesResult.error.message);return;
+  }
+  storyRows=storiesResult.data||[];storyProfiles=new Map();
+  if(ownProfileResult.data)storyProfiles.set(me.id,ownProfileResult.data);
+  people.forEach(person=>storyProfiles.set(person.id,person));
+  renderInboxPeople();
+ }
+ function openStoryComposer(){
+  if(!currentUser()){ $('authOpen')?.click();return}
+  $('storyCreateText').value='';$('storyCreateStatus').textContent='';
+  $('storyCreateDialog')?.showModal();
+ }
+ async function publishStory(){
+  const me=currentUser(),text=$('storyCreateText')?.value.trim()||'',button=$('submitStory');
+  if(!me){$('authOpen')?.click();return}
+  if(text.length<1||text.length>700){$('storyCreateStatus').textContent='اكتب قصة من حرف واحد إلى 700 حرف.';return}
+  button.disabled=true;$('storyCreateStatus').textContent='جارٍ نشر القصة...';
+  const id=crypto.randomUUID(),now=Date.now();
+  const result=await sb.from('stories').insert({id,user_id:me.id,body:text,expires_at:new Date(now+24*60*60*1000).toISOString()});
+  button.disabled=false;
+  if(result.error){$('storyCreateStatus').textContent='تعذر نشر القصة: '+result.error.message;return}
+  $('storyCreateDialog').close();toast('نُشرت قصتك لمدة 24 ساعة');await loadInboxStories();
+ }
+ function renderStoryProgress(rows,index){
+  const host=$('storyViewerProgress');host.replaceChildren();
+  rows.forEach((row,i)=>{const track=el('span','rim-story-progress-track'),fill=el('i','');if(i<index)fill.classList.add('done');if(i===index)fill.classList.add('current');track.append(fill);host.append(track)});
+ }
+ async function renderCurrentStory(){
+  const me=currentUser(),rows=storyOwnerRows(activeStoryUser),story=rows[storyIndex],host=$('storyViewerContent');
+  if(!story||!host){storyDialog()?.close();return}
+  const owner=storyProfiles.get(activeStoryUser)||{display_name:'عضو اطلعلي'},mine=!!me&&story.user_id===me.id;
+  host.replaceChildren();
+  const header=el('div','rim-story-owner');header.append(buildAvatar(owner),el('div','rim-story-owner-copy',owner.display_name||'عضو اطلعلي'),el('small','',new Date(story.created_at).toLocaleString('ar-MR',{hour:'2-digit',minute:'2-digit'})));host.append(header);
+  const content=el('div','rim-story-content');
+  if(story.media_path){
+   const isVideo=/\.(mp4|webm)(?:$|\?)/i.test(story.media_path),media=el(isVideo?'video':'img','rim-story-media');
+   if(isVideo){media.controls=true;media.playsInline=true;media.preload='metadata'}else{media.alt='وسائط القصة';media.loading='eager'}
+   if(window.rimSetPostMedia)await window.rimSetPostMedia(media,story.media_path);
+   else{const signed=await sb.storage.from('rim-posts').createSignedUrl(story.media_path,3600);if(signed.data?.signedUrl)media.src=signed.data.signedUrl}
+   content.append(media);
+  }
+  if(story.body)content.append(el('p','rim-story-body',story.body));
+  if(!story.body&&!story.media_path)content.append(el('p','rim-story-body','لا يحتوي هذا التحديث على نص.'));
+  host.append(content);
+  $('storyViewerCount').textContent=(storyIndex+1).toLocaleString('ar-MR')+' / '+rows.length.toLocaleString('ar-MR');
+  $('storyViewerPrev').disabled=storyIndex<=0;$('storyViewerNext').disabled=storyIndex>=rows.length-1;
+  renderStoryProgress(rows,storyIndex);
+  document.dispatchEvent(new CustomEvent('rim:story-render',{detail:{id:story.id,mine:mine}}));
+ }
+ function openStoryViewer(userId,index){
+  const rows=storyOwnerRows(userId);if(!rows.length)return;
+  activeStoryUser=userId;storyIndex=Math.max(0,Math.min(index,rows.length-1));
+  const dialog=storyDialog();if(!dialog)return;
+  if(!dialog.open)dialog.showModal();void renderCurrentStory();
+ }
+ function moveStory(direction){
+  const rows=storyOwnerRows(activeStoryUser),next=storyIndex+direction;
+  if(next<0||next>=rows.length)return;
+  storyIndex=next;void renderCurrentStory();
+ }
+ async function openAddMembers(conversationId){
+  const me=currentUser();if(!me||!validId(conversationId))return;
+  const conv=await sb.from('conversations').select('id,created_by,is_group,group_id').eq('id',conversationId).maybeSingle();
+  if(conv.error||!conv.data||!conv.data.is_group||conv.data.group_id||conv.data.created_by!==me.id){toast('إضافة الأعضاء متاحة لمنشئ مجموعة المحادثة فقط.');return}
+  const existing=await sb.from('conversation_members').select('user_id').eq('conversation_id',conversationId);
+  if(existing.error){toast('تعذر تحميل أعضاء المجموعة.');return}
+  const already=new Set((existing.data||[]).map(row=>row.user_id));
+  const friends=window.rimGetFriends?.()||[],accepted=acceptedFriendIds();
+  const blocks=await sb.from('user_blocks').select('blocker_id,blocked_id').or('blocker_id.eq.'+me.id+',blocked_id.eq.'+me.id);
+  if(blocks.error){toast('تعذر التحقق من قائمة الحظر.');return}
+  const blocked=new Set((blocks.data||[]).flatMap(row=>[row.blocker_id,row.blocked_id]));
+  const choices=friends.filter(person=>accepted.has(person.id)&&!already.has(person.id)&&!blocked.has(person.id));
+  const host=$('chatGroupAddList');host.replaceChildren();
+  if(!choices.length)host.append(el('div','empty','لا يوجد أصدقاء جدد يمكن إضافتهم حالياً.'));
+  choices.forEach(person=>{
+   const label=el('label','rim-group-invite-row');label.dataset.chatGroupAddRow='1';label.dataset.search=(person.display_name+' '+(person.city||'')).toLowerCase();
+   const check=el('input');check.type='checkbox';check.value=person.id;check.dataset.chatGroupAddUser='1';
+   const copy=el('span');copy.append(el('b','',person.display_name||'عضو اطلعلي'),el('small','',person.city||'موريتانيا'));label.append(check,copy);host.append(label);
+  });
+  $('chatGroupAddSearch').value='';$('chatGroupAddStatus').textContent='';
+  $('chatGroupAddSearch').oninput=()=>{const q=$('chatGroupAddSearch').value.trim().toLowerCase();host.querySelectorAll('[data-chat-group-add-row]').forEach(row=>row.hidden=!!q&&!row.dataset.search.includes(q))};
+  $('submitChatGroupAdd').onclick=async()=>{
+   const ids=Array.from(host.querySelectorAll('input[data-chat-group-add-user]:checked')).map(node=>node.value);
+   if(!ids.length){$('chatGroupAddStatus').textContent='اختر عضواً واحداً على الأقل.';return}
+   const button=$('submitChatGroupAdd');button.disabled=true;$('chatGroupAddStatus').textContent='جارٍ إضافة الأعضاء...';
+   const insert=await sb.from('conversation_members').insert(ids.map(user_id=>({conversation_id:conversationId,user_id})));
+   button.disabled=false;
+   if(insert.error){$('chatGroupAddStatus').textContent='تعذرت إضافة الأعضاء: '+insert.error.message;return}
+   $('chatGroupAddDialog').close();toast('أُضيف الأعضاء إلى مجموعة المحادثة');
+   $('chatInfoDialog')?.close();$('chatDetails')?.click();
+  };
+  $('chatGroupAddDialog').showModal();
+ }
+ window.rimRefreshInboxPeople=loadInboxStories;
+ window.rimOpenChatGroupAddMembers=openAddMembers;
+ $('rimOutboxOpen')?.addEventListener('click',()=>$('rimOutboxDialog')?.showModal());
+ $('submitStory')?.addEventListener('click',publishStory);
+ $('storyViewerPrev')?.addEventListener('click',()=>moveStory(-1));
+ $('storyViewerNext')?.addEventListener('click',()=>moveStory(1));
+ document.addEventListener('keydown',event=>{
+  if(!storyDialog()?.open)return;
+  if(event.key==='ArrowRight')moveStory(-1);
+  if(event.key==='ArrowLeft')moveStory(1);
+ });
+ $('storyViewerDialog')?.addEventListener('click',event=>{if(event.target===$('storyViewerDialog'))$('storyViewerDialog').close()});
+ const pending=$('pendingCount');
+ if(pending)new MutationObserver(()=>{const badge=$('pendingCountBadge');if(badge)badge.textContent=(pending.textContent.match(/\d+/)||['0'])[0]}).observe(pending,{childList:true,characterData:true,subtree:true});
+ window.addEventListener('rim:friends-loaded',()=>void loadInboxStories());
+ sb.auth.onAuthStateChange((_event,session)=>{
+  const next=session?.user?.id||null;
+  if(next!==authUserId){authUserId=next;storyRows=[];storyProfiles.clear();if(storiesChannel)sb.removeChannel(storiesChannel);storiesChannel=null;
+   if(next){storiesChannel=sb.channel('rim-inbox-stories-v134-'+next).on('postgres_changes',{event:'*',schema:'public',table:'stories'},()=>void loadInboxStories()).subscribe();void loadInboxStories()}
+   else renderInboxPeople();
+  }
+ });
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&currentUser())void loadInboxStories()});
+ if(currentUser()){authUserId=currentUser().id;void loadInboxStories();storiesChannel=sb.channel('rim-inbox-stories-v134-'+authUserId).on('postgres_changes',{event:'*',schema:'public',table:'stories'},()=>void loadInboxStories()).subscribe()}
+ else renderInboxPeople();
+})();
