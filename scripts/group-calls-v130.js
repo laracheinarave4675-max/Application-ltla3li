@@ -11,6 +11,7 @@
   let roomConversationId = null;
   let roomReady = false;
   let roomPromise = null;
+  let lastCheckedConversationId = null;
   let callContext = null;
   let banner = null;
   let pollTimer = null;
@@ -249,21 +250,25 @@
         roomChannel = null;
         roomConversationId = null;
         roomReady = false;
+        lastCheckedConversationId = null;
         try { await sb.removeChannel(old); } catch (_) {}
       }
       return;
     }
     const id = activeConversationId();
     if (!id || (roomChannel && roomConversationId === id && roomReady)) return;
+    if (!force && !roomChannel && lastCheckedConversationId === id) return;
     if (!force && roomPromise && roomConversationId === id) return;
     try {
       const result = await sb.from('conversations').select('id,is_group').eq('id', id).maybeSingle();
       if (result.error || !result.data?.is_group) {
+        lastCheckedConversationId = id;
         if (roomChannel && !callContext) {
           const old = roomChannel;
           roomChannel = null;
           roomConversationId = null;
           roomReady = false;
+          lastCheckedConversationId = null;
           try { await sb.removeChannel(old); } catch (_) {}
         }
         return;
