@@ -12,6 +12,7 @@
  const profilePhoto=path=>path?(String(path).startsWith('http')?path:sb.storage.from('rim-avatars').getPublicUrl(path).data.publicUrl):'';
  let storyRows=[],storyProfiles=new Map(),storyIndex=0,activeStoryUser=null,peopleRequest=0,storiesChannel=null,authUserId=null;
  let storyRenderSeq=0,storyProgressFrame=0,storyProgressCleanup=null;
+ let storyCurrentVideo=null,storyHoldActive=false,storyAutoRemaining=0,storyAutoDuration=7000,storyAutoStarted=0,storyPointer=null,storyHoldTimer=0;
  function currentUser(){return window.rimGetCurrentUser?.()||null}
  function acceptedFriendIds(){const value=window.rimGetAcceptedFriends?.();return value instanceof Set?value:new Set(value||[])}
  function storyDialog(){return $('storyViewerDialog')}
@@ -91,8 +92,49 @@
   $('storyCreateDialog').close();toast('نُشرت قصتك لمدة 24 ساعة');await loadInboxStories();
  }
  function stopStoryProgress(){
+  if(storyHoldTimer){clearTimeout(storyHoldTimer);storyHoldTimer=0}
+  storyPointer=null;storyHoldActive=false;storyAutoStarted=0;storyAutoRemaining=0;storyCurrentVideo=null;
   if(storyProgressFrame){cancelAnimationFrame(storyProgressFrame);storyProgressFrame=0}
   if(storyProgressCleanup){try{storyProgressCleanup()}catch(error){console.warn('[stories] progress cleanup failed',error)}storyProgressCleanup=null}
+ }
+ function runTimedStoryProgress(fill){
+  if(!fill||storyHoldActive||!storyAutoRemaining)return;
+  if(storyProgressFrame){cancelAnimationFrame(storyProgressFrame);storyProgressFrame=0}
+  const startingRemaining=storyAutoRemaining;
+  storyAutoStarted=performance.now();
+  const started=storyAutoStarted;
+  const tick=now=>{
+   if(!storyDialog()?.open||storyHoldActive){storyProgressFrame=0;return}
+   const elapsed=Math.max(0,now-started);
+   const remaining=Math.max(0,startingRemaining-elapsed);
+   const complete=storyAutoDuration-remaining;
+   fill.style.width=(Math.min(1,complete/storyAutoDuration)*100).toFixed(2)+'%';
+   if(remaining<=0){
+    storyAutoRemaining=0;storyAutoStarted=0;storyProgressFrame=0;moveStory(1);return;
+   }
+   storyProgressFrame=requestAnimationFrame(tick);
+  };
+  storyProgressFrame=requestAnimationFrame(tick);
+ }
+ function pauseStoryPlayback(){
+  if(storyHoldActive)return;
+  storyHoldActive=true;
+  if(storyHoldTimer){clearTimeout(storyHoldTimer);storyHoldTimer=0}
+  if(storyProgressFrame){
+   if(!storyCurrentVideo&&storyAutoStarted)storyAutoRemaining=Math.max(0,storyAutoRemaining-(performance.now()-storyAutoStarted));
+   storyAutoStarted=0;cancelAnimationFrame(storyProgressFrame);storyProgressFrame=0;
+  }
+  if(storyCurrentVideo&&!storyCurrentVideo.paused)storyCurrentVideo.pause();
+  storyDialog()?.classList.add('rim-story-held');
+  if(navigator.vibrate)try{navigator.vibrate(10)}catch(error){}
+ }
+ function resumeStoryPlayback(){
+  if(!storyHoldActive)return;
+  storyHoldActive=false;
+  storyDialog()?.classList.remove('rim-story-held');
+  if(storyCurrentVideo){
+   if(storyCurrentVideo.paused)Promise.resolve(storyCurrentVideo.play()).catch(()=>{});
+  }else if(storyAutoRemaining>0)runTimedStoryProgress($('storyViewerProgress')?.querySelector('.rim-story-progress-track i.current'));
  }
  function renderStoryProgress(rows,index){
   const host=$('storyViewerProgress');host.replaceChildren();
@@ -107,15 +149,9 @@
  }
  function startTimedStoryProgress(fill,duration=7000){
   if(!fill)return;
-  const started=performance.now();
-  const tick=now=>{
-   if(!storyDialog()?.open)return;
-   const progress=Math.min(1,Math.max(0,(now-started)/duration));
-   fill.style.width=(progress*100).toFixed(2)+'%';
-   if(progress>=1){storyProgressFrame=0;moveStory(1);return}
-   storyProgressFrame=requestAnimationFrame(tick);
-  };
-  storyProgressFrame=requestAnimationFrame(tick);
+  storyCurrentVideo=null;storyAutoDuration=duration;storyAutoRemaining=duration;storyAutoStarted=0;
+  fill.style.width='0%';
+  if(!storyHoldActive)runTimedStoryProgress(fill);
  }
  function startVideoStoryProgress(video,fill){
   if(!video||!fill)return;
@@ -173,7 +209,7 @@
   const content=el('div','rim-story-content');
   if(story.media_path){
    const isVideo=/\.(mp4|webm)(?:$|\?)/i.test(story.media_path),media=el(isVideo?'video':'img','rim-story-media');
-   if(isVideo){media.controls=true;media.playsInline=true;media.preload='auto';media.setAttribute('aria-label','فيديو القصة');storyVideo=media}else{media.alt='وسائط القصة';media.loading='eager'}
+   if(isVideo){media.controls=false;media.playsInline=true;media.preload='auto';media.disablePictureInPicture=true;media.setAttribute('aria-label','فيديو القصة');media.setAttribute('controlslist','nodownload noplaybackrate');storyVideo=media}else{media.alt='وسائط الحالة';media.loading='eager'}
    if(window.rimSetPostMedia)await window.rimSetPostMedia(media,story.media_path);
    else{const signed=await sb.storage.from('rim-posts').createSignedUrl(story.media_path,3600);if(signed.data?.signedUrl)media.src=signed.data.signedUrl}
    if(renderSeq!==storyRenderSeq)return;
@@ -188,7 +224,10 @@
   const progressFill=renderStoryProgress(rows,storyIndex);
   if(storyVideo)startVideoStoryProgress(storyVideo,progressFill);
   else startTimedStoryProgress(progressFill,story.media_path?6500:7000);
-  const deleteButton=$('storyDeleteV135');
+  const deleteButton=$('storyDeleteV135'),ownerActions=$('storyOwnerActionsV139'),moreButton=$('storyViewerMore'),replyBar=$('storyReplyBarV139');
+  if(ownerActions)ownerActions.hidden=!mine;
+  if(moreButton){moreButton.hidden=!mine;moreButton.onclick=()=>{if(ownerActions)ownerActions.hidden=!ownerActions.hidden;};}
+  if(replyBar)replyBar.hidden=mine;
   if(deleteButton){
    deleteButton.hidden=!mine;
    deleteButton.onclick=async()=>{
@@ -273,22 +312,65 @@
  document.querySelectorAll('[data-action="story"]').forEach(button=>{button.onclick=event=>{event.preventDefault();openStoryComposer()}});
  // Story publishing is owned by the v135 shared text/media composer.
  $('storyViewerDialog')?.addEventListener('close',stopStoryProgress);
- $('storyViewerPrev')?.addEventListener('click',()=>moveStory(-1));
- $('storyViewerNext')?.addEventListener('click',()=>moveStory(1));
+ $('storyViewerMore')?.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();const ownerActions=$('storyOwnerActionsV139');if(ownerActions)ownerActions.hidden=!ownerActions.hidden});
+ $('storyViewerDialog')?.addEventListener('pointerdown',event=>{
+  const dialog=storyDialog(),target=event.target?.nodeType===1?event.target:event.target?.parentElement;
+  if(!dialog||!target||target.closest('button,input,textarea,select,a,[contenteditable="true"],#storyReplyBarV139'))return;
+  if(!target.closest('#storyViewerContent'))return;
+  if(storyPointer){if(storyHoldTimer)clearTimeout(storyHoldTimer);if(storyPointer.held)resumeStoryPlayback()}
+  storyPointer={pointerId:event.pointerId,x:event.clientX,y:event.clientY,held:false};
+  storyHoldTimer=setTimeout(()=>{
+   if(!storyPointer||storyPointer.pointerId!==event.pointerId)return;
+   storyPointer.held=true;pauseStoryPlayback();
+  },220);
+ });
+ $('storyViewerDialog')?.addEventListener('pointerup',event=>{
+  if(!storyPointer)return;
+  const pointer=storyPointer,dialog=storyDialog(),target=event.target?.nodeType===1?event.target:event.target?.parentElement;
+  if(storyHoldTimer){clearTimeout(storyHoldTimer);storyHoldTimer=0}
+  storyPointer=null;
+  if(pointer.held){resumeStoryPlayback();event.preventDefault();return}
+  if(!dialog||!target||target.closest('button,input,textarea,select,a,[contenteditable="true"],#storyReplyBarV139'))return;
+  if(!target.closest('#storyViewerContent'))return;
+  if(Math.abs(event.clientX-pointer.x)>20||Math.abs(event.clientY-pointer.y)>20)return;
+  event.preventDefault();
+  const rect=dialog.getBoundingClientRect();
+  moveStory(event.clientX>=rect.left+rect.width/2?1:-1);
+ });
+ ['pointercancel','lostpointercapture'].forEach(name=>$('storyViewerDialog')?.addEventListener(name,()=>{
+  if(storyHoldTimer){clearTimeout(storyHoldTimer);storyHoldTimer=0}
+  storyPointer=null;resumeStoryPlayback();
+ }));
+ $('storyViewerDialog')?.addEventListener('contextmenu',event=>event.preventDefault());
  document.addEventListener('keydown',event=>{
   if(!storyDialog()?.open)return;
   if(event.key==='ArrowRight')moveStory(1);
   if(event.key==='ArrowLeft')moveStory(-1);
+  if(event.key==='Escape'&&storyDialog()?.open)stopStoryProgress();
  });
- $('storyViewerDialog')?.addEventListener('click',event=>{
-  const dialog=$('storyViewerDialog'),target=event.target?.nodeType===1?event.target:event.target?.parentElement;
-  if(!dialog||!target)return;
-  if(target===dialog){dialog.close();return}
-  if(!target.closest('#storyViewerContent'))return;
-  if(target.closest('button,video,audio,input,textarea,select,a,[role="button"]'))return;
-  const rect=dialog.getBoundingClientRect();
-  moveStory(event.clientX>=rect.left+rect.width/2?1:-1);
- });
+ async function sendStoryReply(value){
+  const me=currentUser(),text=String(value||'').trim(),peerId=activeStoryUser;
+  if(!me||!peerId){toast('سجّل الدخول للرد على الحالة.');return false}
+  if(peerId===me.id){toast('هذه حالتك. يمكنك الاطلاع على المشاهدات أو حذفها.');return false}
+  if(!text)return false;
+  const button=$('storySendReplyV139');if(button)button.disabled=true;
+  try{
+   const conversation=await sb.rpc('get_or_create_direct_conversation',{p_peer_id:peerId});
+   if(conversation.error||!conversation.data){toast('تعذر فتح محادثة للرد: '+(conversation.error?.message||'حاول مجدداً.'));return false}
+   const sent=await sb.from('messages').insert({conversation_id:conversation.data,sender_id:me.id,body:text});
+   if(sent.error){toast('تعذر إرسال الرد: '+sent.error.message);return false}
+   $('storyReplyTextV139').value='';
+   storyDialog()?.close();
+   toast('أُرسل ردك إلى المحادثة');
+   const owner=storyProfiles.get(peerId)||{};
+   if(typeof window.rimOpenConversation==='function')await window.rimOpenConversation(conversation.data,owner.display_name||'محادثة',{peerId:peerId});
+   return true;
+  }finally{if(button)button.disabled=false}
+ }
+ $('storySendReplyV139')?.addEventListener('click',()=>void sendStoryReply($('storyReplyTextV139')?.value));
+ $('storyReplyTextV139')?.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();void sendStoryReply($('storyReplyTextV139').value)}});
+ document.querySelectorAll('#storyReplyBarV139 [data-story-reaction]').forEach(button=>button.addEventListener('click',()=>void sendStoryReply(button.dataset.storyReaction)));
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseStoryPlayback();else if(storyDialog()?.open)resumeStoryPlayback()});
  const pending=$('pendingCount');
  if(pending)new MutationObserver(()=>{const badge=$('pendingCountBadge');if(badge)badge.textContent=(pending.textContent.match(/\d+/)||['0'])[0]}).observe(pending,{childList:true,characterData:true,subtree:true});
  window.addEventListener('rim:friends-loaded',()=>void loadInboxStories());
