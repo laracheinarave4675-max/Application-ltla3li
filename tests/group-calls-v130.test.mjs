@@ -9,24 +9,30 @@ import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = path => readFileSync(resolve(root, path), 'utf8');
 
-test('v130 app shell loads and caches the group-call module', () => {
+test('v131 app shell loads and caches the group-call module', () => {
   const html = read('index.html');
   const sw = read('sw.js');
   const registration = read('scripts/legacy-local-shell-v90.js');
   assertCurrentShellVersion(html, sw, registration);
-  assert.ok(html.includes('id="rim-group-calls-v130" src="/scripts/group-calls-v130.js?v=130"'));
-  assert.ok(sw.includes("'/scripts/group-calls-v130.js'"));
+  assert.ok(html.includes('id="rim-group-calls-v131" src="/scripts/group-calls-v131.js?v=131"'));
+  assert.ok(sw.includes("'/scripts/group-calls-v131.js'"));
 });
 
 test('group-call client parses and uses authenticated private Presence and Broadcast', () => {
-  const source = read('scripts/group-calls-v130.js');
-  assert.doesNotThrow(() => new Script(source, { filename: 'group-calls-v130.js' }));
+  const source = read('scripts/group-calls-v131.js');
+  assert.doesNotThrow(() => new Script(source, { filename: 'group-calls-v131.js' }));
   assert.ok(source.includes("const MAX_PARTICIPANTS = 4"));
   assert.ok(source.includes("TOPIC_PREFIX = 'rim-group-call:'"));
   assert.ok(source.includes("private: true"));
   assert.ok(source.includes(".on('presence', { event: 'sync' }"));
   assert.ok(source.includes(".on('broadcast', { event: 'signal' }"));
   assert.ok(source.includes('new RTCPeerConnection({ iceServers'));
+  assert.ok(source.includes('rimGroupCallSpeakerV131'));
+  assert.ok(source.includes('rimGroupCallFlipV131'));
+  assert.ok(source.includes('rimGroupCallHandV131'));
+  assert.ok(source.includes('rimGroupCallMinimizeV131'));
+  assert.ok(source.includes("sendSignal('reaction'"));
+  assert.ok(source.includes("rim_notify_group_call_v131"));
   assert.ok(source.includes("sendSignal('participant-joined'"));
   assert.ok(source.includes("sendSignal('participant-left'"));
   assert.ok(source.includes("sendSignal('call-ended'"));
@@ -43,9 +49,9 @@ test('existing call buttons route only group conversations to the new mesh imple
 });
 
 test('group call Realtime policies restrict private topics to group members', () => {
-  const migration = read('supabase/migrations/20261217080000_group_call_realtime_auth_v130.sql');
-  assert.ok(migration.includes('group_call_room_read_members_v130'));
-  assert.ok(migration.includes('group_call_room_send_members_v130'));
+  const migration = read('supabase/migrations/20261217080000_group_call_realtime_auth_v131.sql');
+  assert.ok(migration.includes('group_call_room_read_members_v131'));
+  assert.ok(migration.includes('group_call_room_send_members_v131'));
   assert.ok(migration.includes("realtime.messages.extension IN ('broadcast', 'presence')"));
   assert.ok(migration.includes("'^rim-group-call:([0-9a-fA-F-]{36})$'"));
   assert.ok(migration.includes('private.is_conversation_member(c.id)'));
