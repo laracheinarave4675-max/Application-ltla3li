@@ -721,9 +721,6 @@
     else if (roomChannel) void sb.removeChannel(roomChannel);
   });
 
-  // Keep the existing 1:1 call implementation intact; route only group chats here.
-  const startButtonObserver = new MutationObserver(() => {
-    if (callContext) renderParticipants();
-  });
-  startButtonObserver.observe(document.body, { childList: true, subtree: true });
+  // Presence sync and join/leave events refresh participant tiles; avoid a
+  // document-wide MutationObserver so chat rendering does not cause extra work.
 })();
