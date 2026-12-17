@@ -686,7 +686,13 @@ function renderChatInfoPeople(host,rows,withRoles){
   details.append(name,role);row.append(av,details);host.append(row);
  });
 }
-$('chatDetails').addEventListener('click',event=>{event.preventDefault();void showChatInfo()});
+$('chatDetails').addEventListener('click',event=>{
+ event.preventDefault();
+ void showChatInfo().catch(error=>{
+  console.error('[chat info] details button failed',error);
+  toast('تعذر تحميل معلومات المحادثة. حاول مجدداً.');
+ });
+});
 $('attachMessage').addEventListener('click',()=>{if(!activeConversation)return toast('افتح محادثة أولاً');$('messageFile').click()});
 $('attachMessage').addEventListener('click',()=>{if(!activeConversation)return toast('افتح محادثة أولاً');$('messageFile').click()});
 
