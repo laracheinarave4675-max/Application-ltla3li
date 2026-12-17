@@ -131,6 +131,8 @@ function applyChatFilters(){
   const matchesMode=mode==='all'||(mode==='unread'&&row.dataset.unread==='1')||(mode==='groups'&&row.dataset.group==='1');
   const matchesArchive=archivedOnly?row.dataset.archived==='1':row.dataset.archived!=='1';
   const show=matchesText&&matchesMode&&matchesArchive;
+  row.hidden=!show;
+  row.setAttribute('aria-hidden',String(!show));
   row.style.display=show?'flex':'none';
   if(show)visible++;
  });
@@ -169,12 +171,13 @@ async function loadChats(){
  convs.forEach(c=>{
   const arr=peers.get(c.id)||[],peer=arr[0]?.profile||{},title=c.is_group?(c.title||'مجموعة اطلعلي'):(peer.display_name||'محادثة جديدة'),m=last.get(c.id),readAt=readMap.has(c.id)?new Date(readMap.get(c.id)).getTime():0;
   const unread=(messages.data||[]).filter(x=>x.conversation_id===c.id&&x.sender_id!==user.id&&new Date(x.created_at).getTime()>readAt).length;
-  const row=document.createElement('button');row.type='button';row.className='chatrow rim-chat-row';row.style.width='100%';row.style.border='0';row.dataset.group=c.is_group?'1':'0';row.dataset.unread=unread?'1':'0';row.dataset.peerId=c.is_group?'':(arr[0]?.user_id||'');row.dataset.conversationId=c.id;
+  const isGroupChat=!!(c.is_group||c.group_id||arr.length>1);
+  const row=document.createElement('button');row.type='button';row.className='chatrow rim-chat-row';row.style.width='100%';row.style.border='0';row.dataset.group=isGroupChat?'1':'0';row.dataset.unread=unread?'1':'0';row.dataset.peerId=isGroupChat?'':(arr[0]?.user_id||'');row.dataset.conversationId=c.id;
   const av=document.createElement('div');av.className='avatar';if(!c.is_group&&arr[0]?.user_id){av.dataset.rimProfileId=arr[0].user_id;av.tabIndex=0;av.setAttribute('role','button')}paintAvatar(av,c.is_group?null:peer.avatar_path,title);
   const info=document.createElement('div');info.className='rim-chat-row-info';if(!c.is_group&&arr[0]?.user_id){info.dataset.rimProfileId=arr[0].user_id;info.tabIndex=0;info.setAttribute('role','button')}const name=document.createElement('b');name.textContent=title;
   const small=document.createElement('small');small.textContent=m?((m.attachment_path?'📷 ':'')+(m.body||'صورة')+' · '+displayTime(m.created_at)):(c.is_group?'مجموعة اطلعلي':(peer.city||'محادثة جديدة'));info.append(name,small);
   const meta=document.createElement('span');meta.className='rim-chat-row-meta';meta.textContent=c.is_group?'مجموعة':'رسالة';if(unread){const badge=document.createElement('span');badge.className='rim-unread-count';badge.textContent=unread>99?'99+':String(unread);meta.append(badge)}
-  row.append(av,info,meta);row.addEventListener('click',()=>void openConversation(c.id,title,{groupId:c.group_id,isGroup:!!c.is_group,avatarPath:peer.avatar_path,peerId:c.is_group?null:(arr[0]?.user_id||null)}));host.append(row);
+  row.append(av,info,meta);row.addEventListener('click',()=>void openConversation(c.id,title,{groupId:c.group_id,isGroup:isGroupChat,avatarPath:peer.avatar_path,peerId:isGroupChat?null:(arr[0]?.user_id||null)}));host.append(row);
  });
  applyChatFilters();
 }
@@ -222,6 +225,9 @@ async function openConversation(id,title,options={}){
  if(rimActiveChatRefreshTimer){clearTimeout(rimActiveChatRefreshTimer);rimActiveChatRefreshTimer=null;}
  activeConversation=id;activeTitle=title||'محادثة';activeGroupId=options.groupId||null;activeIsGroup=options.isGroup===true||!!activeGroupId;
  window.rimActiveConversationId=id;
+ window.rimActiveConversationIsGroup=activeIsGroup;
+ window.rimActiveConversationGroupId=activeGroupId;
+ window.rimActiveConversationTitle=activeTitle;
  const row=[...document.querySelectorAll('#chatList .rim-chat-row')].find(node=>node.dataset.conversationId===id);
  window.rimActiveConversationPeerId=activeIsGroup?null:(options.peerId||row?.dataset.peerId||null);
  document.querySelectorAll('.screen').forEach(screen=>screen.classList.toggle('active',screen.id==='messages'));
@@ -603,9 +609,18 @@ async function showChatInfo(){
  const title=activeIsGroup?'معلومات المجموعة':'معلومات المحادثة';
  dialog.querySelector('.modalhead b').textContent=title;
  if(!dialog.open)dialog.showModal();
- const conversationResult=await sb.from('conversations').select('id,title,is_group,group_id,created_by,created_at').eq('id',conversationId).maybeSingle();
- if(conversationResult.error||!conversationResult.data){host.textContent='تعذر تحميل معلومات المحادثة. حدّث الصفحة وحاول مجدداً.';return}
+ let conversationResult;
+ try{
+  conversationResult=await sb.from('conversations').select('id,title,is_group,group_id,created_by,created_at').eq('id',conversationId).maybeSingle();
+ }catch(error){
+  console.error('[chat info] conversation lookup failed',error);
+  host.textContent='تعذر الاتصال بقاعدة البيانات لتحميل المعلومات. حاول مجدداً.';
+  return;
+ }
+ if(conversationResult.error||!conversationResult.data){host.textContent='تعذر تحميل معلومات المحادثة: '+(conversationResult.error?.message||'المحادثة غير متاحة.');return}
  const conversation=conversationResult.data;
+ const isConversationGroup=!!(conversation.is_group||conversation.group_id);
+ dialog.querySelector('.modalhead b').textContent=isConversationGroup?'معلومات المجموعة':'معلومات المحادثة';
  if(conversation.group_id){
   const [groupResult,membersResult]=await Promise.all([
    sb.from('groups').select('id,name,description,city,category,visibility,created_by,created_at').eq('id',conversation.group_id).maybeSingle(),
@@ -1983,7 +1998,27 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   $('rimSearchChatV89')?.addEventListener('click',()=>{actions.close();if(window.rimOpenChatSearch){window.rimOpenChatSearch();return}const query=window.prompt('ابحث في الرسائل الظاهرة في هذه المحادثة');if(query===null)return;const term=query.trim().toLocaleLowerCase('ar');if(!term)return;const bubbles=[...document.querySelectorAll('#chatBody .bubble[data-message-id]')];const matches=bubbles.filter(b=>b.textContent.toLocaleLowerCase('ar').includes(term));bubbles.forEach(b=>b.classList.remove('rim-search-hit-v89'));if(!matches.length){say('لم نعثر على تطابق ضمن الرسائل المحمّلة حالياً');return;}matches[0].classList.add('rim-search-hit-v89');matches[0].scrollIntoView({behavior:'smooth',block:'center'});say('عُثر على '+matches.length+' نتيجة ضمن الرسائل المحمّلة');});
   $('rimOpenProfileFromActionsV89')?.addEventListener('click',()=>{actions.close();if(activeIsGroup){say('هذه محادثة جماعية؛ استخدم خيار الأعضاء لعرض المشاركين');return;}const profile=$('rimChatProfile');if(profile&&!profile.hidden)profile.click();else say('الملف الشخصي غير متاح لهذا الحساب حالياً');});
   $('rimOpenSettingsFromActionsV66')?.addEventListener('click',()=>{actions.close();void rimV49OpenSettings();});
-  $('rimOpenMembersFromActionsV66')?.addEventListener('click',()=>{actions.close();void showChatInfo();});
+  const openInfoAfterActionsClose=()=>{
+   const showInfo=()=>{
+     requestAnimationFrame(()=>{
+       const show=window.rimShowChatInfo;
+       if(typeof show!=='function'){say('تعذر تجهيز معلومات المجموعة. أعد تحميل الصفحة وحاول مجدداً.');return;}
+       Promise.resolve().then(()=>show()).catch(error=>{
+         console.error('[chat info] open from actions failed',error);
+         say('تعذر فتح معلومات المجموعة. حاول مجدداً.');
+       });
+     });
+   };
+   if(actions.open){
+     const afterClose=()=>{actions.removeEventListener('close',afterClose);showInfo()};
+     actions.addEventListener('close',afterClose,{once:true});
+     closeMoreActions();
+   }else showInfo();
+ };
+ $('rimOpenMembersFromActionsV66')?.addEventListener('click',event=>{
+   event.preventDefault();
+   openInfoAfterActionsClose();
+ });
   $('rimReportUserV50')?.addEventListener('click',()=>void reportUser());
   $('rimBlockUserV50')?.addEventListener('click',()=>void blockUser());
   $('rimCallAcceptV50').addEventListener('click',()=>void acceptCall());
