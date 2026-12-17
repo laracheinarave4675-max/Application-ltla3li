@@ -827,7 +827,6 @@
 
   function startDurationClock(ctx) {
     if (durationTimer) clearInterval(durationTimer);
-    if (qualityTimer) { clearInterval(qualityTimer); qualityTimer = null; }
     const start = Date.parse(ctx.startedAt) || Date.now();
     const render = () => {
       const total = Math.max(0, Math.floor((Date.now() - start) / 1000));
@@ -845,6 +844,7 @@
     if (!ctx || ctx.stopping) return;
     ctx.stopping = true;
     if (durationTimer) { clearInterval(durationTimer); durationTimer = null; }
+    if (qualityTimer) { clearInterval(qualityTimer); qualityTimer = null; }
     try { window.rimCallToneV131?.stop(); } catch (_) {}
     if (sendLeave) {
       try {
