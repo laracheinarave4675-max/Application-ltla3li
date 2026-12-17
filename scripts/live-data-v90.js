@@ -1052,6 +1052,7 @@ loadMessages = async function(){
     const value=Array.isArray(row.profiles)?row.profiles[0]:row.profiles;
     return [row.user_id,value||{}];
   }));
+  const isGroupConversation=!!activeIsGroup;
   const showReceipts=prefs.data?.show_read_receipts!==false;
   const sentIds=rows.filter(row=>row.sender_id===user.id).map(row=>row.id);
   const incomingIds=rows.filter(row=>row.sender_id!==user.id).map(row=>row.id);
@@ -1091,6 +1092,13 @@ loadMessages = async function(){
     const mine=message.sender_id===user.id;
     const bubble=document.createElement('div');
     bubble.className='bubble '+(mine?'mine':'')+(message.deleted_at?' rim-message-withdrawn':'');
+    if(isGroupConversation&&!mine&&!message.deleted_at){
+      const senderProfile=profileMap.get(message.sender_id)||{};
+      const senderName=document.createElement('small');
+      senderName.className='rim-group-sender-name-v139';
+      senderName.textContent=senderProfile.display_name||'عضو المجموعة';
+      bubble.append(senderName);
+    }
     if(message.reply_to_id&&rowById.has(message.reply_to_id)&&!message.deleted_at){
       const parent=rowById.get(message.reply_to_id);
       const quote=document.createElement('div');quote.className='rim-message-reply-quote';
@@ -1125,7 +1133,7 @@ loadMessages = async function(){
     body.scrollTop=body.scrollHeight;
   }
   plain(rimV49$('msgStatus'),navigator.onLine?'تحديث مباشر عند الاتصال بالإنترنت.':'دون اتصال — الرسائل النصية الجديدة تبقى على هذا الجهاز');
-  plain(rimV49$('chatMeta'),activeIsGroup?(String((members.data||[]).length)+' أعضاء · مجموعة'):(profileMap.get(others[0]?.user_id)?.city||'محادثة خاصة'));
+  plain(rimV49$('chatMeta'),isGroupConversation?(String((members.data||[]).length).toLocaleString('ar-MR')+' أعضاء · مجموعة دردشة'):(profileMap.get(others[0]?.user_id)?.city||'محادثة خاصة'));
   void rimV49RefreshActivity();
   renderLiveOutbox();
 
