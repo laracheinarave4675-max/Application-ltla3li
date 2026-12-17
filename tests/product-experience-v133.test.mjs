@@ -181,6 +181,15 @@ test('story entry points share one composer and story viewing follows image and 
  assert.ok(!interactions.includes("storyCreateText')?.focus"));
  assert.ok(messenger.includes('function storyUserOrder()'));
  assert.ok(messenger.includes('event.clientX>=rect.left+rect.width/2?1:-1'));
+ assert.ok(messenger.includes('storyCurrentVideo=video'));
+ assert.ok(messenger.includes('storyHoldTimer=setTimeout'));
+ assert.ok(messenger.includes('storyAutoRemaining=Math.max(0,storyAutoRemaining-(performance.now()-storyAutoStarted))'));
+ assert.ok(messenger.includes("video.controls=false"));
+ assert.ok(messenger.includes('window.rimOpenConversation(conversation.data'));
+ assert.ok(!html.includes('id="storyViewerPrev"'));
+ assert.ok(!html.includes('id="storyViewerNext"'));
+ assert.match(html,/id="storyReplyTextV139"/);
+ assert.match(html,/id="storySendReplyV139"/);
  assert.ok(messenger.includes("video.addEventListener('timeupdate',update)"));
  assert.ok(messenger.includes("video.addEventListener('ended',onEnded)"));
  assert.ok(messenger.includes('function startTimedStoryProgress'));
