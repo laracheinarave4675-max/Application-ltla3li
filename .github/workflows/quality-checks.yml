@@ -1,4 +1,5 @@
 name: Quality checks
+# v138: exercise filter visibility, group info routing and playback-linked story progress.
 
 on:
   pull_request:
