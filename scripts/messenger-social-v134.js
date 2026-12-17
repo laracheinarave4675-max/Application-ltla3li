@@ -196,7 +196,6 @@
  window.rimRefreshInboxPeople=loadInboxStories;
  window.rimOpenChatGroupAddMembers=openAddMembers;
  document.querySelectorAll('[data-action="story"]').forEach(button=>{button.onclick=event=>{event.preventDefault();openStoryComposer()}});
- $('rimOutboxOpen')?.addEventListener('click',()=>$('rimOutboxDialog')?.showModal());
  // Story publishing is owned by the v135 shared text/media composer.
  $('storyViewerPrev')?.addEventListener('click',()=>moveStory(-1));
  $('storyViewerNext')?.addEventListener('click',()=>moveStory(1));
