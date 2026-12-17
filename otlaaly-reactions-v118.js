@@ -132,7 +132,7 @@ async function refresh(feed){
   var fresh=new Map();ids.forEach(function(id){fresh.set(id,{counts:{},mine:null})});
   (r.data||[]).forEach(function(x){var st=fresh.get(x.post_id);if(!st)return;var k=BY[x.reaction]?x.reaction:'like';st.counts[k]=(st.counts[k]||0)+1;if(x.user_id===u&&!x.actor_page_id)st.mine=k});
   fresh.forEach(function(st,id){state.set(id,st)});
-  Array.prototype.slice.call(feed.querySelectorAll('article.post[data-post-id]')).forEach(function(c){wire(c);paintCard(c)});
+  feeds.forEach(function(host){Array.prototype.slice.call(host.querySelectorAll('article.post[data-post-id]')).forEach(function(card){wire(card);paintCard(card)})});
  }catch(e){}
  finally{busy=false;if(again){again=false;refresh(feed)}}
 }
