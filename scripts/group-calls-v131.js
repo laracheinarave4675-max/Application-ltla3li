@@ -669,7 +669,10 @@
     if (!track) return;
     track.enabled = !track.enabled;
     const button = document.getElementById('rimGroupCallCameraV130');
-    if (button) button.querySelector('span:last-child').textContent = track.enabled ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا';
+    if (button) {
+      button.classList.toggle('active', !track.enabled);
+      button.querySelector('span:last-child').textContent = track.enabled ? 'إيقاف الكاميرا' : 'تشغيل الكاميرا';
+    }
     await refreshPresence();
   }
 
@@ -681,7 +684,16 @@
       if (node.closest('.rim-gc-tile')?.id !== 'rimGroupCallTileV130-' + safeId(ctx.user.id)) node.muted = ctx.speakerMuted;
       else node.muted = true;
     });
-    document.querySelectorAll('#rimGroupCallGridV130 audio').forEach(node => { node.muted = ctx.speakerMuted; });
+    document.querySelectorAll('#rimGroupCallGridV130 audio').forEach(node => {
+      node.muted = ctx.speakerMuted;
+      if (!ctx.speakerMuted) void node.play().catch(error => console.warn('[group-call] audio playback blocked', error));
+    });
+    document.querySelectorAll('#rimGroupCallGridV130 video').forEach(node => {
+      if (node.closest('.rim-gc-tile')?.id !== 'rimGroupCallTileV130-' + safeId(ctx.user.id)) {
+        node.muted = ctx.speakerMuted;
+        if (!ctx.speakerMuted) void node.play().catch(error => console.warn('[group-call] video playback blocked', error));
+      }
+    });
     const button = document.getElementById('rimGroupCallSpeakerV131');
     if (button) {
       button.classList.toggle('active', ctx.speakerMuted);
