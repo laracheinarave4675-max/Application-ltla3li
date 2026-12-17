@@ -45,8 +45,11 @@ test('the composer uses personal audiences while group posts are scoped by the G
   assert.ok(audience.includes("post_audience_members"));
   assert.ok(audience.includes("friend_restrictions"));
   const groups = read('otlaaly-groups-hub-v99.js');
-  assert.ok(groups.includes("visibility:'group'"));
-  assert.ok(groups.includes("group_id:cur.id"));
+  assert.ok(groups.includes("audience.value='group'"), 'the Groups screen opens the shared composer in group audience mode');
+  assert.ok(groups.includes("select.value=id"), 'the current group is selected before the shared composer opens');
+  assert.ok(groups.includes(".eq('group_id',cur.id)"));
+  assert.ok(bootstrap.includes("group_id:groupId"));
+  assert.ok(bootstrap.includes("(groupId?'group':"));
   assert.ok(audienceMigration.includes("array['public','friends','friends_except','specific_friends','group','only_me']"));
 });
 
