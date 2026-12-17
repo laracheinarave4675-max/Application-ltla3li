@@ -1320,6 +1320,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     }
     return stun;
   }
+  window.rimLoadCallIceServersV130 = loadCallIceServers;
   async function setupPeerConnection(type){
     callDialog.dataset.mode=type;
     callDialog.dataset.callRole='outgoing';
@@ -1331,7 +1332,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       iceServers:await loadCallIceServers(),
       iceCandidatePoolSize:2
     });
-    callLocal=await navigator.mediaDevices.getUserMedia({audio:true,video:type==='video'});
+    callLocal=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:type==='video'});
     if(!callLocal.getAudioTracks().length)throw new Error('لم يمنح المتصفح إذن الميكروفون');
     if(type==='video'&&!callLocal.getVideoTracks().length)throw new Error('لم يتم تشغيل الكاميرا');
     callRemote=new MediaStream();
@@ -1475,7 +1476,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   }
   async function startCall(type){
     if(!user||!activeConversation){say('افتح محادثة أولاً');return;}
-    if(activeIsGroup){showCallNotice('المكالمات الفردية فقط','المكالمات الجماعية غير متاحة في هذا الإصدار. افتح محادثة فردية للاتصال.');return;}
+    if(activeIsGroup){if(typeof window.rimStartGroupCallV130==='function'){await window.rimStartGroupCallV130(type);return;}showCallNotice('المكالمات الجماعية غير جاهزة','أعد تحميل اطلعلي ثم حاول مرة أخرى.');return;}
     if(!navigator.mediaDevices?.getUserMedia||!window.RTCPeerConnection){
       showCallNotice('المكالمات غير مدعومة','هذا المتصفح لا يتيح الوصول إلى الميكروفون أو WebRTC. افتح التطبيق في متصفح حديث وعلى اتصال آمن.');
       return;
