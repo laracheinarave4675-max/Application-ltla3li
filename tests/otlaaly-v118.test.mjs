@@ -8,10 +8,12 @@ const MIGRATION = 'supabase/migrations/20261215120140_v118_reactions_quotes_stor
 
 test('v118 shell links, caches and versions the three new modules', () => {
   const html = read('index.html'), sw = read('sw.js');
-  for (const f of ['otlaaly-reactions-v118.js', 'otlaaly-quotes-v118.js', 'otlaaly-story-views-v118.js']) {
+  assert.ok(html.includes('src="/otlaaly-reactions-v118.js?v=139"'), 'reactions module uses the current shell asset version');
+  for (const f of ['otlaaly-quotes-v118.js', 'otlaaly-story-views-v118.js']) {
     assert.ok(html.includes(`src="/${f}?v=121"`), f);
     assert.ok(sw.includes(`'/${f}'`), f);
   }
+  assert.ok(sw.includes("'/otlaaly-reactions-v118.js'"));
   assertCurrentShellVersion(html, sw);
   assert.ok(html.indexOf('otlaaly-group-access-v117.js') < html.indexOf('otlaaly-quotes-v118.js'), 'rimModal exists before the quote sheet is used');
 });
