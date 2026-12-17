@@ -149,7 +149,7 @@ async function tabPosts(body,my){
 }
 async function tabAbout(body,my){
  var out=await Promise.all([
-  sb.from('groups').select('id,name,description,city,category,visibility,created_by,created_at').eq('id',cur.id).maybeSingle(),
+  sb.from('groups').select('id,name,description,city,category,visibility,created_by,created_at,cover_path,avatar_path').eq('id',cur.id).maybeSingle(),
   sb.from('group_members').select('user_id,role,joined_at,profiles(display_name,city,avatar_path)').eq('group_id',cur.id).order('joined_at',{ascending:true}).limit(500)
  ]);
  if(my!==seq)return;
@@ -157,21 +157,30 @@ async function tabAbout(body,my){
  if(out[1].error)throw out[1].error;
  var group=out[0].data,members=out[1].data||[];
  body.replaceChildren();
- var hero=el('section','gh-about-card'),name=el('h3','gh-title',group.name),desc=el('p','posttext',group.description||'لم يضف منشئ المجتمع وصفاً بعد.');
- hero.append(name,desc);
+ var hero=el('section','gh-about-card'),cover=el('div','gh-about-cover'),name=el('h3','gh-title',group.name),desc=el('p','posttext',group.description||'لم يضف منشئ المجتمع وصفاً بعد.');
+ if(group.cover_path){
+  var coverImage=el('img','');coverImage.alt='غلاف '+group.name;coverImage.loading='lazy';cover.append(coverImage);
+  var signedCover=await sb.storage.from('rim-group-media').createSignedUrl(group.cover_path,3600);
+  if(my!==seq)return;
+  if(!signedCover.error&&signedCover.data?.signedUrl)coverImage.src=signedCover.data.signedUrl;else cover.replaceChildren(el('div','gh-about-cover-fallback','👥'));
+ }else cover.append(el('div','gh-about-cover-fallback','👥'));
+ hero.append(cover,name,desc);
  var meta=el('div','gh-about-meta');
  [group.category||'عام',group.city||'موريتانيا',group.visibility==='private'?'مجتمع خاص':'مجتمع عام',members.length.toLocaleString('ar-MR')+' أعضاء'].forEach(function(x){meta.append(el('span','',x))});
  hero.append(meta);body.append(hero);
  body.append(el('h4','gh-about-heading','الأعضاء والإدارة'));
+ var search=el('input','gh-member-search');search.type='search';search.placeholder='ابحث عن عضو في المجتمع...';search.setAttribute('aria-label','ابحث عن عضو في المجتمع');body.append(search);
  if(!members.length){body.append(el('div','empty','لا توجد بيانات أعضاء لعرضها.'));return}
  var list=el('div','gh-member-list');
  members.forEach(function(member){
   var person=Array.isArray(member.profiles)?member.profiles[0]:member.profiles||{};
   var row=el('div','rim-person-row gh-member-row'),avatar=el('div','avatar',(person.display_name||'ر').slice(0,1)),details=el('div','rim-person-info');
+  row.dataset.search=((person.display_name||'')+' '+(person.city||'')+' '+(member.role||'')).toLowerCase();
   if(person.avatar_path){var img=el('img','rim-avatar-photo');img.alt='';img.src=sb.storage.from('rim-avatars').getPublicUrl(person.avatar_path).data.publicUrl;avatar.replaceChildren(img)}
   details.append(el('b','',person.display_name||'عضو اطلعلي'),el('small','',({owner:'منشئ المجتمع',admin:'مشرف',moderator:'مشرف مساعد',member:'عضو'}[member.role]||'عضو')+(person.city?' · '+person.city:'')));
   row.append(avatar,details);list.append(row);
  });
+ search.addEventListener('input',function(){var q=search.value.trim().toLowerCase();list.querySelectorAll('.gh-member-row').forEach(function(row){row.hidden=!!q&&!row.dataset.search.includes(q)})});
  body.append(list);
  if(isAdmin())body.append(el('small','gh-meta','تُدار طلبات الانضمام والدعوات من لوحة إدارة المجموعات في صفحة المجتمعات.'));
 }
