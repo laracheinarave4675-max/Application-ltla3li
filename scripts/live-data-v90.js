@@ -162,7 +162,7 @@ async function loadChats(){
   const info=document.createElement('div');info.className='rim-chat-row-info';if(!c.is_group&&arr[0]?.user_id){info.dataset.rimProfileId=arr[0].user_id;info.tabIndex=0;info.setAttribute('role','button')}const name=document.createElement('b');name.textContent=title;
   const small=document.createElement('small');small.textContent=m?((m.attachment_path?'📷 ':'')+(m.body||'صورة')+' · '+displayTime(m.created_at)):(c.is_group?'مجموعة اطلعلي':(peer.city||'محادثة جديدة'));info.append(name,small);
   const meta=document.createElement('span');meta.className='rim-chat-row-meta';meta.textContent=c.is_group?'مجموعة':'رسالة';if(unread){const badge=document.createElement('span');badge.className='rim-unread-count';badge.textContent=unread>99?'99+':String(unread);meta.append(badge)}
-  row.append(av,info,meta);row.addEventListener('click',()=>void openConversation(c.id,title,{groupId:c.group_id,avatarPath:peer.avatar_path,peerId:c.is_group?null:(arr[0]?.user_id||null)}));host.append(row);
+  row.append(av,info,meta);row.addEventListener('click',()=>void openConversation(c.id,title,{groupId:c.group_id,isGroup:!!c.is_group,avatarPath:peer.avatar_path,peerId:c.is_group?null:(arr[0]?.user_id||null)}));host.append(row);
  });
  applyChatFilters();
 }
