@@ -1359,6 +1359,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     groupInfoPage.replaceChildren();
     actionMenuNodes.forEach(node=>{node.hidden=false;node.removeAttribute('aria-hidden')});
     actions.dataset.page='menu';
+    if(typeof syncChatActionsForConversation==='function')syncChatActionsForConversation();
   };
   actions.addEventListener('click',event=>{
     const button=event.target?.closest?.('#rimOpenMembersFromActionsV66');
@@ -2187,12 +2188,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     if(!actions.open)openMoreActions();
     return openGroupInfoPage();
   };
-  actions.addEventListener('click',event=>{
-    const target=event.target?.closest?.('#rimOpenMembersFromActionsV66');
-    if(!target)return;
-    event.preventDefault();event.stopImmediatePropagation();
-    void openGroupInfoPage();
-  },true);
   actions.dataset.page='menu';
   $('rimReportUserV50')?.addEventListener('click',()=>void reportUser());
   $('rimBlockUserV50')?.addEventListener('click',()=>void blockUser());
