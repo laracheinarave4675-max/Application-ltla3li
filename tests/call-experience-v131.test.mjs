@@ -50,12 +50,16 @@ test('call push notifications carry the call identity and short TTL', () => {
 });
 
 test('database triggers dispatch direct and group call invites through existing push notifications', () => {
-  const migration = read('supabase/migrations/20261217101500_call_push_notifications_v131.sql');
+  const migration = read('supabase/migrations/20261217111747_call_push_notifications_v131.sql');
   assert.ok(migration.includes('call_sessions_push_v131'));
   assert.ok(migration.includes("'call'"));
   assert.ok(migration.includes('rim_notify_group_call_v131'));
   assert.ok(migration.includes("private.is_conversation_member(p_conversation_id)"));
   assert.ok(migration.includes('consume_auth_rate_limit'));
+  const kinds = read('supabase/migrations/20261217113007_extend_notification_kinds_call_v131.sql');
+  assert.ok(kinds.includes("'call'::text"));
+  assert.ok(kinds.includes("'group_call'::text"));
+  assert.ok(kinds.includes('notifications_kind_check'));
 });
 
 test('v131 group-call interface exposes core WhatsApp-like controls and reactions', () => {
