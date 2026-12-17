@@ -316,3 +316,25 @@ html[data-theme="dark"] #groups .rim-group-card .rim-group-content>small{color:#
 /* WhatsApp-like story playback progress */
 .rim-story-progress-track i.current{width:0;opacity:1;transition:width .08s linear}
 .rim-story-progress-track i.done{width:100%!important}
+
+/* v138 — keep a real exit-to-home action while keeping the inbox toolbar compact */
+#messages .rim-inbox-heading .rim-exit-messenger-v135{
+ display:inline-grid!important;place-items:center!important;flex:0 0 34px!important;
+ width:34px!important;min-width:34px!important;height:34px!important;min-height:34px!important;
+ margin:0!important;padding:0!important;border:1px solid rgba(8,127,91,.28)!important;
+ border-radius:11px!important;background:rgba(8,127,91,.08)!important;
+ color:var(--rim-ms-green)!important;font-size:24px!important;font-weight:600!important;
+ line-height:1!important;cursor:pointer!important;
+}
+#messages .rim-inbox-heading .rim-exit-messenger-v135:focus-visible{
+ outline:2px solid var(--rim-ms-green)!important;outline-offset:2px!important;
+}
+html[data-theme="dark"] #messages .rim-inbox-heading .rim-exit-messenger-v135{
+ background:#193a30!important;border-color:#286b55!important;color:#7ce0b5!important;
+}
+@media(max-width:420px){
+ #messages .rim-inbox-heading .rim-exit-messenger-v135{
+  flex-basis:32px!important;width:32px!important;min-width:32px!important;
+  height:32px!important;min-height:32px!important;
+ }
+}
