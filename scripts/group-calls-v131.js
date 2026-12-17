@@ -381,6 +381,7 @@
       video.autoplay = true;
       video.playsInline = true;
       video.muted = !!isLocal || !!ctx.speakerMuted;
+      video.volume = 0.9;
       tile.append(video);
       if (isLocal && ctx.localStream) video.srcObject = ctx.localStream;
     } else if (!isLocal) {
@@ -388,6 +389,7 @@
       audio.autoplay = true;
       audio.playsInline = true;
       audio.muted = !!ctx.speakerMuted;
+      audio.volume = 0.9;
       audio.className = 'rim-gc-audio';
       tile.append(audio);
     }
@@ -871,6 +873,7 @@
       return;
     }
 
+    try { window.rimRecordCallAudioSettingsV131?.(stream,'group'); } catch (_) {}
     try { window.rimCallToneV131?.stop(); } catch (_) {}
     const callId = existingCall?.callId || makeId();
     const ctx = {
