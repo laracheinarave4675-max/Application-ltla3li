@@ -11,6 +11,7 @@
  const validId=value=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value||''));
  const profilePhoto=path=>path?(String(path).startsWith('http')?path:sb.storage.from('rim-avatars').getPublicUrl(path).data.publicUrl):'';
  let storyRows=[],storyProfiles=new Map(),storyIndex=0,activeStoryUser=null,peopleRequest=0,storiesChannel=null,authUserId=null;
+ let storyRenderSeq=0,storyProgressFrame=0,storyProgressCleanup=null;
  function currentUser(){return window.rimGetCurrentUser?.()||null}
  function acceptedFriendIds(){const value=window.rimGetAcceptedFriends?.();return value instanceof Set?value:new Set(value||[])}
  function storyDialog(){return $('storyViewerDialog')}
@@ -89,30 +90,103 @@
   if(result.error){$('storyCreateStatus').textContent='تعذر نشر القصة: '+result.error.message;return}
   $('storyCreateDialog').close();toast('نُشرت قصتك لمدة 24 ساعة');await loadInboxStories();
  }
+ function stopStoryProgress(){
+  if(storyProgressFrame){cancelAnimationFrame(storyProgressFrame);storyProgressFrame=0}
+  if(storyProgressCleanup){try{storyProgressCleanup()}catch(error){console.warn('[stories] progress cleanup failed',error)}storyProgressCleanup=null}
+ }
  function renderStoryProgress(rows,index){
   const host=$('storyViewerProgress');host.replaceChildren();
-  rows.forEach((row,i)=>{const track=el('span','rim-story-progress-track'),fill=el('i','');if(i<index)fill.classList.add('done');if(i===index)fill.classList.add('current');track.append(fill);host.append(track)});
+  let currentFill=null;
+  rows.forEach((row,i)=>{
+   const track=el('span','rim-story-progress-track'),fill=el('i','');
+   if(i<index)fill.classList.add('done');
+   if(i===index){fill.classList.add('current');currentFill=fill}
+   track.append(fill);host.append(track);
+  });
+  return currentFill;
+ }
+ function startTimedStoryProgress(fill,duration=7000){
+  if(!fill)return;
+  const started=performance.now();
+  const tick=now=>{
+   if(!storyDialog()?.open)return;
+   const progress=Math.min(1,Math.max(0,(now-started)/duration));
+   fill.style.width=(progress*100).toFixed(2)+'%';
+   if(progress>=1){storyProgressFrame=0;moveStory(1);return}
+   storyProgressFrame=requestAnimationFrame(tick);
+  };
+  storyProgressFrame=requestAnimationFrame(tick);
+ }
+ function startVideoStoryProgress(video,fill){
+  if(!video||!fill)return;
+  let frame=0,ended=false;
+  const update=()=>{
+   const duration=Number(video.duration);
+   const current=Number(video.currentTime)||0;
+   const progress=Number.isFinite(duration)&&duration>0?Math.min(1,current/duration):0;
+   fill.style.width=(progress*100).toFixed(2)+'%';
+  };
+  const stopFrame=()=>{if(frame){cancelAnimationFrame(frame);frame=0}};
+  const tick=()=>{
+   update();
+   if(!video.paused&&!video.ended)frame=requestAnimationFrame(tick);
+   else frame=0;
+  };
+  const onPlay=()=>{stopFrame();tick()};
+  const onPause=()=>{stopFrame();update()};
+  const onEnded=()=>{
+   if(ended)return;
+   ended=true;stopFrame();fill.style.width='100%';moveStory(1);
+  };
+  video.addEventListener('play',onPlay);
+  video.addEventListener('pause',onPause);
+  video.addEventListener('timeupdate',update);
+  video.addEventListener('loadedmetadata',update);
+  video.addEventListener('seeking',update);
+  video.addEventListener('ended',onEnded);
+  storyProgressCleanup=()=>{
+   stopFrame();
+   video.removeEventListener('play',onPlay);
+   video.removeEventListener('pause',onPause);
+   video.removeEventListener('timeupdate',update);
+   video.removeEventListener('loadedmetadata',update);
+   video.removeEventListener('seeking',update);
+   video.removeEventListener('ended',onEnded);
+  };
+  update();
+  if(!video.paused)onPlay();
+  else{
+   // The story viewer was opened by a user gesture; attempt autoplay, but keep controls if blocked.
+   Promise.resolve(video.play()).catch(()=>{update()});
+  }
  }
  async function renderCurrentStory(){
+  stopStoryProgress();
+  const renderSeq=++storyRenderSeq;
   const me=currentUser(),rows=storyOwnerRows(activeStoryUser),story=rows[storyIndex],host=$('storyViewerContent');
   if(!story||!host){storyDialog()?.close();return}
   const owner=storyProfiles.get(activeStoryUser)||{display_name:'عضو اطلعلي'},mine=!!me&&story.user_id===me.id;
+  let storyVideo=null;
   host.replaceChildren();
   const header=el('div','rim-story-owner');header.append(buildAvatar(owner),el('div','rim-story-owner-copy',owner.display_name||'عضو اطلعلي'),el('small','',new Date(story.created_at).toLocaleString('ar-MR',{hour:'2-digit',minute:'2-digit'})));host.append(header);
   const content=el('div','rim-story-content');
   if(story.media_path){
    const isVideo=/\.(mp4|webm)(?:$|\?)/i.test(story.media_path),media=el(isVideo?'video':'img','rim-story-media');
-   if(isVideo){media.controls=true;media.playsInline=true;media.preload='metadata'}else{media.alt='وسائط القصة';media.loading='eager'}
+   if(isVideo){media.controls=true;media.playsInline=true;media.preload='auto';media.setAttribute('aria-label','فيديو القصة');storyVideo=media}else{media.alt='وسائط القصة';media.loading='eager'}
    if(window.rimSetPostMedia)await window.rimSetPostMedia(media,story.media_path);
    else{const signed=await sb.storage.from('rim-posts').createSignedUrl(story.media_path,3600);if(signed.data?.signedUrl)media.src=signed.data.signedUrl}
+   if(renderSeq!==storyRenderSeq)return;
    content.append(media);
   }
   if(story.body)content.append(el('p','rim-story-body',story.body));
   if(!story.body&&!story.media_path)content.append(el('p','rim-story-body','لا يحتوي هذا التحديث على نص.'));
   host.append(content);
+  if(renderSeq!==storyRenderSeq)return;
   $('storyViewerCount').textContent=(storyIndex+1).toLocaleString('ar-MR')+' / '+rows.length.toLocaleString('ar-MR');
   $('storyViewerPrev').disabled=storyIndex<=0;$('storyViewerNext').disabled=storyIndex>=rows.length-1;
-  renderStoryProgress(rows,storyIndex);
+  const progressFill=renderStoryProgress(rows,storyIndex);
+  if(storyVideo)startVideoStoryProgress(storyVideo,progressFill);
+  else startTimedStoryProgress(progressFill,story.media_path?6500:7000);
   const deleteButton=$('storyDeleteV135');
   if(deleteButton){
    deleteButton.hidden=!mine;
@@ -197,6 +271,7 @@
  window.rimOpenChatGroupAddMembers=openAddMembers;
  document.querySelectorAll('[data-action="story"]').forEach(button=>{button.onclick=event=>{event.preventDefault();openStoryComposer()}});
  // Story publishing is owned by the v135 shared text/media composer.
+ $('storyViewerDialog')?.addEventListener('close',stopStoryProgress);
  $('storyViewerPrev')?.addEventListener('click',()=>moveStory(-1));
  $('storyViewerNext')?.addEventListener('click',()=>moveStory(1));
  document.addEventListener('keydown',event=>{
