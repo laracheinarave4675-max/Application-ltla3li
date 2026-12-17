@@ -155,6 +155,7 @@
  }
  function startVideoStoryProgress(video,fill){
   if(!video||!fill)return;
+  storyCurrentVideo=video;storyAutoRemaining=0;storyAutoStarted=0;
   let frame=0,ended=false;
   const update=()=>{
    const duration=Number(video.duration);
@@ -226,7 +227,7 @@
   else startTimedStoryProgress(progressFill,story.media_path?6500:7000);
   const deleteButton=$('storyDeleteV135'),ownerActions=$('storyOwnerActionsV139'),moreButton=$('storyViewerMore'),replyBar=$('storyReplyBarV139');
   if(ownerActions)ownerActions.hidden=!mine;
-  if(moreButton){moreButton.hidden=!mine;moreButton.onclick=()=>{if(ownerActions)ownerActions.hidden=!ownerActions.hidden;};}
+  if(moreButton)moreButton.hidden=!mine;
   if(replyBar)replyBar.hidden=mine;
   if(deleteButton){
    deleteButton.hidden=!mine;
