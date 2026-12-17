@@ -2078,7 +2078,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       content.replaceChildren();
       const heading=document.createElement('div');heading.className='rim-group-info-section-title-v139';
       heading.append(Object.assign(document.createElement('b'),{textContent:'الأعضاء'}));
-      heading.append(Object.assign(document.createElement('span'),{textContent=rows.length.toLocaleString('ar-MR')}));
+      heading.append(Object.assign(document.createElement('span'),{textContent:rows.length.toLocaleString('ar-MR')}));
       content.append(heading);
       if(!rows.length){content.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'لا يوجد أعضاء لعرضهم.'}));return}
       rows.forEach(member=>{
