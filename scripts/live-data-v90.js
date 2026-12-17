@@ -229,7 +229,7 @@ async function openConversation(id,title,options={}){
  $('messages')?.classList.add('active','rim-mobile-chat-open');
  const layout=document.querySelector('#messages .rim-chat-layout');layout?.setAttribute('data-chat-open','1');
  if($('chatList'))$('chatList').hidden=false;
- plain($('chatName'),activeTitle);paintAvatar($('chatAvatar'),options.avatarPath,activeTitle);plain($('chatDetails'),activeIsGroup?'معلومات المجموعة':'معلومات');$('chatView').hidden=false;
+ plain($('chatName'),activeTitle);paintAvatar($('chatAvatar'),options.avatarPath,activeTitle);plain($('chatDetails'),activeIsGroup?'معلومات وأعضاء المجموعة':'معلومات');$('chatView').hidden=false;
  $('messageFile').value='';$('chatAttachmentPreview').hidden=true;$('chatAttachmentPreview').replaceChildren();
  if(changed){$('chatBody').replaceChildren();const loading=document.createElement('div');loading.className='empty';loading.textContent='جارٍ فتح المحادثة…';$('chatBody').append(loading);}
  void loadMessages().catch(error=>console.error('[chat] message load failed',error));
