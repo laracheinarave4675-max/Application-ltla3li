@@ -210,7 +210,7 @@ $('saveProfile').onclick=async()=>{
  if(error){toast('تعذر حفظ الملف الشخصي: '+error.message);return}profile=data;syncProfile();$('profileDialog').close();toast('تم تحديث ملفك الشخصي');await loadFeed();
 };
 $('mySaved').onclick=()=>{if(!user){openAuth();return}savedMode=true;showTab('home');loadFeed();toast('هذه منشوراتك المحفوظة')};
-$('myOutbox').onclick=()=>showTab('messages');
+$('myOutbox').onclick=()=>{showTab('messages');const dialog=$('rimOutboxDialog');if(dialog&&!dialog.open)dialog.showModal()};
 async function startCommunityRealtime(){
  if(feedChannel)await sb.removeChannel(feedChannel);if(noticeChannel)await sb.removeChannel(noticeChannel);
  feedChannel=sb.channel('rim-community-'+user.id)
