@@ -123,12 +123,24 @@ function applyChatFilters(){
  const host=$('chatList');if(!host)return;
  const q=($('chatSearch')?.value||'').trim().toLowerCase();
  const mode=host.dataset.filter||chatFilter||'all';
- host.querySelectorAll('.rim-chat-row').forEach(row=>{
+ const archivedOnly=host.dataset.view==='archived';
+ const rows=Array.from(host.querySelectorAll('.rim-chat-row'));
+ let visible=0;
+ rows.forEach(row=>{
   const matchesText=!q||row.textContent.toLowerCase().includes(q);
   const matchesMode=mode==='all'||(mode==='unread'&&row.dataset.unread==='1')||(mode==='groups'&&row.dataset.group==='1');
-  row.style.display=matchesText&&matchesMode?'flex':'none';
+  const matchesArchive=archivedOnly?row.dataset.archived==='1':row.dataset.archived!=='1';
+  const show=matchesText&&matchesMode&&matchesArchive;
+  row.style.display=show?'flex':'none';
+  if(show)visible++;
  });
+ let empty=host.querySelector('.rim-chat-filter-empty');
+ if(rows.length&&visible===0){
+  if(!empty){empty=document.createElement('div');empty.className='empty rim-chat-filter-empty';empty.setAttribute('role','status');host.append(empty)}
+  empty.textContent=archivedOnly?'لا توجد محادثات مؤرشفة.':mode==='unread'?'لا توجد رسائل غير مقروءة.':mode==='groups'?'لا توجد مجموعات محادثة هنا.':'لا توجد نتائج تطابق البحث.';
+ }else if(empty)empty.remove();
 }
+window.rimApplyChatFilters=applyChatFilters;
 async function loadChats(){
  if(!user)return;const host=$('chatList');if(!host)return;if(!host.querySelector('.rim-chat-row'))host.textContent='جارٍ تحميل محادثاتك...';
  const membership=await sb.from('conversation_members').select('conversation_id,joined_at,conversations(id,title,is_group,group_id,created_at)').eq('user_id',user.id).order('joined_at',{ascending:false});
@@ -583,14 +595,15 @@ $('submitChatGroup')?.addEventListener('click',async()=>{
  }finally{button.disabled=false}
 });
 async function showChatInfo(){
- if(!user||!activeConversation)return;
+ const conversationId=activeConversation||window.rimActiveConversationId;
+ if(!user||!conversationId){toast('افتح محادثة أولاً لعرض معلوماتها.');return}
  const dialog=$('chatInfoDialog'),summary=$('chatInfoSummary'),host=$('chatInfoMembers'),actions=$('chatInfoActions');
  if(!dialog||!summary||!host||!actions)return;
  summary.replaceChildren();host.replaceChildren(Object.assign(document.createElement('div'),{className:'empty',textContent:'جارٍ تحميل المعلومات والأعضاء...'}));actions.replaceChildren();
  const title=activeIsGroup?'معلومات المجموعة':'معلومات المحادثة';
  dialog.querySelector('.modalhead b').textContent=title;
  if(!dialog.open)dialog.showModal();
- const conversationResult=await sb.from('conversations').select('id,title,is_group,group_id,created_by,created_at').eq('id',activeConversation).maybeSingle();
+ const conversationResult=await sb.from('conversations').select('id,title,is_group,group_id,created_by,created_at').eq('id',conversationId).maybeSingle();
  if(conversationResult.error||!conversationResult.data){host.textContent='تعذر تحميل معلومات المحادثة. حدّث الصفحة وحاول مجدداً.';return}
  const conversation=conversationResult.data;
  if(conversation.group_id){
@@ -609,7 +622,7 @@ async function showChatInfo(){
   actions.append(Object.assign(document.createElement('button'),{type:'button',className:'primary',textContent:'فتح منشورات المجتمع',onclick:()=>{dialog.close();void window.rimOpenGroupHubV99?.(group.id,'about')} }));
   renderChatInfoPeople(host,membersResult.data||[],true);
  }else if(conversation.is_group){
-  const membersResult=await sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',activeConversation).order('joined_at',{ascending:true});
+  const membersResult=await sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',conversationId).order('joined_at',{ascending:true});
   if(membersResult.error){host.textContent='تعذر تحميل أعضاء المجموعة: '+membersResult.error.message;return}
   const card=document.createElement('div');card.className='rim-chat-info-summary';
   const name=document.createElement('b');name.textContent=conversation.title||activeTitle||'مجموعة محادثة';
@@ -617,11 +630,11 @@ async function showChatInfo(){
   const meta=document.createElement('small');meta.textContent=(membersResult.data||[]).length.toLocaleString('ar-MR')+' أعضاء · مجموعة خاصة';
   card.append(name,about,meta);summary.append(card);
   if(conversation.created_by===user.id){
-   actions.append(Object.assign(document.createElement('button'),{type:'button',className:'primary',textContent:'＋ إضافة أعضاء',onclick:()=>window.rimOpenChatGroupAddMembers?.(activeConversation)}));
+   actions.append(Object.assign(document.createElement('button'),{type:'button',className:'primary',textContent:'＋ إضافة أعضاء',onclick:()=>window.rimOpenChatGroupAddMembers?.(conversationId)}));
   }
   renderChatInfoPeople(host,membersResult.data||[],false);
  }else{
-  const membersResult=await sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',activeConversation).order('joined_at',{ascending:true});
+  const membersResult=await sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',conversationId).order('joined_at',{ascending:true});
   if(membersResult.error){host.textContent='تعذر تحميل معلومات المحادثة: '+membersResult.error.message;return}
   const peer=(membersResult.data||[]).find(row=>row.user_id!==user.id);
   const p=peer?.profiles||{};
@@ -631,6 +644,7 @@ async function showChatInfo(){
   card.append(name,about);summary.append(card);renderChatInfoPeople(host,membersResult.data||[],false);
  }
 }
+window.rimShowChatInfo=showChatInfo;
 function renderChatInfoPeople(host,rows,withRoles){
  host.replaceChildren();
  if(!rows.length){host.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'لا يوجد أعضاء لعرضهم.'}));return}
@@ -644,7 +658,7 @@ function renderChatInfoPeople(host,rows,withRoles){
   details.append(name,role);row.append(av,details);host.append(row);
  });
 }
-$('chatDetails').addEventListener('click',showChatInfo);
+$('chatDetails').addEventListener('click',event=>{event.preventDefault();void showChatInfo()});
 $('attachMessage').addEventListener('click',()=>{if(!activeConversation)return toast('افتح محادثة أولاً');$('messageFile').click()});
 $('attachMessage').addEventListener('click',()=>{if(!activeConversation)return toast('افتح محادثة أولاً');$('messageFile').click()});
 
