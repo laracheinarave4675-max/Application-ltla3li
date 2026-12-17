@@ -160,6 +160,7 @@
  }
  window.rimRefreshInboxPeople=loadInboxStories;
  window.rimOpenChatGroupAddMembers=openAddMembers;
+ document.querySelectorAll('[data-action="story"]').forEach(button=>{button.onclick=event=>{event.preventDefault();openStoryComposer()}});
  $('rimOutboxOpen')?.addEventListener('click',()=>$('rimOutboxDialog')?.showModal());
  $('submitStory')?.addEventListener('click',publishStory);
  $('storyViewerPrev')?.addEventListener('click',()=>moveStory(-1));
