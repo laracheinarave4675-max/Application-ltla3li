@@ -1,11 +1,11 @@
-name: Apply Otlaaly v140 package
+name: Apply Otlaaly v140 archive
 
 on:
   push:
     branches:
       - codex/otlaaly-stability-hardening
     paths:
-      - deploy/v140/READY
+      - otlaaly-v140-changes.zip
 
 permissions:
   contents: write
@@ -25,16 +25,14 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
-      - name: Reconstruct and validate v140 archive
+      - name: Validate and extract the uploaded v140 archive
         shell: bash
         run: |
           set -euo pipefail
-          test -f deploy/v140/READY
-          cat deploy/v140/part-*.b64 | tr -d '\r\n' | base64 --decode > /tmp/otlaaly-v140.tar.xz
-          xz -t /tmp/otlaaly-v140.tar.xz
-          echo "fef6318513d6eca80dc8c4ce4a3fd8190910905f7dff7d286de0a74857fc334c  /tmp/otlaaly-v140.tar.xz" | sha256sum --check -
+          test -f otlaaly-v140-changes.zip
+          echo "4bdb4100f2c3052787336d1b6255aa66112b440c0b7e88416519919ab8df9488  otlaaly-v140-changes.zip" | sha256sum --check -
           python3 - <<'PY'
-          import pathlib, shutil, tarfile
+          import pathlib, shutil, stat, zipfile
           expected = {
               "CHANGES_V140.md", "brand-ui-v32.js", "index.html",
               "otlaaly-comments-v110.js", "otlaaly-experience-v135.css",
@@ -46,22 +44,21 @@ jobs:
               "sw.js", "tests/otlaaly-v103.test.mjs",
               "tests/otlaaly-v140.test.mjs", "tests/product-experience-v133.test.mjs",
           }
-          archive = pathlib.Path("/tmp/otlaaly-v140.tar.xz")
-          with tarfile.open(archive, "r:xz") as tf:
-              members = tf.getmembers()
-              names = [m.name for m in members]
+          with zipfile.ZipFile("otlaaly-v140-changes.zip") as zf:
+              entries = [i for i in zf.infolist() if not i.is_dir()]
+              names = [i.filename for i in entries]
               if len(names) != len(expected) or set(names) != expected:
                   raise SystemExit(f"Archive inventory mismatch: {names!r}")
-              for member in members:
-                  p = pathlib.PurePosixPath(member.name)
-                  if p.is_absolute() or ".." in p.parts or not member.isfile():
-                      raise SystemExit(f"Unsafe archive entry: {member.name!r}")
+              for info in entries:
+                  p = pathlib.PurePosixPath(info.filename)
+                  mode = info.external_attr >> 16
+                  if p.is_absolute() or ".." in p.parts or stat.S_ISLNK(mode):
+                      raise SystemExit(f"Unsafe archive entry: {info.filename!r}")
                   target = pathlib.Path(".").joinpath(*p.parts)
                   target.parent.mkdir(parents=True, exist_ok=True)
-                  with tf.extractfile(member) as src, target.open("wb") as dst:
+                  with zf.open(info) as src, target.open("wb") as dst:
                       shutil.copyfileobj(src, dst)
           PY
-          rm -rf deploy/v140
       - name: Validate JavaScript syntax
         run: |
           node --check brand-ui-v32.js
@@ -79,7 +76,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git add -A -- index.html brand-ui-v32.js otlaaly-comments-v110.js otlaaly-experience-v135.css otlaaly-identity-v94.css otlaaly-v140.css scripts/group-calls-v131.js scripts/legacy-local-shell-v90.js scripts/live-data-v90.js scripts/messenger-social-v134.js scripts/otlaaly-v140.js scripts/product-dictionary-runtime-v90.js supabase/migrations/20261218120000_v140_comment_reactions.sql sw.js tests/otlaaly-v103.test.mjs tests/otlaaly-v140.test.mjs tests/product-experience-v133.test.mjs deploy/v140
+          rm -f otlaaly-v140-changes.zip .github/workflows/apply-otlaaly-v140.yml
+          git add -A -- index.html brand-ui-v32.js otlaaly-comments-v110.js otlaaly-experience-v135.css otlaaly-identity-v94.css otlaaly-v140.css scripts/group-calls-v131.js scripts/legacy-local-shell-v90.js scripts/live-data-v90.js scripts/messenger-social-v134.js scripts/otlaaly-v140.js scripts/product-dictionary-runtime-v90.js supabase/migrations/20261218120000_v140_comment_reactions.sql sw.js tests/otlaaly-v103.test.mjs tests/otlaaly-v140.test.mjs tests/product-experience-v133.test.mjs otlaaly-v140-changes.zip .github/workflows/apply-otlaaly-v140.yml
           git diff --cached --check
           if git diff --cached --quiet; then
             echo 'No v140 file changes detected.'
