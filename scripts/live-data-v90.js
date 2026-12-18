@@ -2022,7 +2022,6 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     document.body.style.removeProperty('overflow');
   };
   const syncChatActionsForConversation=()=>{
-    showActionsMenu();
     const group=!!activeIsGroup;
     const members=$('rimOpenMembersFromActionsV66');
     const profile=$('rimOpenProfileFromActionsV89');
@@ -2044,7 +2043,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
   };
   const openMoreActions=()=>{
     if(actions.open){showActionsMenu();return}
-    syncChatActionsForConversation();
+    showActionsMenu();
     try{actions.showModal();}
     catch(error){
       console.error('[chat] could not open actions',error);

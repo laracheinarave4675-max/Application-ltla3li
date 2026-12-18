@@ -98,6 +98,7 @@
     if (dialog) return dialog;
     dialog = document.createElement('dialog');
     dialog.id = 'rimGroupCallDialogV130';
+    dialog.dataset.rimImmersive = 'true';
     dialog.innerHTML = [
       '<div class="rim-gc-shell">',
       '<div class="rim-gc-head">',
@@ -170,7 +171,7 @@
       if (call) void startGroupCall(call.type);
     });
     banner.append(label, join);
-    tools.insertAdjacentElement('afterend', banner);
+    (tools.closest('.rim-chat-header') || tools).insertAdjacentElement('afterend', banner);
     return banner;
   }
 

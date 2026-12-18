@@ -11,7 +11,7 @@ html[data-theme="dark"],html[data-theme="dark"] body,html[data-theme="dark"] .ap
 html[data-theme="dark"] .screen,html[data-theme="dark"] .panel,html[data-theme="dark"] .post,html[data-theme="dark"] .tile,html[data-theme="dark"] .trend,html[data-theme="dark"] .groupitem,html[data-theme="dark"] .subhero,html[data-theme="dark"] .rim-pg-panel,html[data-theme="dark"] .gh-hub{background-color:#141618!important;color:#f1f3f4!important;border-color:#303437!important}
 html[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),html[data-theme="dark"] textarea,html[data-theme="dark"] select{background:#202326!important;color:#f1f3f4!important;border-color:#3b4044!important;color-scheme:dark}
 html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#969da1!important}
-html[data-theme="dark"] dialog{background:#191b1d!important;color:#f1f3f4!important;border:1px solid #373b3f!important;box-shadow:0 22px 70px #0009!important}
+html[data-theme="dark"] dialog:not(#rimGroupCallDialogV130):not(#storyViewerDialog):not(#rimStoryViewerDialog):not(#rimCallDialogV50){background:#191b1d!important;color:#f1f3f4!important;border:1px solid #373b3f!important;box-shadow:0 22px 70px #0009!important}
 html[data-theme="dark"] dialog::backdrop{background:#000b!important;backdrop-filter:blur(4px)}
 html[data-theme="dark"] .modalhead,html[data-theme="dark"] .modalfoot{background:#191b1d!important;border-color:#34383b!important}
 html[data-theme="dark"] .filehint,html[data-theme="dark"] .muted,html[data-theme="dark"] .rim-auth-status{color:#a4aaad!important}

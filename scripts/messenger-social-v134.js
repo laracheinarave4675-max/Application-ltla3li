@@ -318,6 +318,7 @@
   $('chatGroupAddDialog').showModal();
  }
  window.rimRefreshInboxPeople=loadInboxStories;
+ window.rimOpenStatusViewerV140=async function(userId){if(!userId)return false;if(!storyRows.some(row=>row.user_id===userId))await loadInboxStories();if(!storyRows.some(row=>row.user_id===userId))return false;openStoryViewer(userId,0);return true};
  window.rimOpenChatGroupAddMembers=openAddMembers;
  document.querySelectorAll('[data-action="story"]').forEach(button=>{button.onclick=event=>{event.preventDefault();openStoryComposer()}});
  // Story publishing is owned by the v135 shared text/media composer.

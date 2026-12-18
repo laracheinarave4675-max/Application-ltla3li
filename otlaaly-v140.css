@@ -1,0 +1,103 @@
+/* v140 — إصلاح شامل للشاشات: الحالة، رأس الدردشة، شريط المكالمة، قائمة المحادثات، المكالمة الجماعية */
+
+/* ===== الحالة (Status) على طريقة واتساب: ملء الشاشة ===== */
+html body dialog#storyViewerDialog[open]{position:fixed!important;inset:0!important;width:100%!important;max-width:none!important;height:100dvh!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:#000!important;color:#fff!important;box-shadow:none!important;overflow:hidden!important;display:block!important;animation:none!important}
+html body dialog#storyViewerDialog[open]::before{display:none!important}
+html body dialog#storyViewerDialog::backdrop{background:#000!important}
+#storyViewerDialog button{outline:none!important;-webkit-tap-highlight-color:transparent}
+#storyViewerDialog .rim-story-viewer-head{position:absolute;inset:0 0 auto 0;z-index:8;display:block;padding:calc(env(safe-area-inset-top,0px) + 8px) 8px 0;background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,0));pointer-events:none}
+#storyViewerDialog .rim-story-progress{display:flex;gap:3px;width:100%;margin:0 0 8px}
+#storyViewerDialog .rim-story-progress-track{height:3px;flex:1;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
+#storyViewerDialog .rim-story-progress-track i{display:block;height:100%;width:0;background:#fff;border-radius:3px}
+#storyViewerDialog .rim-story-progress-track i.done{width:100%}
+#storyViewerDialog .rim-story-more,#storyViewerDialog .rim-story-close{position:absolute;top:calc(env(safe-area-inset-top,0px) + 22px);width:40px;height:40px;border:0;border-radius:50%;background:transparent!important;color:#fff!important;font-size:26px;line-height:1;display:grid;place-items:center;pointer-events:auto;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+#storyViewerDialog .rim-story-close{inset-inline-end:auto;left:6px}
+#storyViewerDialog .rim-story-more{left:50px}
+#storyViewerDialog .rim-story-viewer-content{position:absolute;inset:0;display:block;height:auto;padding:0;touch-action:none;user-select:none;-webkit-user-select:none}
+#storyViewerDialog .rim-story-owner{position:absolute;z-index:7;top:calc(env(safe-area-inset-top,0px) + 22px);right:10px;left:100px;display:flex;align-items:center;gap:10px;padding:0;pointer-events:none}
+#storyViewerDialog .rim-story-owner .rim-inbox-avatar,#storyViewerDialog .rim-story-owner .avatar{width:40px;height:40px;flex:none;border-radius:50%!important;overflow:hidden;border:0;background:#2a3a35;color:#fff;display:grid;place-items:center;font-weight:800}
+#storyViewerDialog .rim-story-owner .rim-inbox-avatar img,#storyViewerDialog .rim-story-owner .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#storyViewerDialog .rim-story-owner-copy{font-size:15px;font-weight:800;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#storyViewerDialog .rim-story-owner small{margin:0;color:rgba(255,255,255,.85);font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.6);white-space:nowrap}
+#storyViewerDialog .rim-story-content{position:absolute;inset:0;display:grid;place-items:center;width:100%;height:100%;overflow:hidden;background:#000}
+#storyViewerDialog .rim-story-content:not(:has(.rim-story-media)){background:linear-gradient(160deg,#0b8f67,#075e54 55%,#06352f)}
+#storyViewerDialog .rim-story-media{width:100%;height:100%;object-fit:contain;background:#000;border-radius:0}
+#storyViewerDialog .rim-story-body{padding:84px 26px 120px;font-size:28px;font-weight:700;line-height:1.7;text-align:center;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.25)}
+#storyViewerDialog .rim-story-content:has(.rim-story-media) .rim-story-body{position:absolute;inset:auto 0 96px 0;padding:14px 18px;font-size:18px;font-weight:600;background:linear-gradient(0deg,rgba(0,0,0,.6),rgba(0,0,0,0))}
+#storyViewerDialog .rim-story-reply-bar-v139{position:absolute;z-index:9;inset:auto 0 0 0;padding:28px 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:linear-gradient(0deg,rgba(0,0,0,.65),rgba(0,0,0,0));display:flex;flex-direction:column;gap:8px}
+#storyViewerDialog .rim-story-quick-reactions-v139{display:none;justify-content:center;gap:12px}
+#storyViewerDialog .rim-story-reply-bar-v139:focus-within .rim-story-quick-reactions-v139{display:flex}
+#storyViewerDialog .rim-story-quick-reactions-v139 button{width:44px;height:44px;font-size:26px;background:rgba(20,30,28,.85)}
+#storyViewerDialog .rim-story-reply-input-v139{min-height:46px;border:1px solid rgba(255,255,255,.7);border-radius:26px;background:rgba(10,18,16,.5);padding:3px 6px 3px 14px}
+#storyViewerDialog .rim-story-reply-input-v139 input{font-size:15px;color:#fff}
+#storyViewerDialog .rim-story-owner-actions-v139{position:absolute;z-index:9;inset:auto 12px calc(env(safe-area-inset-bottom,0px) + 16px) 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:18px;background:rgba(0,0,0,.55)}
+#storyViewerDialog .rim-story-owner-actions-v139 button{min-height:38px;border-radius:19px}
+
+/* ===== رأس الدردشة: صف واحد مرتب، لا تجاوز لعرض الشاشة ===== */
+html body #messages .rim-chat-header{display:flex!important;flex-wrap:nowrap!important;align-items:center!important;justify-content:flex-start!important;gap:4px!important;min-height:58px!important;padding:6px 6px!important;overflow:hidden!important}
+html body #messages .rim-chat-tools{display:contents!important}
+html body #messages #backChats{order:-3!important}
+html body #messages .rim-chat-peer{order:-2!important;flex:1 1 0!important;min-width:0!important;display:flex!important;align-items:center!important;gap:8px!important}
+html body #messages .rim-chat-peer>div:last-child{min-width:0;display:flex;flex-direction:column}
+html body #messages .rim-chat-peer b,html body #messages .rim-chat-peer small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #messages .rim-chat-peer small{max-width:100%}
+html body #messages .rim-chat-header button{flex:none!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important}
+html body #messages .rim-chat-header button .rim-v86-icon{display:grid;place-items:center}
+html body #messages .rim-chat-header #chatDetails,html body #messages .rim-chat-header #chatPrivacy,html body #messages .rim-chat-header button[hidden]{display:none!important}
+html body #messages .rim-chat-header #rimChatProfile span{display:none}
+html body #messages .rim-chat-header button:focus{outline:none}
+/* شريط المكالمة الجماعية تحت الرأس وليس فوقه */
+html body #messages #rimGroupCallBannerV130{order:0;margin:0!important;border-radius:0!important;border-inline:0!important;padding:8px 12px!important;flex-wrap:nowrap!important;position:static!important}
+html body #messages #rimGroupCallBannerV130[style*="display: flex"]{display:flex!important}
+html body #messages #rimGroupCallBannerV130 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body #messages #rimGroupCallBannerV130 button{width:auto!important;height:auto!important;min-width:0!important;min-height:0!important;border-radius:999px!important;padding:7px 16px!important;display:block!important}
+
+/* ===== رأس قائمة المحادثات ===== */
+html body #messages .rim-inbox-heading{display:flex!important;align-items:center!important;gap:6px!important;flex-wrap:nowrap!important}
+html body #messages .rim-inbox-heading>b:first-child{flex:1 1 auto;min-width:0;font-size:24px}
+html body #messages .rim-inbox-heading #chatTotal,html body #messages .rim-inbox-heading #rimOutboxStatus{display:none!important}
+html body #messages .rim-inbox-heading #rimOutboxStatus.rim-has-pending-v140{display:inline-flex!important}
+html body #messages .rim-inbox-heading button{flex:none!important;width:40px!important;height:40px!important;min-width:40px!important;padding:0!important;border-radius:50%!important;display:grid!important;place-items:center!important}
+html body #messages .rim-inbox-heading #rimExitMessengerV135{order:3}
+html body #messages .rim-inbox-heading #rimNewChatV85{order:1}
+html body #messages .rim-inbox-heading #rimNewGroupChatV133{order:2}
+
+/* زر الرجوع: سهم دائري بلا نص، وإزالة شريط التمرير الأفقي الغريب */
+html body #messages .rim-chat-tools #backChats{width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;gap:0!important;border-radius:50%!important}
+html body #messages .rim-chat-tools #backChats::after,html body #messages .rim-chat-tools #backChats::before{content:none!important;display:none!important}
+html body #messages #chatBody{overflow-x:hidden!important}
+
+/* النوافذ المفتوحة من داخل المراسلة تعلو طبقة المراسلة */
+body.rim-messenger-open dialog.rim-page-dialog[open]{z-index:12500!important}
+
+/* ===== صفحة معلومات وأعضاء المجموعة: تظهر فعلاً وتخفي قائمة الخيارات ===== */
+#rimChatActionsV50[data-page="group-info"]>:not(.rim-chat-group-info-page){display:none!important}
+#rimChatActionsV50[data-page="group-info"] .rim-chat-group-info-page{display:flex!important;flex-direction:column;gap:0;min-height:100%;padding:0 0 calc(env(safe-area-inset-bottom,0px) + 18px)}
+#rimChatActionsV50 .rim-group-info-head-v139{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--o-surface,#171a1c);border-bottom:1px solid var(--o-line,rgba(255,255,255,.1))}
+#rimChatActionsV50 .rim-group-info-head-v139 b{flex:1;font-size:17px}
+#rimChatActionsV50 .rim-group-info-back-v139{min-height:38px;padding:6px 12px;border-radius:19px;border:1px solid var(--o-line,rgba(255,255,255,.18));background:transparent;color:inherit;font-weight:800}
+#rimChatActionsV50 .rim-group-info-summary-v139{display:grid;gap:6px;justify-items:center;text-align:center;padding:22px 18px 16px}
+#rimChatActionsV50 .rim-group-info-summary-v139 b{font-size:22px}
+#rimChatActionsV50 .rim-group-info-summary-v139 p{margin:0;color:var(--o-muted,#9aa3a0);font-size:13px;line-height:1.7}
+#rimChatActionsV50 .rim-group-info-summary-v139 small{color:var(--o-muted,#9aa3a0)}
+#rimChatActionsV50 .rim-group-info-body-v139{display:flex;flex-direction:column;gap:2px;padding:0 12px}
+#rimChatActionsV50 .rim-group-info-section-title-v139{order:-2;display:flex;align-items:center;justify-content:space-between;padding:12px 4px 6px;color:var(--o-muted,#9aa3a0);font-size:13px}
+#rimChatActionsV50 .rim-group-info-primary-v139{order:-1;margin:2px 0 10px;min-height:48px;border-radius:14px;font-weight:800}
+#rimChatActionsV50 .rim-group-info-member-v139{display:flex;align-items:center;gap:12px;padding:10px 6px;border-bottom:1px solid var(--o-line,rgba(255,255,255,.07))}
+#rimChatActionsV50 .rim-group-info-member-v139 .avatar{width:44px;height:44px;flex:none;border-radius:50%}
+#rimChatActionsV50 .rim-group-info-member-v139 .rim-person-info{display:grid;gap:2px;min-width:0}
+#rimChatActionsV50 .rim-group-info-member-v139 small{color:var(--o-muted,#9aa3a0)}
+#rimChatActionsV50 .rim-group-info-status-v139{margin:8px 16px 0;color:var(--o-muted,#9aa3a0);font-size:12px}
+#rimChatActionsV50 .rim-group-inline-picker-v139{order:0;display:grid;gap:8px;padding:10px;margin-bottom:10px;border:1px solid var(--o-line,rgba(255,255,255,.12));border-radius:14px}
+
+/* ===== التعليقات: لوحة سفلية كفيسبوك مع خانة كتابة ثابتة ===== */
+html body dialog#commentDialog[open]{display:flex!important;flex-direction:column;height:78dvh!important;max-height:78dvh!important;padding:0!important;overflow:hidden!important;border-radius:20px 20px 0 0!important}
+html body dialog#commentDialog::backdrop{background:rgba(0,0,0,.5)!important}
+html body dialog#commentDialog .modalhead{flex:none;position:static;display:flex;align-items:center;justify-content:space-between;padding:8px 16px 10px;border-bottom:1px solid var(--o-line,rgba(128,128,128,.2));background:transparent!important;box-shadow:none}
+html body dialog#commentDialog .modalhead b{font-size:16px;margin:0 auto}
+html body dialog#commentDialog .modalhead .close{width:34px;height:34px;border-radius:50%;padding:0;position:absolute;inset-inline-start:10px;top:14px}
+html body dialog#commentDialog .modalbody{flex:1 1 auto;min-height:0;overflow-y:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}
+html body dialog#commentDialog .modalfoot.rim-comment-composer-v140{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 12px calc(env(safe-area-inset-bottom,0px) + 8px);border-top:1px solid var(--o-line,rgba(128,128,128,.2));background:var(--o-surface,var(--panel,#fff))}
+html body dialog#commentDialog .rim-comment-composer-v140>input{flex:1 1 0;min-width:0;height:44px;margin:0;padding:0 16px;border-radius:22px;border:1px solid var(--o-line,rgba(128,128,128,.3));background:var(--o-surface-2,rgba(128,128,128,.1));color:inherit;font-size:15px}
+html body dialog#commentDialog .rim-comment-composer-v140>button#addComment{flex:none;width:44px;height:44px;min-width:44px;padding:0;border-radius:50%;display:grid;place-items:center;font-size:18px;line-height:1}
+html body dialog#commentDialog .rim-comment-composer-v140>:not(input):not(#addComment){flex:1 1 100%}

@@ -84,7 +84,7 @@ function renderStoryViewer(){
  document.dispatchEvent(new CustomEvent('rim:story-render',{detail:{id:item.id,ownerId:item.user_id,mine:item.user_id===user?.id}}));
 }
 function openStoryGroup(ownerId){storyOwner=storyGroups.find(group=>group.id===ownerId);if(!storyOwner)return;storyItems=storyOwner.items;storyIndex=0;renderStoryViewer();$('rimStoryViewerDialog')?.showModal()}
-$('rimStories')?.addEventListener('click',event=>{const button=event.target.closest('[data-story-owner]');if(button)openStoryGroup(button.dataset.storyOwner)});
+$('rimStories')?.addEventListener('click',async event=>{const button=event.target.closest('[data-story-owner]');if(!button)return;const ownerId=button.dataset.storyOwner;if(typeof window.rimOpenStatusViewerV140==='function'){try{if(await window.rimOpenStatusViewerV140(ownerId))return}catch(error){console.warn('[status-v140]',error?.message||error)}}openStoryGroup(ownerId)});
 $('rimAddStory')?.addEventListener('click',()=>{if(!user){$('authOpen')?.click();return}$('rimStoryBody').value='';$('rimStoryFile').value='';$('rimStoryFileHint').textContent='تختفي القصة تلقائياً بعد 24 ساعة.';$('rimStoryCreateDialog').showModal()});
 $('rimPublishStory')?.addEventListener('click',async()=>{
  if(!user){$('authOpen')?.click();return}const body=$('rimStoryBody').value.trim(),file=$('rimStoryFile').files?.[0];

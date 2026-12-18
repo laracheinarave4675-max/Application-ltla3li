@@ -41,6 +41,6 @@ test('sharing from the feed and from explore uses the post link', () => {
 
 test('dark dialogs follow the app palette, including the messenger dialogs', () => {
   const css = read('otlaaly-identity-v94.css');
-  assert.ok(css.includes('html[data-theme="dark"] body dialog{background:var(--o-surface)!important'));
+  assert.ok(css.includes('html[data-theme="dark"] body dialog:not(#rimGroupCallDialogV130):not(#storyViewerDialog){background:var(--o-surface)!important'));
   assert.ok(css.includes('html[data-theme="dark"] body #newChatDialog .modalhead'));
 });
