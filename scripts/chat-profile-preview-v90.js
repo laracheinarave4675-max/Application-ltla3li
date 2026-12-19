@@ -7,8 +7,9 @@
   button.addEventListener('click',event=>{
     event.preventDefault();
     event.stopImmediatePropagation();
-    if(typeof window.rimOpenMessengerProfileV100==='function'){
-      window.rimOpenMessengerProfileV100();
+    const id=window.rimActiveConversationPeerId||button.dataset.rimProfileId||'';
+    if(id&&typeof window.rimOpenPublicProfile==='function'){
+      window.rimOpenPublicProfile(id);
     }
   },true);
 })();

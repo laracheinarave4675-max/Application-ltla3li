@@ -15,16 +15,16 @@ async function fetchComments(id,list,status,card){
  const activeUser=currentUser||await getUser();
  const postOwner=card?.querySelector('.rim-post-author [data-rim-profile-id]')?.dataset.rimProfileId||card?.querySelector('.posttop [data-rim-profile-id]')?.dataset.rimProfileId||card?.dataset.postOwner;
  const V=window.rimCommentsV110,caps=V?await V.capabilities():{replies:false,likes:false};
- const {data,error}=await sb.from('comments').select('id,author_id,body,created_at,edited_at,author:profiles!comments_author_id_fkey(display_name)'+(caps.replies?',parent_id':'')).eq('post_id',id).order('created_at',{ascending:true}).limit(100);
+ const {data,error}=await sb.from('comments').select('id,author_id,body,created_at,edited_at,author:profiles!comments_author_id_fkey(id,display_name,avatar_path)'+(caps.replies?',parent_id':'')).eq('post_id',id).order('created_at',{ascending:true}).limit(100);
  if(error){status.textContent='تعذر تحميل التعليقات حالياً. حاول مرة أخرى.';return}
  status.textContent='';updateCommentCount(card,(data||[]).length);
  if(!data?.length){list.append(make('div','rim-comment-empty','لا توجد تعليقات بعد. ابدأ الحوار بلطف.'));return}
  const ctx=V&&(caps.replies||caps.likes)?await V.context(id,data,caps,activeUser?.id||null,list.closest('.rim-inline-comments')):null;
  const build=c=>{
   const row=make('div','rim-comment-row');row.dataset.commentId=c.id;
-  const avatar=make('span','rim-comment-avatar',(c.author?.display_name||'ع').trim().slice(0,1)||'ع');
+  const avatar=make('span','rim-comment-avatar',(c.author?.display_name||'ع').trim().slice(0,1)||'ع');if(window.rimAvatarV140)window.rimAvatarV140(avatar,c.author?.avatar_path,c.author?.display_name);if(c.author_id){avatar.dataset.rimProfileId=c.author_id;avatar.setAttribute('role','button');avatar.tabIndex=0}
   const content=make('div','rim-comment-card'),meta=make('div','rim-comment-meta');
-  const when=make('small','rim-comment-time',stamp(c.created_at));when.title=fullStamp(c.created_at);meta.append(make('b','',c.author?.display_name||'عضو اطلعلي'),when);
+  const when=make('small','rim-comment-time',stamp(c.created_at));when.title=fullStamp(c.created_at);const nameB=make('b','',c.author?.display_name||'عضو اطلعلي');if(c.author_id){nameB.dataset.rimProfileId=c.author_id;nameB.setAttribute('role','button');nameB.tabIndex=0}meta.append(nameB,when);
   if(c.edited_at)meta.append(make('small','rim-edited-badge','تم التعديل'));
   const body=make('span','rim-comment-body',c.body);content.append(meta,body);
   const own=activeUser?.id===c.author_id,canDelete=own||activeUser?.id===postOwner;

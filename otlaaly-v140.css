@@ -158,3 +158,36 @@ html body #chatAttachmentPreview:not(:has(*)){display:none!important}
 #rimGroupCallDialogV130 .rim-gc-grid:has(.rim-gc-tile:nth-child(n+5)){grid-template-rows:none!important;grid-auto-rows:minmax(150px,1fr)!important}
 #rimGroupCallDialogV130 .rim-gc-grid:has(.rim-gc-tile:only-child) .rim-gc-avatar,#rimGroupCallDialogV130 .rim-gc-grid:has(.rim-gc-tile:nth-child(2):last-child) .rim-gc-avatar{width:96px;height:96px;font-size:38px}
 #rimGroupCallDialogV130 button:focus:not(:focus-visible),#commentDialog button:focus:not(:focus-visible){outline:none!important;box-shadow:none}
+
+/* ===== صور الحسابات في التعليقات + قائمة المتفاعلين ===== */
+.o-comment-head{display:flex;align-items:center;gap:10px}
+.o-comment-meta{display:grid;gap:1px;min-width:0}
+.o-comment-avatar,.rim-comment-avatar.has-photo{overflow:hidden}
+.o-comment-avatar{width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--o-surface-2,rgba(128,128,128,.2));font-weight:800}
+.o-comment-avatar img,.rim-comment-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+[data-rim-profile-id]{cursor:pointer}
+.post .poststats>span:first-child{cursor:pointer}
+html body dialog#rimLikersSheetV140[open]{display:flex!important;flex-direction:column;height:70dvh!important;max-height:70dvh!important;padding:0!important;overflow:hidden!important;border-radius:20px 20px 0 0!important}
+html body dialog#rimLikersSheetV140::backdrop{background:rgba(0,0,0,.5)!important}
+#rimLikersSheetV140 .rim-likers-head{flex:none;position:relative;display:flex;align-items:center;justify-content:center;padding:8px 16px 10px;border-bottom:1px solid var(--o-line,rgba(128,128,128,.2))}
+#rimLikersSheetV140 .rim-likers-head b{font-size:16px}
+#rimLikersSheetV140 .rim-likers-close{position:absolute;inset-inline-start:10px;top:6px;width:34px;height:34px;padding:0;border-radius:50%;border:0;background:rgba(128,128,128,.18);color:inherit;font-size:22px;line-height:1;display:grid;place-items:center}
+#rimLikersSheetV140 .rim-likers-tabs{flex:none;display:flex;gap:6px;overflow-x:auto;padding:10px 12px;border-bottom:1px solid var(--o-line,rgba(128,128,128,.2))}
+#rimLikersSheetV140 .rim-likers-tab{flex:none;min-height:36px;padding:0 14px;border-radius:18px;border:1px solid var(--o-line,rgba(128,128,128,.3));background:transparent;color:inherit;font-weight:700}
+#rimLikersSheetV140 .rim-likers-tab.on{background:#0b8f67;border-color:#0b8f67;color:#fff}
+#rimLikersSheetV140 .rim-likers-list{flex:1 1 auto;min-height:0;overflow-y:auto;padding:6px 8px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#rimLikersSheetV140 .rim-liker-row{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:6px 8px;border:0;border-radius:14px;background:transparent;color:inherit;text-align:start}
+#rimLikersSheetV140 .rim-liker-row:active{background:rgba(128,128,128,.14)}
+#rimLikersSheetV140 .rim-liker-avatar{position:relative;width:46px;height:46px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--o-surface-2,rgba(128,128,128,.2));font-weight:800;font-size:18px}
+#rimLikersSheetV140 .rim-liker-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+#rimLikersSheetV140 .rim-liker-badge{position:absolute;inset-inline-end:-4px;bottom:-4px;width:22px;height:22px;border-radius:50%;background:var(--o-surface,#171a1c);display:grid;place-items:center;font-style:normal;font-size:13px;box-shadow:0 0 0 2px var(--o-surface,#171a1c)}
+#rimLikersSheetV140 .rim-liker-name b{font-size:15px}
+#rimLikersSheetV140 .rim-liker-empty{text-align:center;color:var(--o-muted,#9aa3a0);padding:30px 12px}
+
+/* تبويبات الملف الشخصي العام: نص التبويب النشط مقروء */
+html body .rim-public-tabs button.active{background:#0b8f67!important;border-color:#0b8f67!important;color:#fff!important}
+html body .rim-public-tabs button:not(.active){color:inherit}
+#rimLikersSheetV140 button:focus:not(:focus-visible),#rimPeerSheetV140 button:focus:not(:focus-visible),#storyViewerDialog button:focus:not(:focus-visible){outline:none!important;box-shadow:none}
+html body .o-comment-head{justify-content:flex-start!important;gap:10px}
+html body .o-comment-head .o-comment-meta{flex:1;display:grid;gap:1px;text-align:start}
+html body dialog#commentDialog .modalhead .close,html body dialog#rimLikersSheetV140 .rim-likers-close{outline:none!important;box-shadow:none!important}

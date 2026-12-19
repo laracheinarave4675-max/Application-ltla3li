@@ -129,7 +129,10 @@ function comment(c,ctx){
  var row=el('article',ctx.child?'o-comment o-reply':'o-comment');
  row.dataset.commentId=c.id;
  var who=(c.author&&c.author.display_name)||T('عضو اطلعلي','Membre Rim');
- var head=el('div','o-comment-head');head.append(el('b','',who),el('small','',when(c.created_at)));
+ var av=el('span','o-comment-avatar');if(window.rimAvatarV140)window.rimAvatarV140(av,c.author&&c.author.avatar_path,who);else av.textContent=who.slice(0,1);
+ var nameEl=el('b','',who);
+ if(c.author_id){av.dataset.rimProfileId=c.author_id;nameEl.dataset.rimProfileId=c.author_id;av.setAttribute('role','button');av.tabIndex=0;nameEl.setAttribute('role','button');nameEl.tabIndex=0}
+ var head=el('div','o-comment-head');var meta=el('div','o-comment-meta');meta.append(nameEl,el('small','',when(c.created_at)));head.append(av,meta);
  row.append(head,el('p','posttext',c.body||''));
  var bar=actionBar(c,ctx,who);
  if(bar)row.append(bar);
@@ -142,7 +145,7 @@ async function render(host,postId,opts){
  if(!c.replies&&!c.likes)return false;
  clearReply();
  var s=await sb.auth.getSession(),me=s&&s.data&&s.data.session?s.data.session.user.id:null;
- var sel='id,author_id,body,created_at,author:profiles!comments_author_id_fkey(display_name)'+(c.replies?',parent_id':'');
+ var sel='id,author_id,body,created_at,author:profiles!comments_author_id_fkey(id,display_name,avatar_path)'+(c.replies?',parent_id':'');
  var r=await sb.from('comments').select(sel).eq('post_id',postId).order('created_at',{ascending:true}).limit(300);
  host.replaceChildren();
  if(r.error){host.append(el('div','empty',T('تعذر تحميل التعليقات: ','Impossible de charger les commentaires : ')+r.error.message));return true}

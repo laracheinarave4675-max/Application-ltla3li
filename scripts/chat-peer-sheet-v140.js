@@ -23,6 +23,12 @@
   b.addEventListener('click',function(){fn()});
   return b;
  }
+ function openProfile(){
+  var id=window.rimActiveConversationPeerId||($('rimChatProfile')&&$('rimChatProfile').dataset.rimProfileId)||'';
+  if(!id){toast('تعذر تحديد العضو لعرض ملفه الشخصي.');return}
+  if(typeof window.rimOpenPublicProfile==='function')window.rimOpenPublicProfile(id);
+  else toast('الملف الشخصي غير متاح الآن.');
+ }
  function press(id){var b=$(id);if(b&&!b.disabled)b.click()}
  function avatarClone(){
   var src=$('chatAvatar'),a=el('div','rim-peer-avatar');
@@ -53,7 +59,7 @@
    if(!d.open)d.showModal();
    if(!chat.isGroup){
     list.append(
-     option('👤','عرض الملف الشخصي','الصفحة الكاملة للعضو',function(){close();if(typeof window.rimOpenMessengerProfileV100==='function')window.rimOpenMessengerProfileV100()}),
+     option('👤','عرض الملف الشخصي','الصفحة الكاملة للعضو',function(){close();openProfile()}),
      option('📞','مكالمة صوتية','',function(){close();press('rimCallAudioV50')}),
      option('🎥','مكالمة فيديو','',function(){close();press('rimCallVideoV50')}),
      option('🔍','بحث في المحادثة','',function(){close();press('rimChatSearchV100')||press('rimSearchChatV89')}),

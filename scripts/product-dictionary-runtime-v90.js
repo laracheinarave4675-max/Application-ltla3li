@@ -175,6 +175,7 @@ async function loadPublicContent(kind){
 }
 async function openPublicProfile(id){
  if(!user){$('authOpen')?.click();toast('سجّل الدخول لعرض ملفات الأعضاء.');return}window.rimPublicReturnScreen=document.querySelector('.screen.active')?.id||'home';if(!id)return;
+ document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(_){}});
  if(id===user.id){switchScreen('profile');await loadOwnProfile();return}
  const result=await sb.from('profiles').select('id,display_name,city,bio,avatar_path,cover_path,username,created_at').eq('id',id).maybeSingle();
  if(result.error||!result.data){toast('هذا الملف الشخصي غير متاح أو لا تملك صلاحية عرضه.');return}

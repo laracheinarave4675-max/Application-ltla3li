@@ -65,7 +65,7 @@ test('v140 post reactions no longer re-query forever after painting their own bu
 test('v140 chat peer sheet asks first and then offers the profile, group info, cover and description', () => {
   const js = read('scripts/chat-peer-sheet-v140.js');
   assert.ok(js.includes("#chatView .rim-chat-peer, #chatView #rimChatProfile"));
-  assert.ok(js.includes('rimOpenMessengerProfileV100') && js.includes('rimOpenChatGroupDetailsV139'));
+  assert.ok(js.includes('rimOpenPublicProfile') && js.includes('rimOpenChatGroupDetailsV139'));
   assert.ok(js.includes("update({description:text})") && js.includes('groupCoverInput'));
   assert.ok(read('scripts/live-data-v90.js').includes('window.rimActiveChatV140='));
   assert.ok(read('index.html').includes('/scripts/chat-peer-sheet-v140.js?v=140'));
@@ -82,4 +82,25 @@ test('v140 status viewer supports WhatsApp swipe down to close and swipe up to r
   const js = read('scripts/messenger-social-v134.js');
   assert.ok(js.includes('Math.abs(dy)>70&&Math.abs(dy)>Math.abs(dx)*1.5'));
   assert.ok(js.includes("$('storyReplyTextV139')"));
+});
+
+test('v140 view-profile opens the real public profile instead of a function from an unloaded script', () => {
+  const sheet = read('scripts/chat-peer-sheet-v140.js');
+  assert.ok(sheet.includes('window.rimOpenPublicProfile(id)') && sheet.includes('rimActiveConversationPeerId'));
+  assert.ok(!sheet.includes('rimOpenMessengerProfileV100'));
+  assert.ok(read('scripts/chat-profile-preview-v90.js').includes('window.rimOpenPublicProfile(id)'));
+  assert.ok(read('scripts/product-dictionary-runtime-v90.js').includes("document.querySelectorAll('dialog[open]').forEach(d=>{try{d.close()}catch(_){}})"));
+});
+
+test('v140 shows profile photos in comments and a likers list that opens profiles', () => {
+  for (const f of ['otlaaly-comments-v110.js', 'brand-ui-v33.js', 'brand-ui-v29.js']) {
+    const js = read(f);
+    assert.ok(js.includes('id,display_name,avatar_path'), f);
+    assert.ok(js.includes('rimProfileId'), f);
+  }
+  assert.ok(read('scripts/otlaaly-v140.js').includes('window.rimAvatarV140='));
+  const likers = read('scripts/likers-sheet-v140.js');
+  assert.ok(likers.includes('post_likes_user_id_fkey') && likers.includes('rimOpenPublicProfile') && likers.includes('stopImmediatePropagation'));
+  assert.ok(read('index.html').includes('/scripts/likers-sheet-v140.js?v=140'));
+  assert.ok(read('sw.js').includes("'/scripts/likers-sheet-v140.js'"));
 });
