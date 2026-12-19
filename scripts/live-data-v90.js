@@ -2622,6 +2622,7 @@ document.getElementById('chatAvatar')?.addEventListener('keydown',event=>{
   if(event.key==='Enter'||event.key===' '){event.preventDefault();document.getElementById('rimChatProfile')?.click();}
 });
 window.rimRefreshChats=loadChats;
+window.rimActiveChatV140=()=>({id:activeConversation,title:activeTitle,isGroup:!!activeIsGroup,groupId:activeGroupId||null,userId:user?.id||null});
 // Private, conversation-scoped last-seen status. This runs inside the existing live-data IIFE.
 let rimPresenceChannel = null;
 let rimPresenceHeartbeat = null;

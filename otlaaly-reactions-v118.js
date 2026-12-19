@@ -46,12 +46,13 @@ function paintCard(card){
  var btn=actions.querySelector('.o-react-btn');
  if(btn){
   var k=st.mine&&BY[st.mine];
-  btn.textContent=k?k.e+' '+T(k.ar,k.fr):'♡ '+T('إعجاب','J’aime');
+  var label=k?k.e+' '+T(k.ar,k.fr):'♡ '+T('إعجاب','J’aime');
+  if(btn.textContent!==label)btn.textContent=label;
   btn.className='o-react-btn'+(k?' on o-react-'+k.k:'');
   btn.setAttribute('aria-pressed',k?'true':'false');
  }
  var first=card.querySelector('.poststats > span');
- if(first){var s=summary(st);first.textContent=s.total?(s.emojis+' '+s.total.toLocaleString('ar-MR')):T('0 إعجاب','0 J’aime')}
+ if(first){var s=summary(st),txt=s.total?(s.emojis+' '+s.total.toLocaleString('ar-MR')):T('0 إعجاب','0 J’aime');if(first.textContent!==txt)first.textContent=txt}
 }
 /* ---------- شريط التفاعلات ---------- */
 var bar=null,barFor=null;
@@ -139,7 +140,11 @@ async function refresh(feed){
 function start(){
  var feeds=[$('feed'),$('ghHub')].filter(Boolean);if(!feeds.length)return;
  refresh(feeds);
- var observer=new MutationObserver(function(){refresh(feeds)});
+ var observer=new MutationObserver(function(muts){
+  /* v140: لا نعيد الطلب إلا عند ظهور منشور جديد؛ رسم الأزرار نفسه كان يطلق المراقب في حلقة لا تنتهي */
+  var added=muts.some(function(m){return Array.prototype.some.call(m.addedNodes,function(n){return n.nodeType===1&&((n.matches&&n.matches('article.post'))||(n.querySelector&&n.querySelector('article.post')))})});
+  if(added)refresh(feeds);
+ });
  feeds.forEach(function(feed){observer.observe(feed,{childList:true,subtree:true})});
 }
 window.rimReactionsV118={kinds:KINDS};

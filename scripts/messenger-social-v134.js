@@ -343,7 +343,16 @@
   if(pointer.held){resumeStoryPlayback();event.preventDefault();return}
   if(!dialog||!target||target.closest('button,input,textarea,select,a,[contenteditable="true"],#storyReplyBarV139'))return;
   if(!target.closest('#storyViewerContent'))return;
-  if(Math.abs(event.clientX-pointer.x)>20||Math.abs(event.clientY-pointer.y)>20)return;
+  const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
+   if(Math.abs(dy)>70&&Math.abs(dy)>Math.abs(dx)*1.5){
+    event.preventDefault();
+    if(dy>0){try{dialog.close()}catch(_){}stopStoryProgress();return}
+    const ownerActions=$('storyOwnerActionsV139');
+    if(ownerActions&&activeStoryUser===currentUser()?.id){ownerActions.hidden=false;return}
+    const replyInput=$('storyReplyTextV139');if(replyInput)replyInput.focus();
+    return;
+   }
+   if(Math.abs(event.clientX-pointer.x)>20||Math.abs(event.clientY-pointer.y)>20)return;
   event.preventDefault();
   const rect=dialog.getBoundingClientRect();
   moveStory(event.clientX>=rect.left+rect.width/2?1:-1);

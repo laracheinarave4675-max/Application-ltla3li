@@ -47,3 +47,39 @@ test('v140 assets are linked, precached and version aligned', () => {
   assert.ok(read('scripts/legacy-local-shell-v90.js').includes('/sw.js?v=140'));
   assert.ok(existsSync(new URL('../otlaaly-v140.css', import.meta.url)));
 });
+
+test('v140 inline post comments reuse the bottom-sheet look and close when tapping outside', () => {
+  const css = read('otlaaly-v140.css'), js = read('scripts/otlaaly-v140.js');
+  assert.ok(css.includes('#feed .post .rim-inline-comments:not([hidden])'));
+  assert.ok(css.includes('body.rim-comments-open-v140'));
+  assert.ok(js.includes("rim-comments-open-v140") && js.includes('.rim-inline-comments-head button'));
+});
+
+test('v140 post reactions no longer re-query forever after painting their own buttons', () => {
+  const js = read('otlaaly-reactions-v118.js');
+  assert.ok(js.includes("if(btn.textContent!==label)btn.textContent=label"));
+  assert.ok(js.includes('if(added)refresh(feeds)'));
+  assert.ok(!js.includes('new MutationObserver(function(){refresh(feeds)})'));
+});
+
+test('v140 chat peer sheet asks first and then offers the profile, group info, cover and description', () => {
+  const js = read('scripts/chat-peer-sheet-v140.js');
+  assert.ok(js.includes("#chatView .rim-chat-peer, #chatView #rimChatProfile"));
+  assert.ok(js.includes('rimOpenMessengerProfileV100') && js.includes('rimOpenChatGroupDetailsV139'));
+  assert.ok(js.includes("update({description:text})") && js.includes('groupCoverInput'));
+  assert.ok(read('scripts/live-data-v90.js').includes('window.rimActiveChatV140='));
+  assert.ok(read('index.html').includes('/scripts/chat-peer-sheet-v140.js?v=140'));
+  assert.ok(read('sw.js').includes("'/scripts/chat-peer-sheet-v140.js'"));
+});
+
+test('v140 hides the empty attachment capsule and lays out group-call tiles by participant count', () => {
+  const css = read('otlaaly-v140.css');
+  assert.ok(css.includes('#chatAttachmentPreview:not(:has(*)){display:none!important}'));
+  assert.ok(css.includes('.rim-gc-tile:only-child') && css.includes('.rim-gc-tile:nth-child(3):last-child'));
+});
+
+test('v140 status viewer supports WhatsApp swipe down to close and swipe up to reply', () => {
+  const js = read('scripts/messenger-social-v134.js');
+  assert.ok(js.includes('Math.abs(dy)>70&&Math.abs(dy)>Math.abs(dx)*1.5'));
+  assert.ok(js.includes("$('storyReplyTextV139')"));
+});
