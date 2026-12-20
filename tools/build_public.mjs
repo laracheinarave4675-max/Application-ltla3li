@@ -1,15 +1,24 @@
 #!/usr/bin/env node
 // اطلعلي — يبني dist/ بالملفات العامة اللازمة للمتصفح فقط.
 // في Render (Static Site): Build Command = node tools/build_public.mjs ، Publish Directory = dist
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { cpSync, copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'dist');
+const PDFJS_VERSION = '6.5.438';
+const PDFJS_DIR = join(root, '.build-deps', 'node_modules', 'pdfjs-dist');
+if (!existsSync(join(PDFJS_DIR, 'package.json'))) {
+  console.log('Installing pinned PDF.js ' + PDFJS_VERSION + ' for the first-party reader…');
+  execFileSync('npm', ['install', '--prefix', join(root, '.build-deps'), '--no-save', '--no-package-lock', '--ignore-scripts', 'pdfjs-dist@' + PDFJS_VERSION], { cwd: root, stdio: 'inherit' });
+}
+const pdfPackage = JSON.parse(readFileSync(join(PDFJS_DIR, 'package.json'), 'utf8'));
+if (pdfPackage.version !== PDFJS_VERSION) throw new Error('Unexpected PDF.js version: ' + pdfPackage.version);
 
 // مجلدات التطوير والعمليات: لا تُنشر أبداً
-const EXCLUDE_DIRS = new Set(['.git', '.github', 'docs', 'integration', 'patches', 'supabase', 'tests', 'tools', 'node_modules', 'dist', '__pycache__', 'live-render', 'live-supabase', 'source-app']);
+const EXCLUDE_DIRS = new Set(['.git', '.github', 'docs', 'integration', 'patches', 'supabase', 'tests', 'tools', 'node_modules', '.build-deps', 'dist', '__pycache__', 'live-render', 'live-supabase', 'source-app']);
 // ملفات غير عامة حسب الامتداد أو الاسم
 const EXCLUDE_EXT = /\.(md|sql|py|zip|log|map|yml|yaml|test\.mjs)$/i;
 const EXCLUDE_NAMES = new Set(['.gitignore', '.env', 'package.json', 'package-lock.json', 'render.yaml']);
@@ -37,6 +46,15 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 walk(root);
 
+// PDF.js modules are hosted by Otlaaly itself; runtime does not load from a CDN.
+const pdfOut = join(out, 'vendor', 'pdfjs');
+mkdirSync(pdfOut, { recursive: true });
+for (const name of ['pdf.mjs', 'pdf.worker.mjs']) {
+  const source = join(PDFJS_DIR, 'build', name);
+  if (!existsSync(source)) throw new Error('Missing PDF.js runtime file: ' + source);
+  copyFileSync(source, join(pdfOut, name));
+}
+
 // تحقق: كل ما يشير إليه index.html وsw.js موجود في dist
 const allowMissing = new Set((process.env.BUILD_ALLOW_MISSING || '').split(',').filter(Boolean));
 const refs = new Set();
@@ -55,4 +73,4 @@ if (leaked.length || readdirSync(out).some((n) => EXCLUDE_EXT.test(n))) {
 }
 let count = 0;
 (function c(d) { for (const n of readdirSync(d)) { const a = join(d, n); statSync(a).isDirectory() ? c(a) : count++; } })(out);
-console.log(`dist جاهز: ${count} ملفاً عاماً؛ استُبعدت ${deadSkipped.length} ملفات ميتة.`);
+console.log(`dist جاهز: ${count} ملفاً عاماً؛ PDF.js ${PDFJS_VERSION} محلي؛ استُبعدت ${deadSkipped.length} ملفات ميتة.`);

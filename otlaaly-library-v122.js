@@ -110,42 +110,7 @@ function clearReaderLoadTimers(){
  if(state.readerLoadTimer){clearTimeout(state.readerLoadTimer);state.readerLoadTimer=null}
  if(state.readerSettleTimer){clearTimeout(state.readerSettleTimer);state.readerSettleTimer=null}
 }
-function readerFrameLoaded(kind,token){
- if(!state.reader||state.reader.kind!==kind||token!==state.readerLoadToken)return;
- if(state.readerLoadTimer){clearTimeout(state.readerLoadTimer);state.readerLoadTimer=null}
- setReaderLoading('settling');
- window.dispatchEvent(new CustomEvent('rimLibraryReaderFrameReady',{detail:{kind,token,book:state.reader?{...state.reader}:null}}));
- state.readerSettleTimer=setTimeout(()=>{
-  if(token===state.readerLoadToken)setReaderLoading('hidden');
- },kind==='archive'?1900:750);
-}
-function startReaderFrame(kind,url){
- clearReaderLoadTimers();
- const token=++state.readerLoadToken;
- state.readerUrl=url;
- const frame=$(kind==='archive'?'rimLibraryReaderFrame':'rimLibraryLocalPdfFrame');
- if(!frame){setReaderLoading('timeout');return}
- setReaderLoading('loading');
- frame.onload=()=>readerFrameLoaded(kind,token);
- frame.onerror=()=>{
-  if(token!==state.readerLoadToken)return;
-  clearReaderLoadTimers();setReaderLoading('timeout');
- };
- state.readerLoadTimer=setTimeout(()=>{
-  if(token===state.readerLoadToken&&state.reader&&state.reader.kind===kind)setReaderLoading('timeout');
- },25000);
- frame.src=url;
-}
-function retryReader(){
- if(!state.reader||!state.readerUrl)return;
- const kind=state.reader.kind,url=state.readerUrl;
- const frame=$(kind==='archive'?'rimLibraryReaderFrame':'rimLibraryLocalPdfFrame');
- if(!frame)return;
- clearReaderLoadTimers();state.readerLoadToken++;
- frame.onload=null;frame.onerror=null;frame.src='about:blank';
- setReaderLoading('loading');
- setTimeout(()=>{if(state.reader&&state.reader.kind===kind)startReaderFrame(kind,url)},80);
-}
+function retryReader(){if(!state.reader||!window.rimPdfReaderV142)return;clearReaderLoadTimers();setReaderLoading('loading');window.rimPdfReaderV142.retry()}
 function cancelPendingSearch(){
  if(state.debounceTimer){clearTimeout(state.debounceTimer);state.debounceTimer=null}
  if(state.controller){state.controller.abort();state.controller=null}
@@ -220,41 +185,30 @@ async function search(reset){
   if(requestId===state.requestId){state.loading=false;state.controller=null;$('rimLibrarySearchButton').disabled=false;$('rimLibraryLoadMore').disabled=false}
  }
 }
-function validEmbedUrl(id){if(!safeId(id))return null;return IA_ORIGIN+'/embed/'+encodeURIComponent(id)+'?ui=embed'}
-function setReaderChrome(visible){
- const reader=$('rimLibraryReader');if(!reader)return;
- reader.classList.toggle('rim-library-chrome-hidden',!visible);
- if(state.chromeTimer){clearTimeout(state.chromeTimer);state.chromeTimer=null}
- if(visible)state.chromeTimer=setTimeout(()=>setReaderChrome(false),2800);
-}
+
 function readerActivity(){if(state.reader)setReaderChrome(true)}
 function enterReader(book,kind,url){
  state.previousScroll=window.scrollY||0;state.reader={...book,kind};
- const reader=$('rimLibraryReader');
- $('rimLibraryCatalogView').hidden=true;reader.hidden=false;reader.dataset.kind=kind;
- $('rimLibraryReaderTitle').textContent=book.title||'كتاب';
- $('rimLibraryReaderAuthor').textContent=book.creator||'';
- $('rimLibraryProgress').textContent=kind==='local'?'ملف PDF خاص على هذا الجهاز.':kind==='offline'?'نسخة متاحة دون اتصال محفوظة على هذا الجهاز.':'قارئ مضمّن من Internet Archive؛ قد يتطلب بعض الكتب تسجيلًا أو استعارة لدى المصدر.';
- $('rimLibraryReaderFrame').hidden=kind!=='archive';$('rimLibraryLocalPdfFrame').hidden=kind!=='local'&&kind!=='offline';
+ const reader=$('rimLibraryReader');$('rimLibraryCatalogView').hidden=true;reader.hidden=false;reader.dataset.kind=kind;
+ $('rimLibraryReaderTitle').textContent=book.title||'كتاب';$('rimLibraryReaderAuthor').textContent=book.creator||'';
+ $('rimLibraryProgress').textContent=kind==='local'?'ملف PDF خاص على هذا الجهاز.':kind==='offline'?'نسخة متاحة دون اتصال محفوظة على هذا الجهاز.':'قارئ PDF المدمج في اطلعلي.';
  $('rimLibraryBookmark').hidden=kind==='local';$('rimLibraryReaderReveal').hidden=false;
- const marker=$('rimLibraryAddBookmark'),offline=$('rimLibraryOfflineSave');if(marker)marker.hidden=kind!=='archive';if(offline)offline.hidden=kind!=='archive';
- startReaderFrame(kind,url);
+ const marker=$('rimLibraryAddBookmark'),offline=$('rimLibraryOfflineSave');if(marker)marker.hidden=kind!=='archive'&&kind!=='offline';if(offline)offline.hidden=kind!=='archive';
+ startReaderDocument(kind,url);
  document.documentElement.classList.add('rim-library-reading');document.body.classList.add('rim-library-reading');
  window.scrollTo(0,0);setReaderChrome(true);updateBookmark();window.dispatchEvent(new CustomEvent('rimLibraryBookOpened',{detail:{book:{...book},kind}}));
 }
 function openArchive(book){
- const url=validEmbedUrl(book.id);if(!url){status('معرّف الكتاب غير صالح.','error');return}
- enterReader(book,'archive',url);
+ if(!safeId(book&&book.id)){status('معرّف الكتاب غير صالح.','error');return}
+ enterReader(book,'archive',null);
 }
+function startReaderDocument(kind,source){clearReaderLoadTimers();state.readerLoadToken++;state.readerUrl=null;if(!window.rimPdfReaderV142){setReaderLoading('timeout');return}setReaderLoading('loading');if(kind==='archive')window.rimPdfReaderV142.openArchive(state.reader);else window.rimPdfReaderV142.openBlob(state.reader,source,kind)}
 function closeReader(){
  if(state.chromeTimer){clearTimeout(state.chromeTimer);state.chromeTimer=null}
  clearReaderLoadTimers();state.readerLoadToken++;setReaderLoading('hidden');
- $('rimLibraryReaderFrame').onload=null;$('rimLibraryReaderFrame').onerror=null;
- $('rimLibraryLocalPdfFrame').onload=null;$('rimLibraryLocalPdfFrame').onerror=null;
- $('rimLibraryReaderFrame').src='about:blank';$('rimLibraryLocalPdfFrame').src='about:blank';
+ if(window.rimPdfReaderV142)window.rimPdfReaderV142.close();
  $('rimLibraryReader').hidden=true;$('rimLibraryCatalogView').hidden=false;
  $('rimLibraryReader').classList.remove('rim-library-chrome-hidden');
- if(state.localUrl){URL.revokeObjectURL(state.localUrl);state.localUrl=null}
  state.reader=null;
  document.documentElement.classList.remove('rim-library-reading');document.body.classList.remove('rim-library-reading');
  window.scrollTo(0,state.previousScroll||0);updateBookmark();
@@ -264,8 +218,8 @@ function openLocalPdf(p,i){
   const raw=atob(p.data.split(',')[1]||''),bytes=new Uint8Array(raw.length);
   for(let n=0;n<raw.length;n++)bytes[n]=raw.charCodeAt(n);
   if(state.localUrl){URL.revokeObjectURL(state.localUrl);state.localUrl=null}
-  state.localUrl=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
-  enterReader({id:'local-'+i,title:String(p.name||'ملف PDF'),creator:'ملفاتي'},'local',state.localUrl);
+  const blob=new Blob([bytes],{type:'application/pdf'});
+  enterReader({id:'local-'+i,title:String(p.name||'ملف PDF'),creator:'ملفاتي'},'local',blob);
  }catch(error){status('تعذر فتح هذا الملف. قد يكون ملف PDF تالفًا.','error')}
 }
 function localPdfs(){
@@ -284,7 +238,7 @@ function localPdfs(){
   row.append(details,open);root.append(row);
  });
 }
-function openOfflineBlob(book,blob){if(!(blob instanceof Blob)){status('النسخة غير متاحة دون اتصال.','error');return false}if(state.localUrl){URL.revokeObjectURL(state.localUrl);state.localUrl=null}state.localUrl=URL.createObjectURL(blob);enterReader({...book},'offline',state.localUrl);return true}
+function openOfflineBlob(book,blob){if(!(blob instanceof Blob)){status('النسخة غير متاحة دون اتصال.','error');return false}enterReader({...book},'offline',blob);return true}
 function getState(){return state}
 function bind(){
  $('rimLibrarySearchButton').addEventListener('click',()=>search(true));

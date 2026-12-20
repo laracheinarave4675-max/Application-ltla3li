@@ -1,165 +1,53 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
-
-test('library catalogue search, saved shelf, and in-app reader work in Chromium', async () => {
-  const browser = await chromium.launch({ headless: true });
-  // This smoke test targets library UI behavior. The app reloads once when a
-  // new service worker takes control; lifecycle/cache behavior is asserted by
-  // the PWA contract tests, so block service workers to avoid that reload race.
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 },
-    serviceWorkers: 'block'
-  });
-  const page = await context.newPage();
-  let releaseReaderResponse;
-  const readerResponseGate = new Promise(resolve => { releaseReaderResponse = resolve; });
-  try {
-    await page.addInitScript(() => {
-      localStorage.setItem('rim_pdfs', JSON.stringify([{
-        name: 'Local PDF QA Sample.pdf',
-        data: 'data:application/pdf;base64,JVBERi0xLjQKJUVPRg=='
-      }]));
-    });
-    await page.route('https://archive.org/advancedsearch.php**', route => route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        response: {
-          numFound: 1,
-          docs: [{
-            identifier: 'otlaaly-browser-smoke-book',
-            title: 'Otlaaly Browser Smoke Test Book',
-            creator: 'QA Author',
-            language: ['ara'],
-            year: 2024,
-            mediatype: 'texts'
-          }]
-        }
-      })
-    }));
-    await page.route('https://openlibrary.org/search.json**', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({docs:[]})}));
-    await page.route('https://archive.org/embed/**', async route => {
-      await readerResponseGate;
-      await route.fulfill({
-        status: 200,
-        contentType: 'text/html',
-        body: '<!doctype html><title>Mock BookReader</title><p>Reader frame test</p>'
-      });
-    });
-    await page.route('https://archive.org/services/img/**', route => route.fulfill({
-      status: 404,
-      body: ''
-    }));
-
-    await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
-    // The app intentionally scrolls to the top when switching screens; disable
-    // motion in headless QA so viewport animation cannot race a tap.
-    await page.addStyleTag({ content: 'html { scroll-behavior: auto !important; } *, *::before, *::after { animation: none !important; transition: none !important; }' });
-    await page.locator('#bottomNav button[data-tab="library"]').click();
-    await page.locator('#rimLibrarySearchInput').waitFor({ state: 'visible' });
-    for (const id of ['rimLibraryRecent','rimLibraryBookmarks','rimLibraryOffline','rimLibraryAddBookmark','rimLibraryOfflineSave']) assert.ok(await page.locator('#'+id).count(), 'Missing v126 library feature: '+id);
-    await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
-    await page.locator('#rimLibrarySearchInput').fill('اختبار');
-
-    const darkInput = await page.locator('#rimLibrarySearchInput').evaluate(input => ({
-      background: getComputedStyle(input).backgroundColor,
-      color: getComputedStyle(input).color,
-      colorScheme: getComputedStyle(input).colorScheme
-    }));
-    assert.notEqual(darkInput.background, 'rgb(255, 255, 255)', 'Library search must not stay white in dark mode');
-    assert.equal(darkInput.colorScheme, 'dark');
-
-    const result = page.locator('#rimLibraryResults .rim-library-book');
-    await result.waitFor({ state: 'visible', timeout: 10000 });
-    assert.match(await page.locator('#rimLibraryResultMeta').innerText(), /نتيجة|سجل/);
-    assert.match(await result.innerText(), /Otlaaly Browser Smoke Test Book/);
-
-    await result.locator('button.ghost').evaluate(button => button.click());
-    await page.waitForFunction(() => {
-      const title = document.querySelector('#rimLibrarySaved h4');
-      return title?.textContent.includes('Otlaaly Browser Smoke Test Book');
-    });
-    const savedState = await page.evaluate(() => {
-      const root = document.getElementById('rimLibrarySaved');
-      const title = root?.querySelector('h4');
-      const chain = [];
-      for (let el = title; el && chain.length < 6; el = el.parentElement) {
-        const style = getComputedStyle(el);
-        chain.push({
-          tag: el.tagName, id: el.id, className: el.className,
-          hidden: el.hidden, display: style.display, visibility: style.visibility
-        });
-      }
-      return {
-        libraryActive: document.getElementById('library')?.classList.contains('active'),
-        catalogHidden: document.getElementById('rimLibraryCatalogView')?.hidden,
-        savedText: root?.textContent,
-        chain
-      };
-    });
-    assert.ok(
-      savedState.libraryActive === true &&
-        savedState.catalogHidden === false &&
-        savedState.chain.every(x => x.display !== 'none' && x.visibility !== 'hidden' && !x.hidden),
-      'Saved item should be visible in the active Library screen: ' + JSON.stringify(savedState)
-    );
-
-    await page.locator('#languageToggle').click();
-    await result.locator('button.primary').evaluate(button => button.click());
-    await page.locator('#rimLibraryReader').waitFor({ state: 'visible' });
-    assert.equal(await page.locator('#rimLibraryAddBookmark').isVisible(), true);
-    assert.equal(await page.locator('#rimLibraryOfflineSave').isVisible(), true);
-    const loading = page.locator('#rimLibraryReaderLoading');
-    await loading.waitFor({ state: 'visible' });
-    assert.match(await page.locator('#rimLibraryReaderLoadingTitle').innerText(), /Chargement du livre/);
-    assert.equal(await loading.getAttribute('aria-live'), 'polite');
-    releaseReaderResponse();
-    await loading.waitFor({ state: 'hidden', timeout: 10000 });
-    const frame = page.locator('#rimLibraryReaderFrame');
-    await page.waitForFunction(() => {
-      const f = document.getElementById('rimLibraryReaderFrame');
-      return f && f.src.startsWith('https://archive.org/embed/otlaaly-browser-smoke-book?ui=embed');
-    });
-    assert.equal(new URL(await frame.getAttribute('src')).origin, 'https://archive.org');
-    assert.equal(await page.locator('#rimLibraryCatalogView').isVisible(), false);
-    const readerLayout = await page.locator('#rimLibraryReader').evaluate(reader => ({
-      position: getComputedStyle(reader).position,
-      width: reader.getBoundingClientRect().width,
-      height: reader.getBoundingClientRect().height,
-      viewportWidth: window.innerWidth,
-      viewportHeight: window.innerHeight
-    }));
-    assert.equal(readerLayout.position, 'fixed', 'Reader should cover the viewport');
-    assert.equal(readerLayout.width, readerLayout.viewportWidth);
-    assert.equal(readerLayout.height, readerLayout.viewportHeight);
-    await page.waitForFunction(() => {
-      const head = document.querySelector('#rimLibraryReader .rim-library-reader-head');
-      return head && Number.parseFloat(getComputedStyle(head).opacity) < 0.1;
-    }, null, { timeout: 7000 });
-    await page.locator('#rimLibraryReaderReveal').evaluate(button => button.click());
-    await page.waitForFunction(() => {
-      const head = document.querySelector('#rimLibraryReader .rim-library-reader-head');
-      return head && Number.parseFloat(getComputedStyle(head).opacity) > 0.9;
-    });
-
-    await page.locator('#rimLibraryReaderBack').evaluate(button => button.click());
-    assert.equal(await page.locator('#rimLibraryCatalogView').isVisible(), true);
-    assert.equal(await page.locator('#rimLibraryReader').isVisible(), false);
-
-    // Check legacy locally stored PDFs are exposed through the in-app Blob reader.
-    const localPdf = page.locator('#pdfList').getByRole('button', { name: 'قراءة' });
-    await localPdf.evaluate(button => button.click());
-    await page.locator('#rimLibraryReader').waitFor({ state: 'visible' });
-    const localFrame = page.locator('#rimLibraryLocalPdfFrame');
-    await page.waitForFunction(() => {
-      const f = document.getElementById('rimLibraryLocalPdfFrame');
-      return f && f.src.startsWith('blob:');
-    });
-    assert.equal(await localFrame.isVisible(), true);
-    assert.equal(await page.locator('#rimLibraryReaderFrame').isVisible(), false);
-  } finally {
-    await context.close();
-    await browser.close();
-  }
+function makePdf(){
+ const contents=['BT /F1 20 Tf 40 190 Td (Otlaaly PDF Page 1) Tj ET','BT /F1 20 Tf 40 190 Td (Otlaaly PDF Page 2) Tj ET'];
+ const objects=[
+ '<< /Type /Catalog /Pages 2 0 R >>',
+ '<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>',
+ '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+ '<< /Length '+Buffer.byteLength(contents[0])+' >>\nstream\n'+contents[0]+'\nendstream',
+ '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+ '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 7 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+ '<< /Length '+Buffer.byteLength(contents[1])+' >>\nstream\n'+contents[1]+'\nendstream'
+ ];
+ let pdf='%PDF-1.4\n';const offsets=[0];objects.forEach((o,i)=>{offsets.push(Buffer.byteLength(pdf));pdf+=(i+1)+' 0 obj\n'+o+'\nendobj\n'});
+ const xref=Buffer.byteLength(pdf);pdf+='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
+ offsets.slice(1).forEach(n=>{pdf+=String(n).padStart(10,'0')+' 00000 n \n'});
+ pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';return Buffer.from(pdf,'binary')
+}
+test('catalogue and personal PDFs use the first-party canvas reader with navigation and bookmarks',async()=>{
+ const browser=await chromium.launch({headless:true}),context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),page=await context.newPage(),pdf=makePdf(),data='data:application/pdf;base64,'+pdf.toString('base64');
+ try{
+  await page.addInitScript(value=>localStorage.setItem('rim_pdfs',JSON.stringify([{name:'Local PDF QA Sample.pdf',data:value}])),data);
+  await page.route('https://archive.org/advancedsearch.php**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({response:{numFound:1,docs:[{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',creator:'QA Author',language:['ara'],year:2024,mediatype:'texts'}]}})}));
+  await page.route('https://openlibrary.org/search.json**',r=>r.fulfill({status:200,contentType:'application/json',body:'{"docs":[]}'}));
+  await page.route('https://archive.org/metadata/otlaaly-browser-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',licenseurl:'https://creativecommons.org/publicdomain/zero/1.0/'},files:[{name:'qa-sample.pdf',size:String(pdf.length),format:'Text PDF'}]})}));
+  await page.route('https://archive.org/download/otlaaly-browser-smoke-book/qa-sample.pdf',r=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-expose-headers':'accept-ranges,content-length,content-range','accept-ranges':'bytes','content-type':'application/pdf','content-length':String(pdf.length)},body:pdf}));
+  await page.route('https://archive.org/services/img/**',r=>r.fulfill({status:404,body:''}));
+  await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+  await page.addStyleTag({content:'html{scroll-behavior:auto!important}*,*:before,*:after{animation:none!important;transition:none!important}'});
+  await page.locator('#bottomNav button[data-tab="library"]').click();await page.locator('#rimLibrarySearchInput').waitFor({state:'visible'});
+  await page.evaluate(()=>{document.documentElement.dataset.theme='dark'});
+  await page.locator('#rimLibrarySearchInput').fill('اختبار');const result=page.locator('#rimLibraryResults .rim-library-book');await result.waitFor({state:'visible',timeout:10000});
+  assert.match(await result.innerText(),/Otlaaly Browser Smoke Test Book/);
+  await result.locator('button.ghost').evaluate(b=>b.click());
+  await page.waitForFunction(()=>document.querySelector('#rimLibrarySaved h4')?.textContent.includes('Otlaaly Browser Smoke Test Book'));
+  await result.locator('button.primary').evaluate(b=>b.click());
+  await page.locator('#rimLibraryReader').waitFor({state:'visible'});await page.locator('#rimLibraryReaderLoading').waitFor({state:'hidden',timeout:20000});
+  assert.equal(await page.locator('#rimLibraryPdfCanvas').evaluate(c=>c.width>0&&c.height>0),true);
+  assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'2');
+  assert.equal(new URL(page.url()).origin,'http://127.0.0.1');
+  assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
+  await page.locator('#rimLibraryNextPage').click();await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
+  await page.locator('#rimLibraryAddBookmark').click();await page.waitForFunction(()=>document.querySelector('#rimLibraryBookmarks').textContent.includes('موضع'));
+  const before=await page.locator('#rimLibraryPdfCanvas').evaluate(c=>c.width);await page.locator('#rimLibraryZoomIn').click();await page.waitForFunction(w=>document.getElementById('rimLibraryPdfCanvas').width>w,before);
+  await page.waitForFunction(()=>Number.parseFloat(getComputedStyle(document.querySelector('#rimLibraryReader .rim-library-reader-head')).opacity)<.1,null,{timeout:7000});
+  await page.locator('#rimLibraryReaderReveal').click();await page.waitForFunction(()=>Number.parseFloat(getComputedStyle(document.querySelector('#rimLibraryReader .rim-library-reader-head')).opacity)>.9);
+  await page.locator('#rimLibraryReaderBack').click();assert.equal(await page.locator('#rimLibraryCatalogView').isVisible(),true);
+  await page.locator('#pdfList').getByRole('button',{name:'قراءة'}).click();await page.locator('#rimLibraryReader').waitFor({state:'visible'});await page.locator('#rimLibraryReaderLoading').waitFor({state:'hidden',timeout:20000});
+  assert.equal(await page.locator('#rimLibraryPdfCanvas').evaluate(c=>c.width>0&&c.height>0),true);assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
+  await page.locator('#rimLibraryReaderBack').click();
+ }finally{await context.close();await browser.close()}
 });

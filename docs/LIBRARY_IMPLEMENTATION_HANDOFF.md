@@ -1,6 +1,6 @@
 # Library Feature — Implementation Handoff
 
-Last updated: 2026-12-16 (UTC)
+Last updated: 2026-12-20 (UTC)
 Project: اطلعلي (Otlaaly)
 Purpose: durable project checkpoint for continuing the in-app digital library across ChatGPT conversations.
 
@@ -486,3 +486,16 @@ The user confirmed that the following are required Library roadmap items and mus
 - The follow-up commits after initial v126 work include a legacy-save tombstone precedence fix, queued retry for sync events that arrive during an active sync, and service-worker pathname fallback for versioned requests to pre-cached assets.
 - The Supabase migration library_personalization_v126 is applied. Verification confirms four RLS policies per new table (SELECT/INSERT/UPDATE/DELETE).
 - Keep the existing Internet Archive reader. Next required validation is a user-side check on a real Android installed PWA with a real permitted book: progress/resume, add/jump/delete a bookmark, cross-account isolation, and one item that qualifies for CC0 offline download. Do not promise all archive records will be available offline.
+
+
+## 9. v142 — first-party PDF reader
+
+- Replace the Internet Archive BookReader iframe and browser-native PDF iframe with an Otlaaly canvas reader powered by pinned \`pdfjs-dist@6.5.438\`.
+- The public build installs the exact PDF.js package into ignored temporary build storage and copies only \`pdf.mjs\` and \`pdf.worker.mjs\` to \`dist/vendor/pdfjs/\`. Runtime reader assets are served from Otlaaly itself, not a CDN.
+- The reader provides page navigation, page-number entry, zoom, fit-to-width, and preserves the three-dot control for showing/hiding the reader header and controls.
+- Public catalogue records are checked against Internet Archive metadata. Current first iteration opens only public-domain/CC0 PDF files and rejects restricted, borrow-only, print-disabled, dark, no-preview, private, non-PDF, and excessively large files. It does not bypass access controls.
+- User-saved personal PDFs and IndexedDB offline PDFs use the same canvas reader.
+- Reading history, page progress, resume, and bookmarks are now driven by page-number events from PDF.js, not BookReader iframe postMessages.
+- PDF.js modules are cached lazily by the service worker when first requested, instead of forcing their larger download on every app install.
+- Browser smoke test builds a valid two-page PDF fixture and tests catalogue rendering, page navigation, bookmark creation, zoom, toolbar auto-hide/reveal, URL locality, and opening a personal PDF.
+- Before release, CI and a live-device test must pass. A failed or missing public PDF remains in the Otlaaly screen with an explanation; it is never redirected to an external reader.

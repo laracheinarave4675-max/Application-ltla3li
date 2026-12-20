@@ -90,9 +90,11 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install --with-deps chromium
+      - name: Build the public app and local PDF.js runtime
+        run: node tools/build_public.mjs
       - name: Run app and browser test
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/otlaaly-http.log 2>&1 &
+          python3 -m http.server 4173 --directory dist --bind 127.0.0.1 >/tmp/otlaaly-http.log 2>&1 &
           SERVER_PID=$!
           trap "kill $SERVER_PID" EXIT
           for i in $(seq 1 30); do
