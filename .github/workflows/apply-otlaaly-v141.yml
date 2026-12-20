@@ -92,7 +92,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git checkout 431dc2516f9b8bfdbdb0b3ab3e8e8d59392608fd -- .github/workflows/quality-checks.yml
+          git checkout HEAD -- .github/workflows/quality-checks.yml
           python3 - <<'PY'
           from pathlib import Path
           path = Path(".gitignore")
@@ -100,7 +100,7 @@ jobs:
           for entry in ("dist/", ".DS_Store"):
               if entry not in lines:
                   lines.append(entry)
-          path.write_text("\\n".join(lines) + "\\n")
+          path.write_text("\n".join(lines) + "\n")
           PY
 
       - name: Build the public-only Render output
