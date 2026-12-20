@@ -186,13 +186,6 @@ async function search(reset){
  }
 }
 
-function setReaderChrome(visible){
- const reader=$('rimLibraryReader');if(!reader)return;
- reader.classList.toggle('rim-library-chrome-hidden',!visible);
- if(state.chromeTimer){clearTimeout(state.chromeTimer);state.chromeTimer=null}
- if(visible)state.chromeTimer=setTimeout(()=>setReaderChrome(false),2800);
-}
-function validEmbedUrl(){return null}
 function readerActivity(){if(state.reader)setReaderChrome(true)}
 function enterReader(book,kind,url){
  state.previousScroll=window.scrollY||0;state.reader={...book,kind};

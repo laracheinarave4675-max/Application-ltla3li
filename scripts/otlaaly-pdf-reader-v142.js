@@ -58,7 +58,7 @@ async function openBlob(book,blob,kind){
  if(!(blob instanceof Blob)|| (blob.type&&blob.type!=='application/pdf')){fail(Error('Not a PDF blob'),tr('هذا الملف ليس PDF صالحًا.','Ce fichier PDF n’est pas valide.'));return}
  try{const bytes=await blob.arrayBuffer();await load({data:new Uint8Array(bytes)},book,kind||'local')}catch(e){fail(e)}
 }
-async function retry(){if(!s.source)return;const src=s.source;if(src.type==='archive')return openArchive(src.book);return openBlob(s.book,src.blob,s.kind)}
+async function retry(){if(!s.source)return;const src=s.source;if(src.type==='archive')return openArchive(src.book);return load(src,s.book,s.kind)}
 async function close(){s.token++;s.book=null;s.kind=null;s.source=null;await dispose();if(ui.canvas){ui.canvas.width=0;ui.canvas.height=0;ui.canvas.style.width='';ui.canvas.style.height=''}}
 function bind(){
  if(ui.prev)ui.prev.addEventListener('click',()=>gotoPage(s.page-1));if(ui.next)ui.next.addEventListener('click',()=>gotoPage(s.page+1));if(ui.out)ui.out.addEventListener('click',()=>zoom(-.15));if(ui.inn)ui.inn.addEventListener('click',()=>zoom(.15));if(ui.fit)ui.fit.addEventListener('click',fit);
