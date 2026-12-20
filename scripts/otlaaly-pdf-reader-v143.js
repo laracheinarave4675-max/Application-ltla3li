@@ -13,7 +13,7 @@ async function engine(){if(!s.engine)s.engine=import(ENGINE).then(lib=>{lib.Glob
 function licenseInfo(value){
  const raw=Array.isArray(value)?value[0]:value;if(typeof raw!=='string'||!raw.trim())return null;
  try{
-  const u=new URL(raw.trim()),host=u.hostname.toLowerCase();if(!['creativecommons.org','www.creativecommons.org'].includes(host))return null;
+  const u=new URL(raw.trim()),host=u.hostname.toLowerCase();if(!['https:','http:'].includes(u.protocol)||!['creativecommons.org','www.creativecommons.org'].includes(host))return null;
   const path=u.pathname.replace(/\/+$/,'').toLowerCase();
   if(path==='/publicdomain/zero/1.0')return {url:'https://creativecommons.org/publicdomain/zero/1.0/',label:'CC0'};
   if(path==='/publicdomain/mark/1.0')return {url:'https://creativecommons.org/publicdomain/mark/1.0/',label:'Public Domain Mark 1.0'};
