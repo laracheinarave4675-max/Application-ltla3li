@@ -1,0 +1,16 @@
+#library #rimLibraryPdfViewport{position:absolute;inset:0;top:66px;bottom:66px;z-index:1;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:14px 12px 22px;background:#18211d;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#library #rimLibraryPdfCanvas{display:block;flex:0 0 auto;max-width:none;margin:0 auto;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.32)}
+#library .rim-library-pdf-toolbar{position:absolute;z-index:5;bottom:calc(env(safe-area-inset-bottom,0px) + 9px);left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:nowrap;gap:6px;max-width:calc(100vw - 18px);padding:7px 9px;border:1px solid rgba(255,255,255,.16);border-radius:15px;background:rgba(17,35,28,.91);color:#fff;box-shadow:0 8px 26px rgba(0,0,0,.24);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);transition:opacity .24s ease,transform .24s ease}
+#library .rim-library-reader.rim-library-chrome-hidden .rim-library-pdf-toolbar{opacity:0;transform:translate(-50%,12px);pointer-events:none}
+#library .rim-library-pdf-toolbar button{display:inline-grid;place-items:center;flex:0 0 auto;min-width:34px;height:34px;padding:4px 8px;margin:0;border:1px solid rgba(255,255,255,.18);border-radius:9px;background:rgba(255,255,255,.1);color:#fff;font-size:1rem}
+#library .rim-library-pdf-toolbar button:disabled{opacity:.35}
+#library .rim-library-pdf-toolbar input{width:43px;height:32px;min-width:0;padding:3px;border:1px solid rgba(255,255,255,.2);border-radius:8px;background:rgba(255,255,255,.12);color:#fff;text-align:center;font:700 .8rem inherit;color-scheme:dark}
+#library .rim-library-pdf-toolbar .rim-library-pdf-total,#library .rim-library-pdf-toolbar #rimLibraryZoomValue{color:#fff;font-size:.75rem;font-weight:700;white-space:nowrap}
+#library .rim-library-pdf-toolbar .rim-library-pdf-separator{width:1px;height:24px;background:rgba(255,255,255,.2);margin:0 2px}
+#library #rimLibraryReaderReveal{z-index:8;bottom:calc(env(safe-area-inset-bottom,0px) + 11px);right:11px;width:34px;height:34px;opacity:.32}
+#library .rim-library-reader.rim-library-chrome-hidden #rimLibraryReaderReveal{opacity:.85}
+#library .rim-library-reader-loading{z-index:7}
+html[data-theme="dark"] #library #rimLibraryPdfViewport{background:#101814}
+@media(max-width:390px){#library .rim-library-pdf-toolbar{gap:4px;padding:6px}#library .rim-library-pdf-toolbar button{min-width:30px;height:32px;padding:3px 6px}#library .rim-library-pdf-toolbar input{width:37px}}
+@media(prefers-reduced-motion:reduce){#library .rim-library-pdf-toolbar{transition:none}}
+#library #rimLibraryReaderLicense{display:block;margin-top:2px;color:#c1e3d2;font-size:10px;line-height:1.35;text-decoration:underline;text-underline-offset:2px;opacity:.9}#library #rimLibraryReaderLicense[hidden]{display:none}
