@@ -63,7 +63,7 @@ async function openArchive(book){
   loading(tr('جارٍ التحقق من الكتاب…','Vérification du livre…'),tr('نتحقق من إتاحة ملف PDF وترخيصه.','Vérification de la disponibilité et de la licence du PDF.'),false);
   const response=await fetch(IA+'/metadata/'+encodeURIComponent(book.id),{headers:{Accept:'application/json'},mode:'cors',credentials:'omit'});
   if(!response.ok)throw Error('metadata HTTP '+response.status);const record=await response.json(),file=permitted(record.metadata,record.files);
-  if(!file){fail(Error('No public CC0 PDF'),tr('هذا الكتاب لا يوفّر ملف PDF عامًا بترخيص يسمح بعرضه هنا. الكتب المقيدة أو المتاحة للاستعارة فقط لن تُفتح في موقع خارجي.','Ce livre ne fournit pas de PDF public sous licence admissible. Les livres restreints ou empruntables ne seront pas ouverts sur un site externe.'));return}
+  if(!file){fail(Error('No publicly licensed PDF eligible for in-app reading'),tr('هذا الكتاب لا يوفّر ملف PDF عامًا بترخيص يسمح بعرضه هنا. الكتب المقيدة أو المتاحة للاستعارة فقط لن تُفتح في موقع خارجي.','Ce livre ne fournit pas de PDF public sous licence admissible. Les livres restreints ou empruntables ne seront pas ouverts sur un site externe.'));return}
   const url=IA+'/download/'+encodeURIComponent(book.id)+'/'+encodeURIComponent(file.name);
   const rights=licenseInfo(record.metadata&&record.metadata.licenseurl);
   const licensedBook=Object.assign({},book,{licenseurl:rights.url,licenseLabel:rights.label});
