@@ -22,7 +22,7 @@ test('public books accept shareable Creative Commons licences and reject restric
  const reader=read('scripts/otlaaly-pdf-reader-v143.js');
  assert.match(reader,/function permitted\(m,files\)/);assert.match(reader,/function licenseInfo\(value\)/);
  for(const flag of ['access-restricted-item','access-restricted','borrowable','printdisabled','no_preview'])assert.ok(reader.includes(flag));
- assert.match(reader,/by|by-sa|by-nd/);assert.match(reader,/publicdomain\\/mark\\/1\\.0/);
+ assert.match(reader,/by|by-sa|by-nd/);assert.ok(reader.includes('publicdomain/mark/1.0'));
 });
 test('personal and offline PDFs open through Blob data in PDF.js',()=>{
  const source=read('otlaaly-library-v122.js'),reader=read('scripts/otlaaly-pdf-reader-v143.js');
