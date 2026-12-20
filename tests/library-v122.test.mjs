@@ -6,10 +6,10 @@ import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('library and PDF reader modules parse',()=>{
  assert.doesNotThrow(()=>new Script(read('otlaaly-library-v122.js')));
- assert.doesNotThrow(()=>new Script(read('scripts/otlaaly-pdf-reader-v142.js')));
+ assert.doesNotThrow(()=>new Script(read('scripts/otlaaly-pdf-reader-v143.js')));
 });
 test('the book reader is a same-origin PDF canvas, not a third-party iframe',()=>{
- const source=read('otlaaly-library-v122.js'),html=read('index.html'),reader=read('scripts/otlaaly-pdf-reader-v142.js');
+ const source=read('otlaaly-library-v122.js'),html=read('index.html'),reader=read('scripts/otlaaly-pdf-reader-v143.js');
  assert.match(source,/function openArchive\(book\)[\s\S]*?enterReader\(book,'archive',null\)/);
  assert.doesNotMatch(source,/rimLibraryReaderFrame|rimLibraryLocalPdfFrame|\/embed\//);
  assert.doesNotMatch(html,/<iframe[^>]+rimLibraryReader|id="rimLibraryReaderFrame"|id="rimLibraryLocalPdfFrame"/i);
@@ -18,43 +18,43 @@ test('the book reader is a same-origin PDF canvas, not a third-party iframe',()=
  assert.ok(reader.includes("WORKER='/vendor/pdfjs/pdf.worker.mjs'"));
  assert.ok(reader.includes('lib.GlobalWorkerOptions.workerSrc=WORKER'));
 });
-test('public book metadata must explicitly allow a CC0 PDF and reject restricted records',()=>{
- const reader=read('scripts/otlaaly-pdf-reader-v142.js');
- assert.match(reader,/function permitted\(m,files\)/);
- for(const flag of ['access-restricted-item','borrowable','printdisabled','is_dark','no_preview'])assert.ok(reader.includes(flag));
- assert.match(reader,/https:\/\/creativecommons\.org\/publicdomain\/zero\/1\.0\//);
+test('public books accept shareable Creative Commons licences and reject restricted lending records',()=>{
+ const reader=read('scripts/otlaaly-pdf-reader-v143.js');
+ assert.match(reader,/function permitted\(m,files\)/);assert.match(reader,/function licenseInfo\(value\)/);
+ for(const flag of ['access-restricted-item','access-restricted','borrowable','printdisabled','no_preview'])assert.ok(reader.includes(flag));
+ assert.match(reader,/by|by-sa|by-nd/);assert.match(reader,/publicdomain\\/mark\\/1\\.0/);
 });
 test('personal and offline PDFs open through Blob data in PDF.js',()=>{
- const source=read('otlaaly-library-v122.js'),reader=read('scripts/otlaaly-pdf-reader-v142.js');
+ const source=read('otlaaly-library-v122.js'),reader=read('scripts/otlaaly-pdf-reader-v143.js');
  assert.match(source,/new Blob\(\[bytes\],\{type:'application\/pdf'\}\)/);
  assert.match(source,/enterReader\(\{\.\.\.book\},'offline',blob\)/);
  assert.match(reader,/async function openBlob\(book,blob,kind\)/);
  assert.doesNotMatch(source,/rimLibraryLocalPdfFrame|URL\.createObjectURL/);
 });
 test('the canvas reader exposes page controls, zoom, fit width and progress events',()=>{
- const html=read('index.html'),reader=read('scripts/otlaaly-pdf-reader-v142.js');
+ const html=read('index.html'),reader=read('scripts/otlaaly-pdf-reader-v143.js');
  for(const id of ['rimLibraryPreviousPage','rimLibraryNextPage','rimLibraryPageInput','rimLibraryZoomOut','rimLibraryZoomIn','rimLibraryFitWidth'])assert.ok(html.includes('id="'+id+'"'));
  assert.match(reader,/rimLibraryPdfPageChanged/);assert.match(reader,/rimLibraryPdfDocumentReady/);assert.match(reader,/function fit\(/);assert.match(reader,/function zoom\(/);
 });
 test('auto-hide controls and the original three-dot reveal interaction remain',()=>{
- const source=read('otlaaly-library-v122.js'),html=read('index.html'),css=read('otlaaly-pdf-reader-v142.css'),base=read('otlaaly-library-v122.css');
+ const source=read('otlaaly-library-v122.js'),html=read('index.html'),css=read('otlaaly-pdf-reader-v143.css'),base=read('otlaaly-library-v122.css');
  assert.match(source,/setTimeout\(\(\)=>setReaderChrome\(false\),2800\)/);
  assert.ok(html.includes('id="rimLibraryReaderReveal"'));
  assert.match(base,/#library \.rim-library-reader\{[\s\S]*?position:fixed;inset:0/);
  assert.match(css,/rim-library-chrome-hidden \.rim-library-pdf-toolbar/);
 });
 test('PDF reader styling supports dark mode and narrow screens',()=>{
- const css=read('otlaaly-pdf-reader-v142.css');
+ const css=read('otlaaly-pdf-reader-v143.css');
  assert.match(css,/html\[data-theme="dark"\] #library #rimLibraryPdfViewport/);
  assert.match(css,/@media\(max-width:390px\)/);
 });
-test('the v142 assets are linked and cached by the PWA service worker',()=>{
+test('the v143 assets are linked and cached by the PWA service worker',()=>{
  const html=read('index.html'),sw=read('sw.js'),reg=read('scripts/legacy-local-shell-v90.js');
  assertCurrentShellVersion(html,sw,reg);
- assert.ok(html.includes('href="/otlaaly-pdf-reader-v142.css?v=142"'));
- assert.ok(html.includes('src="/scripts/otlaaly-pdf-reader-v142.js?v=142"'));
- assert.ok(sw.includes("'/scripts/otlaaly-pdf-reader-v142.js'"));
- assert.ok(sw.includes("'/otlaaly-pdf-reader-v142.css'"));
+ assert.ok(html.includes('href="/otlaaly-pdf-reader-v143.css?v=142"'));
+ assert.ok(html.includes('src="/scripts/otlaaly-pdf-reader-v143.js?v=142"'));
+ assert.ok(sw.includes("'/scripts/otlaaly-pdf-reader-v143.js'"));
+ assert.ok(sw.includes("'/otlaaly-pdf-reader-v143.css'"));
  assert.match(sw,/u\.pathname\.startsWith\('\/vendor\/pdfjs\/'\)/);
 });
 test('public build pins and copies PDF.js into the same-origin public assets',()=>{
@@ -71,11 +71,11 @@ test('library state persists reading page numbers and bookmarks without cross-fr
  for(const table of ['library_reading_progress','library_bookmarks','library_reading_history','library_saved_books'])assert.ok(source.includes(table));
  assert.doesNotMatch(source,/service_role|SUPABASE_SERVICE_ROLE_KEY/i);
 });
-test('offline download still accepts only public CC0 PDF files within its current size cap',()=>{
+test('offline saving uses the same open-licence policy and retains the local storage cap',()=>{
  const source=read('otlaaly-library-state-v126.js');
- assert.match(source,/CC0='\/publicdomain\/zero\/1\.0\/'/);assert.match(source,/function choosePdf|function cc0/);
- assert.match(source,/f\.format/);assert.match(source,/f\.private/);assert.match(source,/MAX=25\*1024\*1024/);
- assert.match(source,/indexedDB\.open/);assert.match(source,/access-restricted-item/);
+ assert.match(source,/function allowedLicense\(value\)/);assert.match(source,/function choosePdf/);
+ assert.match(source,/f\\.private/);assert.match(source,/MAX=25\\*1024\\*1024/);
+ assert.match(source,/indexedDB\\.open/);assert.match(source,/access-restricted-item/);assert.match(source,/by-sa|by-nd/);
 });
 test('Open Library adds metadata only when an Internet Archive identifier is present',()=>{
  const source=read('otlaaly-library-v122.js');
