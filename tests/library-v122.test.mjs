@@ -16,7 +16,7 @@ test('the book reader is a same-origin PDF canvas, not a third-party iframe',()=
  assert.ok(html.includes('id="rimLibraryPdfCanvas"'));
  assert.ok(reader.includes("ENGINE='/vendor/pdfjs/pdf.mjs'"));
  assert.ok(reader.includes("WORKER='/vendor/pdfjs/pdf.worker.mjs'"));
- assert.match(reader,/GlobalWorkerOptions\.workerSrc = WORKER/);
+ assert.ok(reader.includes('lib.GlobalWorkerOptions.workerSrc=WORKER'));
 });
 test('public book metadata must explicitly allow a CC0 PDF and reject restricted records',()=>{
  const reader=read('scripts/otlaaly-pdf-reader-v142.js');

@@ -38,7 +38,7 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.locator('#rimLibraryReader').waitFor({state:'visible'});await page.locator('#rimLibraryReaderLoading').waitFor({state:'hidden',timeout:20000});
   assert.equal(await page.locator('#rimLibraryPdfCanvas').evaluate(c=>c.width>0&&c.height>0),true);
   assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'2');
-  assert.equal(new URL(page.url()).origin,'http://127.0.0.1');
+  assert.equal(new URL(page.url()).origin,'http://127.0.0.1:4173');
   assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
   await page.locator('#rimLibraryNextPage').click();await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
   await page.locator('#rimLibraryAddBookmark').click();await page.waitForFunction(()=>document.querySelector('#rimLibraryBookmarks').textContent.includes('موضع'));
