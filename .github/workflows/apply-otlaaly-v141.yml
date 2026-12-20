@@ -1,0 +1,109 @@
+name: Apply Otlaaly v141 bundle
+
+on:
+  push:
+    branches:
+      - codex/otlaaly-stability-hardening
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-apply:
+    if: github.event.head_commit.message == 'Upload Otlaaly v141 update bundle'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out target branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: codex/otlaaly-stability-hardening
+          persist-credentials: true
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Verify and safely extract the exact uploaded bundle
+        env:
+          BUNDLE: otlaaly-v140-changes (3).zip
+          EXPECTED_SHA256: 02e49c47f162c4bf425a62575ea9e1a6515be9c094a63e01dc6a121cbdc8cc30
+        run: |
+          python3 - <<'PY'
+          import hashlib, os, pathlib, stat, zipfile
+          root = pathlib.Path.cwd()
+          bundle = root / os.environ["BUNDLE"]
+          expected = os.environ["EXPECTED_SHA256"]
+          if not bundle.is_file():
+              raise SystemExit("Uploaded bundle is missing from the target branch.")
+          digest = hashlib.sha256(bundle.read_bytes()).hexdigest()
+          if digest != expected:
+              raise SystemExit(f"SHA-256 mismatch: {digest}")
+          with zipfile.ZipFile(bundle) as z:
+              entries = z.infolist()
+              if len(entries) != 36:
+                  raise SystemExit(f"Expected 36 archive entries; found {len(entries)}")
+              names = [e.filename for e in entries]
+              if len(names) != len(set(names)):
+                  raise SystemExit("Duplicate paths detected in ZIP.")
+              if z.testzip() is not None:
+                  raise SystemExit("ZIP integrity test failed.")
+              total = 0
+              for e in entries:
+                  p = pathlib.PurePosixPath(e.filename)
+                  mode = (e.external_attr >> 16) & 0o170000
+                  if p.is_absolute() or ".." in p.parts or "\\" in e.filename or ":" in p.parts[0]:
+                      raise SystemExit(f"Unsafe archive path: {e.filename}")
+                  if mode == stat.S_IFLNK:
+                      raise SystemExit(f"Symlink entry rejected: {e.filename}")
+                  if e.is_dir():
+                      raise SystemExit(f"Unexpected directory entry: {e.filename}")
+                  total += e.file_size
+              if total > 25 * 1024 * 1024:
+                  raise SystemExit(f"Unexpected expanded size: {total}")
+              required = {
+                  "index.html", "sw.js", "tools/build_public.mjs",
+                  "supabase/migrations/20261219120000_v141_fix_group_call_rate_limit_key.sql",
+                  "supabase/migrations/20261219120100_v141_index_unindexed_user_foreign_keys.sql",
+                  "supabase/migrations/20261219120200_v141_revoke_user_sessions_after_recovery.sql",
+                  "supabase/migrations/20261219120300_v141_default_member_name_otlaaly.sql",
+                  "supabase/migrations/20261219120400_v141_transfer_owned_groups_before_account_deletion.sql",
+              }
+              missing = required - set(names)
+              if missing:
+                  raise SystemExit("Missing expected files: " + ", ".join(sorted(missing)))
+              z.extractall(root)
+          print(f"Verified SHA-256 {digest}; extracted {len(entries)} files ({total} uncompressed bytes).")
+          PY
+
+      - name: Check syntax of every script loaded by index.html and the service worker
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t loaded < <(grep -oE 'src="/[^"?]*\.js' index.html | sed 's#src="/##')
+          test "${#loaded[@]}" -gt 0
+          for file in "${loaded[@]}"; do
+            test -f "$file"
+            node --check "$file"
+          done
+          node --check sw.js
+
+      - name: Build the public-only Render output
+        run: node tools/build_public.mjs
+
+      - name: Run the complete repository unit test suite
+        run: node --test tests/*.test.mjs
+
+      - name: Commit extracted source only
+        shell: bash
+        run: |
+          set -euo pipefail
+          git rm -f -- "$BUNDLE" .github/workflows/apply-otlaaly-v141.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && { echo "No source changes detected."; exit 1; }
+          git commit -m "Apply Otlaaly v141 update bundle"
+          git push origin HEAD:codex/otlaaly-stability-hardening
+        env:
+          BUNDLE: otlaaly-v140-changes (3).zip
