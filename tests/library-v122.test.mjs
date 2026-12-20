@@ -51,8 +51,8 @@ test('PDF reader styling supports dark mode and narrow screens',()=>{
 test('the v143 assets are linked and cached by the PWA service worker',()=>{
  const html=read('index.html'),sw=read('sw.js'),reg=read('scripts/legacy-local-shell-v90.js');
  assertCurrentShellVersion(html,sw,reg);
- assert.ok(html.includes('href="/otlaaly-pdf-reader-v143.css?v=142"'));
- assert.ok(html.includes('src="/scripts/otlaaly-pdf-reader-v143.js?v=142"'));
+ assert.ok(html.includes('href="/otlaaly-pdf-reader-v143.css?v=143"'));
+ assert.ok(html.includes('src="/scripts/otlaaly-pdf-reader-v143.js?v=143"'));
  assert.ok(sw.includes("'/scripts/otlaaly-pdf-reader-v143.js'"));
  assert.ok(sw.includes("'/otlaaly-pdf-reader-v143.css'"));
  assert.match(sw,/u\.pathname\.startsWith\('\/vendor\/pdfjs\/'\)/);
