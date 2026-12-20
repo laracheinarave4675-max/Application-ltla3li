@@ -86,7 +86,7 @@ Deno.serve(async (req: Request) => {
   const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if (!url || !key) return respond(origin, 503, { error: "خدمة التسجيل غير متاحة." });
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  const ip = (req.headers.get("cf-connecting-ip") ?? (req.headers.get("x-forwarded-for") ?? "").split(",")[0]).trim() || "unknown";
   // Per-IP abuse limits: 10 registration attempts per hour and 20 per 10 minutes.
   // The hourly ceiling is deliberately higher than five because mobile carriers may
   // place many legitimate Mauritanian users behind the same NAT address.

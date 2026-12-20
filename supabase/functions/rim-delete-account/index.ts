@@ -97,6 +97,11 @@ Deno.serve(async (req: Request) => {
 
   const userId = user.id;
   try {
+    // 0) v141: انقل ملكية المجموعات والمحادثات الجماعية إلى أعضائها الآخرين قبل أي حذف، فلا تُمحى رسائل غير صاحب الحساب.
+    //    ما يبقى مملوكاً للمستخدم بعد ذلك هو ما لا عضو آخر فيه فقط، وتنظيفه كما كان.
+    const { error: transferError } = await admin.rpc("rim_transfer_owned_groups_v141", { p_user_id: userId });
+    if (transferError) throw new Error("account ownership transfer failed");
+
     // 1) Read every required list before changing Storage or database rows.
     const [groupsResult, conversationsResult, membershipsResult] = await Promise.all([
       admin.from("groups").select("id").eq("created_by", userId),

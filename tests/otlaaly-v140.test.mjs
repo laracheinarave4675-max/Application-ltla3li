@@ -104,3 +104,35 @@ test('v140 shows profile photos in comments and a likers list that opens profile
   assert.ok(read('index.html').includes('/scripts/likers-sheet-v140.js?v=140'));
   assert.ok(read('sw.js').includes("'/scripts/likers-sheet-v140.js'"));
 });
+
+test('v140 publishes only public files: build script, no internal doc cached, CI checks every active script', () => {
+  const build = read('tools/build_public.mjs');
+  for (const d of ['supabase', 'tests', 'tools', 'docs', '.github']) assert.ok(build.includes(`'${d}'`), d);
+  assert.ok(build.includes('process.exit(1)'));
+  assert.ok(!read('sw.js').includes('RIM-PRODUCT-DICTIONARY'));
+  const ci = read('.github/workflows/quality-checks.yml');
+  assert.ok(ci.includes("grep -o 'src=\"/[^\"?]*\\.js' index.html") && ci.includes('node tools/build_public.mjs'));
+  assert.ok(read('.gitignore').includes('dist/'));
+});
+
+test('v141 hardening: recovery keeps old codes until new ones exist and revokes sessions, register keeps usernames unrestricted, IP comes from the trusted header', () => {
+  const rec = read('supabase/functions/rim-recovery/index.ts');
+  assert.ok(rec.includes('rim_revoke_user_sessions_v141'));
+  assert.ok(rec.indexOf('.insert(rows).select("id")') < rec.indexOf('.not("id", "in"'), 'insert must come before prune');
+  const reg = read('supabase/functions/rim-register/index.ts');
+  assert.ok(!reg.includes('RESERVED_USERNAMES'), 'no username restrictions: names may repeat and any name is allowed');
+  for (const f of ['rim-register', 'rim-recovery', 'rim-username-auth']) {
+    assert.ok(read(`supabase/functions/${f}/index.ts`).includes('cf-connecting-ip'), f);
+  }
+  assert.ok(read('supabase/migrations/20261219120000_v141_fix_group_call_rate_limit_key.sql').includes("'sha256'"));
+  assert.ok(!read('supabase/migrations/20261219120000_v141_fix_group_call_rate_limit_key.sql').includes('md5('));
+});
+
+test('v141 account deletion transfers group ownership to other members before deleting anything', () => {
+  const fn = read('supabase/functions/rim-delete-account/index.ts');
+  assert.ok(fn.indexOf('rim_transfer_owned_groups_v141') > 0);
+  assert.ok(fn.indexOf('rim_transfer_owned_groups_v141') < fn.indexOf('Read every required list'), 'transfer must run before the lookups and deletions');
+  const sql = read('supabase/migrations/20261219120400_v141_transfer_owned_groups_before_account_deletion.sql');
+  assert.ok(sql.includes('disable trigger group_conversations_guard_update_v102') && sql.includes('enable trigger group_conversations_guard_update_v102'));
+  assert.ok(sql.includes('revoke all on function public.rim_transfer_owned_groups_v141(uuid) from public, anon, authenticated'));
+});

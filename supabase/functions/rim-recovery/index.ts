@@ -103,7 +103,7 @@ Deno.serve(async (req: Request) => {
   }
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
   const publicClient = createClient(SUPABASE_URL, PUBLIC_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
-  const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  const ip = (req.headers.get("cf-connecting-ip") ?? (req.headers.get("x-forwarded-for") ?? "").split(",")[0]).trim() || "unknown";
 
   // ---------- reset: public, no session. Phone + recovery code + new password ----------
   if (action === "reset") {
@@ -143,6 +143,8 @@ Deno.serve(async (req: Request) => {
       await admin.from("account_recovery_codes").update({ used_at: null }).eq("id", match.id);
       return json({ error: "تعذر تغيير كلمة المرور. حاول مجدداً." }, 500, origin);
     }
+    // v141: أنهِ كل الجلسات القديمة بعد تغيير كلمة المرور بالاسترداد (قد يكون الحساب مخترقاً).
+    try { await admin.rpc("rim_revoke_user_sessions_v141", { p_user_id: userId }); } catch (_e) { /* best effort */ }
     const { count } = await admin.from("account_recovery_codes").select("id", { count: "exact", head: true })
       .eq("user_id", userId).is("used_at", null);
     return json({ ok: true, remaining: count ?? 0 }, 200, origin);
@@ -178,10 +180,18 @@ Deno.serve(async (req: Request) => {
   }
   const rows = [];
   for (const c of codes) rows.push({ user_id: user.id, code_hash: await codeHash(user.id, normalizeCode(c)) });
-  // Replace any previous codes: old ones stop working once new ones exist.
-  const { error: deleteError } = await admin.from("account_recovery_codes").delete().eq("user_id", user.id);
-  if (deleteError) return json({ error: "تعذر إنشاء الرموز. حاول مجدداً." }, 500, origin);
-  const { error: insertError } = await admin.from("account_recovery_codes").insert(rows);
-  if (insertError) return json({ error: "تعذر حفظ الرموز. حاول مجدداً." }, 500, origin);
+  // v141: أدرج الرموز الجديدة أولاً ثم احذف القديمة؛ أي فشل مؤقت لا يُفقد المستخدم رموزه كلها.
+  const { data: inserted, error: insertError } = await admin.from("account_recovery_codes").insert(rows).select("id");
+  if (insertError || !inserted || inserted.length !== rows.length) {
+    return json({ error: "تعذر حفظ الرموز. حاول مجدداً." }, 500, origin);
+  }
+  const keepIds = inserted.map((r: { id: string }) => r.id);
+  const { error: pruneError } = await admin.from("account_recovery_codes").delete()
+    .eq("user_id", user.id).not("id", "in", "(" + keepIds.join(",") + ")");
+  if (pruneError) {
+    // تراجع: أزل الرموز الجديدة وأبقِ القديمة صالحة بدل ترك مجموعتين فعّالتين.
+    await admin.from("account_recovery_codes").delete().in("id", keepIds);
+    return json({ error: "تعذر إنشاء الرموز. حاول مجدداً." }, 500, origin);
+  }
   return json({ ok: true, codes }, 200, origin);
 });

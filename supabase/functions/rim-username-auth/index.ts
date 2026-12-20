@@ -62,7 +62,7 @@ async function limited(admin: ReturnType<typeof createClient>, key: string, max:
   }
 }
 function clientIp(req: Request): string {
-  return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+  return (req.headers.get("cf-connecting-ip") ?? (req.headers.get("x-forwarded-for") ?? "").split(",")[0]).trim() || "unknown";
 }
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin") ?? "";
