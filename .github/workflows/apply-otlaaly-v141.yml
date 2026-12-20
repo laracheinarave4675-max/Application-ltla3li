@@ -10,6 +10,7 @@ permissions:
 
 jobs:
   validate-and-apply:
+    if: github.event.head_commit.message == 'Fix v141 bundle apply without touching workflow files'
     runs-on: ubuntu-latest
     steps:
       - name: Check out target branch
@@ -87,8 +88,26 @@ jobs:
           done
           node --check sw.js
 
+      - name: Restore the existing CI workflow and repair the dist ignore rule
+        shell: bash
+        run: |
+          set -euo pipefail
+          git checkout 431dc2516f9b8bfdbdb0b3ab3e8e8d59392608fd -- .github/workflows/quality-checks.yml
+          python3 - <<'PY'
+          from pathlib import Path
+          path = Path(".gitignore")
+          lines = [line for line in path.read_text().splitlines() if line != ".DS_Storedist/"]
+          for entry in ("dist/", ".DS_Store"):
+              if entry not in lines:
+                  lines.append(entry)
+          path.write_text("\\n".join(lines) + "\\n")
+          PY
+
       - name: Build the public-only Render output
-        run: node tools/build_public.mjs
+        run: |
+          node tools/build_public.mjs
+          test -f dist/index.html
+          git check-ignore -q dist/index.html
 
       - name: Run the complete repository unit test suite
         run: node --test tests/*.test.mjs
@@ -97,7 +116,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git rm -f -- "$BUNDLE" .github/workflows/apply-otlaaly-v141.yml
+          git rm -f -- "$BUNDLE"
+          if git diff --name-only -- .github/workflows | grep -q .; then
+            echo "Unexpected workflow-file modification; refusing the push."
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
