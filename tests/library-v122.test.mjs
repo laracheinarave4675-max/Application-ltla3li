@@ -74,7 +74,7 @@ test('library state persists reading page numbers and bookmarks without cross-fr
 test('offline saving uses the same open-licence policy and retains the local storage cap',()=>{
  const source=read('otlaaly-library-state-v126.js');
  assert.match(source,/function allowedLicense\(value\)/);assert.match(source,/function choosePdf/);
- assert.match(source,/f\\.private/);assert.match(source,/MAX=25\\*1024\\*1024/);
+ assert.ok(source.includes('f&&f.private'));assert.match(source,/MAX=25\\*1024\\*1024/);
  assert.match(source,/indexedDB\\.open/);assert.match(source,/access-restricted-item/);assert.match(source,/by-sa|by-nd/);
 });
 test('Open Library adds metadata only when an Internet Archive identifier is present',()=>{
