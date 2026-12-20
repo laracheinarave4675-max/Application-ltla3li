@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   validate-and-apply:
-    if: github.event.head_commit.message == 'Fix v141 bundle apply without touching workflow files'
+    if: github.event.head_commit.message == 'Run v141 extraction after safety fixes'
     runs-on: ubuntu-latest
     steps:
       - name: Check out target branch
