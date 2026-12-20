@@ -23,10 +23,12 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.addInitScript(value=>localStorage.setItem('rim_pdfs',JSON.stringify([{name:'Local PDF QA Sample.pdf',data:value}])),data);
   await page.route('https://archive.org/advancedsearch.php**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({response:{numFound:1,docs:[{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',creator:'QA Author',language:['ara'],year:2024,mediatype:'texts'}]}})}));
   await page.route('https://openlibrary.org/search.json**',r=>r.fulfill({status:200,contentType:'application/json',body:'{"docs":[]}'}));
-  await page.route('https://archive.org/metadata/otlaaly-browser-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',licenseurl:'https://creativecommons.org/publicdomain/zero/1.0/'},files:[{name:'qa-sample.pdf',size:String(pdf.length),format:'Text PDF'}]})}));
+  await page.route('https://archive.org/metadata/otlaaly-browser-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',licenseurl:'https://creativecommons.org/licenses/by/4.0/'},files:[{name:'qa-sample.pdf',size:String(pdf.length),format:'Text PDF'}]})}));
   await page.route('https://archive.org/download/otlaaly-browser-smoke-book/qa-sample.pdf',r=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-expose-headers':'accept-ranges,content-length,content-range','accept-ranges':'bytes','content-type':'application/pdf','content-length':String(pdf.length)},body:pdf}));
   await page.route('https://archive.org/services/img/**',r=>r.fulfill({status:404,body:''}));
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+  assert.deepEqual(await page.evaluate(()=>['https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/licenses/by-sa/4.0/','https://creativecommons.org/licenses/by-nd/4.0/','https://creativecommons.org/publicdomain/zero/1.0/'].map(x=>window.rimPdfReaderV143.canReadLicense(x))),[true,true,true,true]);
+  assert.equal(await page.evaluate(()=>window.rimPdfReaderV143.canReadLicense('https://creativecommons.org/licenses/by-nc/4.0/')),false);
   await page.addStyleTag({content:'html{scroll-behavior:auto!important}*,*:before,*:after{animation:none!important;transition:none!important}'});
   await page.locator('#bottomNav button[data-tab="library"]').click();await page.locator('#rimLibrarySearchInput').waitFor({state:'visible'});
   await page.evaluate(()=>{document.documentElement.dataset.theme='dark'});
@@ -36,6 +38,7 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.waitForFunction(()=>document.querySelector('#rimLibrarySaved h4')?.textContent.includes('Otlaaly Browser Smoke Test Book'));
   await result.locator('button.primary').evaluate(b=>b.click());
   await page.locator('#rimLibraryReader').waitFor({state:'visible'});await page.locator('#rimLibraryReaderLoading').waitFor({state:'hidden',timeout:20000});
+  assert.match(await page.locator('#rimLibraryReaderLicense').innerText(),/CC BY 4.0/);
   assert.equal(await page.locator('#rimLibraryPdfCanvas').evaluate(c=>c.width>0&&c.height>0),true);
   assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'2');
   assert.equal(new URL(page.url()).origin,'http://127.0.0.1:4173');
