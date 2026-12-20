@@ -14,8 +14,8 @@ test('the book reader is a same-origin PDF canvas, not a third-party iframe',()=
  assert.doesNotMatch(source,/rimLibraryReaderFrame|rimLibraryLocalPdfFrame|\/embed\//);
  assert.doesNotMatch(html,/<iframe[^>]+rimLibraryReader|id="rimLibraryReaderFrame"|id="rimLibraryLocalPdfFrame"/i);
  assert.ok(html.includes('id="rimLibraryPdfCanvas"'));
- assert.match(reader,/ENGINE = '\/vendor\/pdfjs\/pdf\.mjs'/);
- assert.match(reader,/WORKER = '\/vendor\/pdfjs\/pdf\.worker\.mjs'/);
+ assert.match(reader,/ENGINE='\\/vendor\\/pdfjs\\/pdf\\.mjs'/);
+ assert.match(reader,/WORKER='\\/vendor\\/pdfjs\\/pdf\\.worker\\.mjs'/);
  assert.match(reader,/GlobalWorkerOptions\.workerSrc = WORKER/);
 });
 test('public book metadata must explicitly allow a CC0 PDF and reject restricted records',()=>{
