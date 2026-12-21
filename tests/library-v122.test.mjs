@@ -93,6 +93,22 @@ test('library discovery is infinite-scroll, language-strict, and shelves live in
  assert.ok(html.includes('id="rimLibraryMenuButton"')&&html.includes('id="rimLibraryMenuPanel"'));
  assert.ok(html.includes('data-library-shelf="rimLibraryRecent"'));
 });
+test('v150 personal shelves have working tab navigation, close control, live counts and PWA caching',()=>{
+ const html=read('index.html'),library=read('otlaaly-library-v122.js'),shelves=read('scripts/otlaaly-library-shelves-v150.js'),css=read('otlaaly-library-shelves-v150.css'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
+ assert.doesNotThrow(()=>new Script(shelves));
+ for(const id of ['rimLibraryRecent','rimLibrarySaved','rimLibraryBookmarks','rimLibraryOffline'])assert.ok(html.includes('data-library-shelf="'+id+'"'));
+ for(const id of ['rimLibraryRecentView','rimLibrarySavedView','rimLibraryBookmarksView','rimLibraryOfflineView'])assert.ok(html.includes('id="'+id+'"'));
+ for(const id of ['rimLibraryRecentCount','rimLibrarySavedCount','rimLibraryBookmarksCount','rimLibraryOfflineCount','rimLibraryTotalCount'])assert.ok(html.includes('id="'+id+'"'));
+ assert.ok(html.includes('id="rimLibraryMenuClose"'));
+ assert.ok(library.includes('selectShelf(button.dataset.libraryShelf)'));
+ assert.ok(library.includes("view.hidden=!selected"));
+ assert.ok(!library.includes("document.getElementById(button.dataset.libraryShelf)?.scrollIntoView({behavior:'smooth',block:'start'});libraryMenu.hidden=true"));
+ assert.ok(css.includes('.rl150-shelf-tabs')&&css.includes('.rl150-shelf-view[hidden]'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v150'"));
+ assert.ok(sw.includes("'/scripts/otlaaly-library-shelves-v150.js'"));
+ assert.ok(sw.includes("'/otlaaly-library-shelves-v150.css'"));
+ assert.ok(registration.includes("register('/sw.js?v=150'"));
+});
 test('Open Library adds metadata only when an Internet Archive identifier is present',()=>{
  const source=read('otlaaly-library-v122.js');
  assert.match(source,/https:\/\/openlibrary\.org\/search\.json/);
@@ -109,12 +125,12 @@ test('v148 library discovery builds curated shelves and starts from the mobile n
  assert.ok(discovery.includes('startBrowse()'));
  assert.ok(discovery.includes('new IntersectionObserver'));
  assert.ok(discovery.includes('rl148AllSentinel'));
- assert.ok(html.includes('app-version\" content=\"148\"'));
+ assert.ok(html.includes('app-version\" content=\"150\"'));
  assert.ok(html.includes('/scripts/otlaaly-library-discovery-v148.js?v=148'));
  assert.ok(html.includes('/otlaaly-library-discovery-v148.css?v=148'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v148'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v150'"));
  assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v148.js'"));
  assert.ok(sw.includes("'/otlaaly-library-discovery-v148.css'"));
- assert.ok(registration.includes("register('/sw.js?v=148'"));
+ assert.ok(registration.includes("register('/sw.js?v=150'"));
  assert.ok(css.includes('.rl148-rail')&&css.includes('.rl148-all-grid'));
 });
