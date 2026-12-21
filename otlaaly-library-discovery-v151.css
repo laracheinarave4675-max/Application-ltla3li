@@ -1,0 +1,22 @@
+/* Discovery v151: compact loading states and no empty placeholder cards. */
+#library .rl148-all-grid{min-height:0;align-content:start}
+#library .rl148-all-grid:empty{display:none}
+#library .rl148-loading-note{
+ flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:9px;
+ min-height:42px;padding:9px 12px;border:1px solid var(--rl-border,#354c40);
+ border-radius:12px;background:rgba(8,123,92,.055);color:var(--rl-muted,#a9baae);
+ font-size:10px;text-align:center
+}
+#library .rl148-loading-note:before{
+ content:"";width:13px;height:13px;flex:0 0 13px;border:2px solid var(--rl-border,#3c5949);
+ border-top-color:#20a779;border-radius:50%;animation:rl148-v151-spin .8s linear infinite
+}
+#library .rl148-sentinel{display:flex;align-items:center;justify-content:center;gap:8px;min-height:32px;margin:10px 0 4px;padding:8px;color:var(--rl-muted,#9daf9f);font-size:10px;text-align:center}
+#library .rl148-sentinel.is-loading:before{content:"";width:13px;height:13px;flex:0 0 13px;border:2px solid var(--rl-border,#3c5949);border-top-color:#20a779;border-radius:50%;animation:rl148-v151-spin .8s linear infinite}
+#library .rl148-sentinel button{padding:4px 9px;border:1px solid var(--rl-border,#355244);border-radius:9px;background:var(--rl-soft,#1b2a22);color:#70d2a0}
+#library .rl148-book-card{min-height:0}
+#library .rl148-cover{background:#101713}
+#library .rl148-cover img{background:#101713;object-fit:cover}
+#library .rl148-empty-shelf{min-height:56px;padding:12px}
+#library .rl148-all-books{margin-top:12px}
+@keyframes rl148-v151-spin{to{transform:rotate(360deg)}}
