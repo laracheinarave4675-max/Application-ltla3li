@@ -32,37 +32,39 @@ function showError(detail){
  showLoading(tr('تعذر فتح الكتاب داخل اطلعلي','Impossible d’ouvrir le livre dans Otlaaly'),detail,true);
  if(ui.progress)ui.progress.textContent=tr('تعذر تحميل صفحات الكتاب.','Impossible de charger les pages du livre.');
 }
-function parsePages(data){
- let raw=Array.isArray(data)?data:null;
- if(!raw&&data&&typeof data==='object'){
-  for(const k of ['leafNums','leaf_nums','pages','pageNumbers','page_numbers','results','data'])if(Array.isArray(data[k])){raw=data[k];break}
-  if(!raw&&Array.isArray(data.pageWidths))raw=Array.from({length:data.pageWidths.length},(_,i)=>i+1);
-  if(!raw&&Number.isInteger(Number(data.numPages||data.num_pages))){const n=Math.min(20000,Number(data.numPages||data.num_pages));raw=Array.from({length:n},(_,i)=>i+1)}
+function parseScanData(xml){
+ const doc=new DOMParser().parseFromString(String(xml||''),'application/xml');
+ if(doc.getElementsByTagName('parsererror').length)throw Error('Invalid Archive scandata XML');
+ const nodes=Array.from(doc.getElementsByTagName('*')).filter(n=>String(n.localName||n.nodeName).toLowerCase()==='page');
+ const pages=[],seen=new Set();
+ for(const node of nodes){
+  const leaf=String(node.getAttribute('leafNum')||node.getAttribute('leafnum')||'').trim();
+  if(!/^\\d{1,8}$/.test(leaf)||seen.has(leaf))continue;
+  const access=Array.from(node.children||[]).find(el=>String(el.localName||el.nodeName).toLowerCase()==='addtoaccessformats');
+  if(access&&/^false$/i.test(String(access.textContent||'').trim()))continue;
+  seen.add(leaf);pages.push({leaf,index:pages.length});
+  if(pages.length>=20000)break;
  }
- if(!raw)return [];
- const out=[],seen=new Set();
- for(let i=0;i<raw.length;i++){
-  const item=raw[i];let value=item;
-  if(item&&typeof item==='object')value=item.leafNum??item.leaf_num??item.leaf??item.page??item.pageNumber??item.page_number??item.index??item.id;
-  const page=String(value??'').trim();
-  if(!/^[A-Za-z0-9._-]{1,40}$/.test(page)||seen.has(page))continue;
-  seen.add(page);out.push(page);
-  if(out.length>=20000)break;
- }
- return out;
+ return pages;
 }
-async function json(url,signal){
- const r=await fetch(url,{headers:{Accept:'application/json'},mode:'cors',credentials:'omit',signal});
- if(!r.ok)throw Error('HTTP '+r.status+' from book service');
- return r.json();
+async function textFile(url){
+ const r=await fetch(url,{headers:{Accept:'application/xml,text/xml,*/*'},mode:'cors',credentials:'omit'});
+ if(!r.ok)throw Error('Archive scan data HTTP '+r.status);
+ return r.text();
+}
+function scandataFile(files){
+ if(!Array.isArray(files))return null;
+ const candidates=files.filter(f=>{
+  const name=String(f&&f.name||'').toLowerCase();
+  return (name==='scandata.xml'||name.endsWith('_scandata.xml'))&&!yes(f&&f.private)&&!name.includes('..')&&!name.startsWith('/');
+ });
+ candidates.sort((a,b)=>Number(!String(a.name||'').toLowerCase().endsWith('_scandata.xml'))-Number(!String(b.name||'').toLowerCase().endsWith('_scandata.xml')));
+ return candidates[0]||null;
 }
 function pageUrl(id,page,legacy){
- if(legacy)return IA+'/download/'+encodeURIComponent(id)+'/page/'+encodeURIComponent(page);
- const m=state.manifest||{},server=String(m.server||''),zip=String(m.zip||''),prefix=String(m.subPrefix||id),format=String(m.imageFormat||'jpg').replace(/^\./,'').toLowerCase();
- if(!/^[a-z0-9.-]+\.archive\.org$/i.test(server)||!/^\/(?:\d+\/)?items\//.test(zip)||!zip.includes('/items/'+id+'/')||!/^(jpg|jpeg|jp2|png)$/i.test(format))return IA+'/download/'+encodeURIComponent(id)+'/page/'+encodeURIComponent(page);
- const leaf=String(page).padStart(4,'0'),folder=prefix+'_'+format,file=folder+'/'+prefix+'_'+leaf+'.'+format;
- const params=new URLSearchParams({zip,file,scale:state.scale>=1.65?'1':'2',rotate:'0'});
- return 'https://'+server+'/BookReader/BookReaderImages.php?'+params.toString();
+ const index=Number(page&&page.index)||0,leaf=String(page&&page.leaf||'');
+ const spec=legacy?'n'+index:'leaf'+leaf;
+ return IA+'/download/'+encodeURIComponent(id)+'/page/'+spec+'.jpg';
 }
 function syncControls(){
  const n=state.pages.length,p=state.index+1;
@@ -113,24 +115,21 @@ function renderPage(){
  };
  ui.image.src=pageUrl(id,page,false);
 }
-async function openPages(book,meta,record,token){
- const server=String(record.d1||record.d2||record.server||'').trim(),itemPath=String(record.dir||'').trim();
- if(!/^[a-z0-9.-]+\.archive\.org$/i.test(server)||!itemPath.includes('/items/'+book.id))throw Error('Archive metadata is missing a valid book data node');
- const params=new URLSearchParams({itemPath,itemId:book.id,server});
- const manifestUrl='https://'+server+'/BookReader/BookReaderJSON.php?'+params.toString();
- const data=await json(manifestUrl);
+async function openPages(book,meta,files,token){
+ const scan=scandataFile(files);
+ if(!scan)throw Error('Archive did not expose a public scandata.xml index for this book');
+ const name=String(scan.name||'');
+ const xml=await textFile(IA+'/download/'+encodeURIComponent(book.id)+'/'+encodeURIComponent(name));
  if(token!==state.token)return;
- const manifest=Object.assign({},data,{server:data.server||server,itemPath:data.itemPath||itemPath});
- const pages=parsePages(manifest);
- if(!pages.length)throw Error('BookReader manifest did not list readable page leaves');
- if(!manifest.zip||!manifest.subPrefix||!manifest.imageFormat)throw Error('BookReader manifest is missing image archive details');
+ const pages=parseScanData(xml);
+ if(!pages.length)throw Error('No pages marked for public access in Archive scan data');
  state.mode='pages';state.book=Object.assign({},book,{licenseurl:meta&&meta.licenseurl||null});
- state.manifest=manifest;state.pages=pages;state.index=0;state.scale=1;state.readySent=false;
+ state.manifest=null;state.pages=pages;state.index=0;state.scale=1;state.readySent=false;
  if(ui.canvas)ui.canvas.hidden=true;
  if(ui.image)ui.image.hidden=false;
  if(ui.license){
   const licence=String(meta&&meta.licenseurl||'').trim();
-  if(licence&&/^https?:\/\/(www\.)?creativecommons\.org\//i.test(licence)){ui.license.href=licence;ui.license.textContent=tr('الترخيص لدى المصدر','Licence indiquée par la source');ui.license.hidden=false}
+  if(licence&&/^https?:\\/\\/(www\\.)?creativecommons\\.org\\//i.test(licence)){ui.license.href=licence;ui.license.textContent=tr('الترخيص لدى المصدر','Licence indiquée par la source');ui.license.hidden=false}
   else{ui.license.hidden=true;ui.license.removeAttribute('href');ui.license.textContent=''}
  }
  if(ui.offline)ui.offline.hidden=true;
@@ -145,7 +144,7 @@ async function openArchive(book){
  if(ui.image){ui.image.hidden=true;ui.image.removeAttribute('src')}
  showLoading(tr('جارٍ تجهيز قارئ الكتاب…','Préparation du lecteur…'),tr('نتحقق من إتاحة الكتاب ثم نفتح صفحاته داخل اطلعلي.','Nous vérifions l’accès au livre avant d’ouvrir ses pages dans Otlaaly.'),false);
  try{
-  const record=await json(IA+'/metadata/'+encodeURIComponent(book.id));
+  const metadataResponse=await fetch(IA+'/metadata/'+encodeURIComponent(book.id),{headers:{Accept:'application/json'},mode:'cors',credentials:'omit'});\n  if(!metadataResponse.ok)throw Error('Archive metadata HTTP '+metadataResponse.status);\n  const record=await metadataResponse.json();
   if(token!==state.token)return;
   const meta=record.metadata||{},files=Array.isArray(record.files)?record.files:[];
   const reason=restricted(meta,files);
@@ -162,7 +161,7 @@ async function openArchive(book){
    if(info&&info.totalPages>0){state.mode='pdf';state.book=book;return}
    await base.close();
   }
-  await openPages(book,meta,record,token);
+  await openPages(book,meta,files,token);
  }catch(error){
   if(token!==state.token)return;
   console.warn('[Otlaaly native book reader]',error);
