@@ -39,7 +39,7 @@ function parseScanData(xml){
  const pages=[],seen=new Set();
  for(const node of nodes){
   const leaf=String(node.getAttribute('leafNum')||node.getAttribute('leafnum')||'').trim();
-  if(!/^\\d{1,8}$/.test(leaf)||seen.has(leaf))continue;
+  if(!/^\d{1,8}$/.test(leaf)||seen.has(leaf))continue;
   const access=Array.from(node.children||[]).find(el=>String(el.localName||el.nodeName).toLowerCase()==='addtoaccessformats');
   if(access&&/^false$/i.test(String(access.textContent||'').trim()))continue;
   seen.add(leaf);pages.push({leaf,index:pages.length});
@@ -129,7 +129,7 @@ async function openPages(book,meta,files,token){
  if(ui.image)ui.image.hidden=false;
  if(ui.license){
   const licence=String(meta&&meta.licenseurl||'').trim();
-  if(licence&&/^https?:\\/\\/(www\\.)?creativecommons\\.org\\//i.test(licence)){ui.license.href=licence;ui.license.textContent=tr('الترخيص لدى المصدر','Licence indiquée par la source');ui.license.hidden=false}
+  if(licence&&/^https?:\/\/(www\.)?creativecommons\.org\//i.test(licence)){ui.license.href=licence;ui.license.textContent=tr('الترخيص لدى المصدر','Licence indiquée par la source');ui.license.hidden=false}
   else{ui.license.hidden=true;ui.license.removeAttribute('href');ui.license.textContent=''}
  }
  if(ui.offline)ui.offline.hidden=true;
@@ -144,7 +144,9 @@ async function openArchive(book){
  if(ui.image){ui.image.hidden=true;ui.image.removeAttribute('src')}
  showLoading(tr('جارٍ تجهيز قارئ الكتاب…','Préparation du lecteur…'),tr('نتحقق من إتاحة الكتاب ثم نفتح صفحاته داخل اطلعلي.','Nous vérifions l’accès au livre avant d’ouvrir ses pages dans Otlaaly.'),false);
  try{
-  const metadataResponse=await fetch(IA+'/metadata/'+encodeURIComponent(book.id),{headers:{Accept:'application/json'},mode:'cors',credentials:'omit'});\n  if(!metadataResponse.ok)throw Error('Archive metadata HTTP '+metadataResponse.status);\n  const record=await metadataResponse.json();
+  const metadataResponse=await fetch(IA+'/metadata/'+encodeURIComponent(book.id),{headers:{Accept:'application/json'},mode:'cors',credentials:'omit'});
+  if(!metadataResponse.ok)throw Error('Archive metadata HTTP '+metadataResponse.status);
+  const record=await metadataResponse.json();
   if(token!==state.token)return;
   const meta=record.metadata||{},files=Array.isArray(record.files)?record.files:[];
   const reason=restricted(meta,files);
