@@ -85,7 +85,7 @@ test('offline saving uses the same open-licence policy and retains the local sto
  assert.ok(source.includes('indexedDB.open'));assert.ok(source.includes('access-restricted-item'));assert.ok(source.includes('by-sa')||source.includes('by-nd'));
 });
 test('library discovery is infinite-scroll, language-strict, and shelves live in the menu',()=>{
- const source=read('otlaaly-library-v152.js'),discovery=read('scripts/otlaaly-library-discovery-v152.js'),html=read('index.html');
+ const source=read('otlaaly-library-v152.js'),discovery=read('scripts/otlaaly-library-discovery-v153.js'),html=read('index.html');
  assert.ok(source.includes('state.discovery'));
  assert.ok(source.includes('new IntersectionObserver'));
  assert.ok(source.includes('function exactLanguage(values,expected)'));
@@ -94,6 +94,17 @@ test('library discovery is infinite-scroll, language-strict, and shelves live in
  assert.ok(discovery.includes('function exactLanguage(values,expected)'));
  assert.ok(discovery.includes('exactLanguage(metadata.language,selectedLanguage()||book.language)'));
  assert.ok(discovery.includes('codes.every(code=>code===expected)'));
+ assert.ok(discovery.includes("const CACHE_DB='otlaaly-library-discovery-v153'"));
+ assert.ok(discovery.includes("const CACHE_TTL=12*60*60*1000"));
+ assert.ok(discovery.includes('function openCacheDb()'));
+ assert.ok(discovery.includes('async function readCache(key)'));
+ assert.ok(discovery.includes('async function writeCache(record)'));
+ assert.ok(discovery.includes('function scheduleStartupWarmup()'));
+ assert.ok(discovery.includes('scheduleStartupWarmup()'));
+ assert.ok(discovery.includes('cacheIsFresh(cached)'));
+ assert.ok(discovery.includes('acceptedCount<target'));
+ assert.ok(discovery.includes('canPrefetchAtStartup()'));
+ assert.ok(discovery.includes('connection.saveData'));
  assert.ok(html.includes('id="rimLibraryMenuButton"')&&html.includes('id="rimLibraryMenuPanel"'));
  assert.ok(html.includes('data-library-shelf="rimLibraryRecent"'));
 });
@@ -108,13 +119,13 @@ test('v150 personal shelves have working tab navigation, close control, live cou
  assert.ok(library.includes("view.hidden=!selected"));
  assert.ok(!library.includes("document.getElementById(button.dataset.libraryShelf)?.scrollIntoView({behavior:'smooth',block:'start'});libraryMenu.hidden=true"));
  assert.ok(css.includes('.rl150-shelf-tabs')&&css.includes('.rl150-shelf-view[hidden]'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v152'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v153'"));
  assert.ok(sw.includes("'/scripts/otlaaly-library-shelves-v150.js'"));
  assert.ok(sw.includes("'/otlaaly-library-shelves-v150.css'"));
- assert.ok(registration.includes("register('/sw.js?v=152'"));
+ assert.ok(registration.includes("register('/sw.js?v=153'"));
 });
-test('v152 discovery only displays records with real titles, verified covers and exact language',()=>{
- const source=read('scripts/otlaaly-library-discovery-v152.js'),css=read('otlaaly-library-discovery-v151.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
+test('v153 discovery only displays records with real titles, verified covers and exact language',()=>{
+ const source=read('scripts/otlaaly-library-discovery-v153.js'),css=read('otlaaly-library-discovery-v151.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
  assert.doesNotThrow(()=>new Script(source));
  assert.ok(source.includes("title:[* TO *]"));
  assert.ok(source.includes("imagecount:[1 TO *]"));
@@ -123,14 +134,30 @@ test('v152 discovery only displays records with real titles, verified covers and
  assert.ok(source.includes("if(!validTitle(title,book.id))return null"));
  assert.ok(source.includes("state.allPage=page"));
  assert.ok(!source.includes("if(state.allPage===1)loadingCards(root,4)"));
- assert.ok(html.includes('name="app-version" content="152"'));
- assert.ok(html.includes('/scripts/otlaaly-library-discovery-v152.js?v=152'));
+ assert.ok(html.includes('name="app-version" content="153"'));
+ assert.ok(html.includes('/scripts/otlaaly-library-discovery-v153.js?v=153'));
  assert.ok(html.includes('/otlaaly-library-discovery-v151.css?v=151'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v152'"));
- assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v152.js'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v153'"));
+ assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v153.js'"));
  assert.ok(sw.includes("'/otlaaly-library-discovery-v151.css'"));
- assert.ok(registration.includes("register('/sw.js?v=152'"));
+ assert.ok(registration.includes("register('/sw.js?v=153'"));
  assert.ok(css.includes('.rl148-sentinel.is-loading')&&css.includes('.rl148-loading-note'));
+});
+test('v153 preloads at startup and keeps verified library data in persistent IndexedDB cache',()=>{
+ const source=read('scripts/otlaaly-library-discovery-v153.js'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
+ assert.doesNotThrow(()=>new Script(source));
+ assert.ok(source.includes("const CACHE_DB='otlaaly-library-discovery-v153'"));
+ assert.ok(source.includes("const CACHE_TTL=12*60*60*1000"));
+ assert.ok(source.includes("window.indexedDB.open(CACHE_DB,1)"));
+ assert.ok(source.includes("function scheduleStartupWarmup()"));
+ assert.ok(source.includes("if(document.hidden||!canPrefetchAtStartup())return"));
+ assert.ok(source.includes("renderBooks(root,cachedBooks.slice(0,8),false)"));
+ assert.ok(source.includes("acceptedCount<target"));
+ assert.ok(html.includes('name="app-version" content="153"'));
+ assert.ok(html.includes('/scripts/otlaaly-library-discovery-v153.js?v=153'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v153'"));
+ assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v153.js'"));
+ assert.ok(registration.includes("register('/sw.js?v=153'"));
 });
 test('Open Library language filtering is edition-specific and linked Archive identifiers are revalidated',()=>{
  const source=read('otlaaly-library-v152.js');
@@ -141,8 +168,8 @@ test('Open Library language filtering is edition-specific and linked Archive ide
 });
 
 
-test('v152 library discovery builds curated shelves and enforces the exact selected language',()=>{
- const discovery=read('scripts/otlaaly-library-discovery-v152.js'),css=read('otlaaly-library-discovery-v148.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
+test('v153 library discovery builds curated shelves and enforces the exact selected language',()=>{
+ const discovery=read('scripts/otlaaly-library-discovery-v153.js'),css=read('otlaaly-library-discovery-v148.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
  assert.doesNotThrow(()=>new Script(discovery));
  assert.ok(discovery.includes('function exactLanguage(values,expected)'));
  assert.ok(discovery.includes('const language=exactLanguage(doc.language,wanted)'));
@@ -153,12 +180,12 @@ test('v152 library discovery builds curated shelves and enforces the exact selec
  assert.ok(discovery.includes('startBrowse()'));
  assert.ok(discovery.includes('new IntersectionObserver'));
  assert.ok(discovery.includes('rl148AllSentinel'));
- assert.ok(html.includes('app-version\" content=\"152\"'));
- assert.ok(html.includes('/scripts/otlaaly-library-discovery-v152.js?v=152'));
+ assert.ok(html.includes('app-version\" content=\"153\"'));
+ assert.ok(html.includes('/scripts/otlaaly-library-discovery-v153.js?v=153'));
  assert.ok(html.includes('/otlaaly-library-discovery-v151.css?v=151'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v152'"));
- assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v152.js'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v153'"));
+ assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v153.js'"));
  assert.ok(sw.includes("'/otlaaly-library-discovery-v151.css'"));
- assert.ok(registration.includes("register('/sw.js?v=152'"));
+ assert.ok(registration.includes("register('/sw.js?v=153'"));
  assert.ok(css.includes('.rl148-rail')&&css.includes('.rl148-all-grid'));
 });
