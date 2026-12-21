@@ -57,30 +57,37 @@ test('Internet Archive search serves Arabic, French and English text records wit
 });
 
 
-test('the native in-app reader can list and fetch public scanned book pages', async () => {
-  const identifier = 'platowithenglish04platuoft';
-  const pagesUrl = 'https://api.archivelab.org/books/' + encodeURIComponent(identifier) + '/pages';
-  const pagesResponse = await fetch(pagesUrl, {
-    headers: { Accept: 'application/json', Origin: APP_ORIGIN },
-    signal: AbortSignal.timeout(25000)
-  });
-  assert.equal(pagesResponse.status, 200, 'book page index HTTP status');
-  const allowOrigin = pagesResponse.headers.get('access-control-allow-origin');
-  assert.ok(allowOrigin === '*' || allowOrigin === APP_ORIGIN, 'book page index must allow app CORS');
-  const payload = await pagesResponse.json();
-  const pages = Array.isArray(payload) ? payload : payload && (payload.pages || payload.pageNumbers || payload.page_numbers);
-  assert.ok(Array.isArray(pages) && pages.length > 0, 'book page index should contain readable pages');
-  const first = pages[0];
-  const pageNumber = first && typeof first === 'object'
-    ? (first.page ?? first.pageNumber ?? first.page_number ?? first.leaf ?? first.index)
-    : first;
-  assert.ok(pageNumber !== undefined && pageNumber !== null, 'page index should identify its first page');
-  const pageResponse = await fetch(
-    'https://api.archivelab.org/books/' + encodeURIComponent(identifier) + '/pages/' + encodeURIComponent(String(pageNumber)),
-    { headers: { Accept: 'image/jpeg', Origin: APP_ORIGIN }, signal: AbortSignal.timeout(25000) }
-  );
-  assert.equal(pageResponse.status, 200, 'book page image HTTP status');
-  assert.match(pageResponse.headers.get('content-type') || '', /^image\//i, 'book page endpoint should return an image');
+test('the native in-app reader can read the official Archive book manifest and page image', async () => {
+  const identifier = 'taylorsplato00tayluoft';
+  const metadataResponse = await fetchIA(ORIGIN + '/metadata/' + encodeURIComponent(identifier), 'application/json');
+  assert.equal(metadataResponse.status, 200, 'book metadata HTTP status');
+  const item = await metadataResponse.json();
+  const metadata = item.metadata || {};
+  const server = String(metadata.d1 || metadata.d2 || metadata.server || '');
+  const itemPath = String(metadata.dir || '');
+  assert.match(server, /^[a-z0-9.-]+\\.archive\\.org$/i, 'metadata should identify an Archive data node');
+  assert.ok(itemPath.includes('/items/' + identifier), 'metadata should identify the item path');
+  const manifestUrl = new URL('https://' + server + '/BookReader/BookReaderJSON.php');
+  manifestUrl.searchParams.set('itemPath', itemPath);
+  manifestUrl.searchParams.set('itemId', identifier);
+  manifestUrl.searchParams.set('server', server);
+  const manifestResponse = await fetch(manifestUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
+  assert.equal(manifestResponse.status, 200, 'BookReader manifest HTTP status');
+  const manifest = await manifestResponse.json();
+  const leaves = manifest.leafNums || manifest.leaf_nums || [];
+  assert.ok(Array.isArray(leaves) && leaves.length > 0, 'BookReader manifest should list page leaves');
+  assert.ok(manifest.zip && manifest.subPrefix && manifest.imageFormat, 'BookReader manifest should include page image archive details');
+  const leaf = String(leaves[0]).padStart(4, '0');
+  const folder = manifest.subPrefix + '_' + manifest.imageFormat;
+  const file = folder + '/' + manifest.subPrefix + '_' + leaf + '.' + manifest.imageFormat;
+  const imageUrl = new URL('https://' + server + '/BookReader/BookReaderImages.php');
+  imageUrl.searchParams.set('zip', manifest.zip);
+  imageUrl.searchParams.set('file', file);
+  imageUrl.searchParams.set('scale', '2');
+  imageUrl.searchParams.set('rotate', '0');
+  const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(25000) });
+  assert.equal(imageResponse.status, 200, 'BookReader page image HTTP status');
+  assert.match(imageResponse.headers.get('content-type') || '', /^image\\//i, 'BookReader page route should return an image');
 });
 
 test('official BookReader embed endpoint responds for the documented sample item', async () => {
