@@ -287,5 +287,5 @@ function bind(){
 bind();
 bindSwipe();
 const api={openArchive,openBlob,close,retry,goToPage,getState:()=>['pages','sequential'].includes(state.mode)?({page:state.index+1,totalPages:state.mode==='pages'?state.pages.length:state.totalPages,kind:'archive',reader:state.mode}):base.getState(),canReadLicense:value=>base.canReadLicense(value)};
-window.rimPdfReaderV145=api;
+window.rimPdfReaderV146=api;
 })();
