@@ -113,8 +113,8 @@ test('v150 personal shelves have working tab navigation, close control, live cou
  assert.ok(sw.includes("'/otlaaly-library-shelves-v150.css'"));
  assert.ok(registration.includes("register('/sw.js?v=152'"));
 });
-test('v151 discovery only displays records with real titles and verified Archive thumbnails',()=>{
- const source=read('scripts/otlaaly-library-discovery-v151.js'),css=read('otlaaly-library-discovery-v151.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
+test('v152 discovery only displays records with real titles, verified covers and exact language',()=>{
+ const source=read('scripts/otlaaly-library-discovery-v152.js'),css=read('otlaaly-library-discovery-v151.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
  assert.doesNotThrow(()=>new Script(source));
  assert.ok(source.includes("title:[* TO *]"));
  assert.ok(source.includes("imagecount:[1 TO *]"));
@@ -153,11 +153,11 @@ test('v152 library discovery builds curated shelves and enforces the exact selec
  assert.ok(discovery.includes('startBrowse()'));
  assert.ok(discovery.includes('new IntersectionObserver'));
  assert.ok(discovery.includes('rl148AllSentinel'));
- assert.ok(html.includes('app-version\" content=\"151\"'));
- assert.ok(html.includes('/scripts/otlaaly-library-discovery-v151.js?v=151'));
+ assert.ok(html.includes('app-version\" content=\"152\"'));
+ assert.ok(html.includes('/scripts/otlaaly-library-discovery-v152.js?v=152'));
  assert.ok(html.includes('/otlaaly-library-discovery-v151.css?v=151'));
  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v152'"));
- assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v151.js'"));
+ assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v152.js'"));
  assert.ok(sw.includes("'/otlaaly-library-discovery-v151.css'"));
  assert.ok(registration.includes("register('/sw.js?v=152'"));
  assert.ok(css.includes('.rl148-rail')&&css.includes('.rl148-all-grid'));
