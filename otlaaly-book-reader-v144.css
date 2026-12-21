@@ -1,0 +1,6 @@
+#library #rimLibraryBookPageImage{display:block;flex:0 0 auto;max-width:none;height:auto;margin:0 auto;background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.32);object-fit:contain;user-select:none;-webkit-user-drag:none}
+#library #rimLibraryBookPageImage[hidden]{display:none}
+#library #rimLibraryPdfCanvas[hidden]{display:none}
+#library #rimLibraryPdfViewport{align-items:flex-start}
+#library .rim-library-reader-loading[data-mode="pages"]{background:rgba(5,16,12,.82)}
+#library .rim-library-pdf-toolbar button:disabled{opacity:.35;pointer-events:none}
