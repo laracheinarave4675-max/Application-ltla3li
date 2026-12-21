@@ -242,7 +242,7 @@ function bindHomeEvents(home){
   if(jump){document.querySelector(jump.getAttribute('data-rl148-scroll'))?.scrollIntoView({behavior:'smooth',block:'start'});return}
  });
  const select=$('rimLibraryLanguage');
- if(select)select.addEventListener('change',()=>{if(state.mode==='browse')refreshBrowse()});
+ if(select)select.addEventListener('change',()=>refreshBrowse());
 }
 function observeShelves(home){
  if(typeof IntersectionObserver==='undefined'){
