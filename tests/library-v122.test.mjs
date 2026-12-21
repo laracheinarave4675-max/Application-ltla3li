@@ -104,10 +104,29 @@ test('v150 personal shelves have working tab navigation, close control, live cou
  assert.ok(library.includes("view.hidden=!selected"));
  assert.ok(!library.includes("document.getElementById(button.dataset.libraryShelf)?.scrollIntoView({behavior:'smooth',block:'start'});libraryMenu.hidden=true"));
  assert.ok(css.includes('.rl150-shelf-tabs')&&css.includes('.rl150-shelf-view[hidden]'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v150'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v151'"));
  assert.ok(sw.includes("'/scripts/otlaaly-library-shelves-v150.js'"));
  assert.ok(sw.includes("'/otlaaly-library-shelves-v150.css'"));
- assert.ok(registration.includes("register('/sw.js?v=150'"));
+ assert.ok(registration.includes("register('/sw.js?v=151'"));
+});
+test('v151 discovery only displays records with real titles and verified Archive thumbnails',()=>{
+ const source=read('scripts/otlaaly-library-discovery-v151.js'),css=read('otlaaly-library-discovery-v151.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
+ assert.doesNotThrow(()=>new Script(source));
+ assert.ok(source.includes("title:[* TO *]"));
+ assert.ok(source.includes("imagecount:[1 TO *]"));
+ assert.ok(source.includes("__ia_thumb"));
+ assert.ok(source.includes("async function verifyBooks"));
+ assert.ok(source.includes("if(!validTitle(title,book.id))return null"));
+ assert.ok(source.includes("state.allPage=page"));
+ assert.ok(!source.includes("if(state.allPage===1)loadingCards(root,4)"));
+ assert.ok(html.includes('name="app-version" content="151"'));
+ assert.ok(html.includes('/scripts/otlaaly-library-discovery-v151.js?v=151'));
+ assert.ok(html.includes('/otlaaly-library-discovery-v151.css?v=151'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v151'"));
+ assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v151.js'"));
+ assert.ok(sw.includes("'/otlaaly-library-discovery-v151.css'"));
+ assert.ok(registration.includes("register('/sw.js?v=151'"));
+ assert.ok(css.includes('.rl148-sentinel.is-loading')&&css.includes('.rl148-loading-note'));
 });
 test('Open Library adds metadata only when an Internet Archive identifier is present',()=>{
  const source=read('otlaaly-library-v122.js');
@@ -125,12 +144,12 @@ test('v148 library discovery builds curated shelves and starts from the mobile n
  assert.ok(discovery.includes('startBrowse()'));
  assert.ok(discovery.includes('new IntersectionObserver'));
  assert.ok(discovery.includes('rl148AllSentinel'));
- assert.ok(html.includes('app-version\" content=\"150\"'));
+ assert.ok(html.includes('app-version\" content=\"151\"'));
  assert.ok(html.includes('/scripts/otlaaly-library-discovery-v148.js?v=148'));
  assert.ok(html.includes('/otlaaly-library-discovery-v148.css?v=148'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v150'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v151'"));
  assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v148.js'"));
  assert.ok(sw.includes("'/otlaaly-library-discovery-v148.css'"));
- assert.ok(registration.includes("register('/sw.js?v=150'"));
+ assert.ok(registration.includes("register('/sw.js?v=151'"));
  assert.ok(css.includes('.rl148-rail')&&css.includes('.rl148-all-grid'));
 });
