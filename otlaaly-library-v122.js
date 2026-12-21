@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id);
-const state={page:1,query:'',language:'',loading:false,items:[],reader:null,readerUrl:null,readerLoadToken:0,readerLoadTimer:null,readerSettleTimer:null,localUrl:null,controller:null,requestId:0,debounceTimer:null,chromeTimer:null,previousScroll:0};
+const state={page:1,query:'',language:'',discovery:false,loading:false,items:[],reader:null,readerUrl:null,readerLoadToken:0,readerLoadTimer:null,readerSettleTimer:null,localUrl:null,controller:null,requestId:0,debounceTimer:null,chromeTimer:null,previousScroll:0};
 let ACTIVE_LIBRARY_USER='guest';
 const STORAGE_KEY='rim_library_saved_v122';
 const scopedStorageKey=()=>STORAGE_KEY+'_v126_'+ACTIVE_LIBRARY_USER;
@@ -139,14 +139,14 @@ async function search(reset){
   if(state.controller){state.controller.abort();state.controller=null}
  }else if(state.loading)return;
  const q=$('rimLibrarySearchInput').value.trim();
- if(q.length<2){status('اكتب حرفين على الأقل للبحث.','info');return}
- if(reset){state.page=1;state.items=[];state.query=q;state.language=$('rimLibraryLanguage').value;$('rimLibraryLoadMore').hidden=true;renderLoading()}
+ if(q.length<2&&!state.discovery){status('اكتب حرفين على الأقل للبحث.','info');return}
+ if(reset){state.page=1;state.items=[];state.query=q;state.language=$('rimLibraryLanguage').value||readerLanguage();state.discovery=!q;$('rimLibraryLoadMore').hidden=true;renderLoading()}
  const requestId=++state.requestId,controller=new AbortController();state.controller=controller;
  state.loading=true;$('rimLibrarySearchButton').disabled=true;$('rimLibraryLoadMore').disabled=true;
  status('جارٍ البحث عن «'+state.query+'» في فهرس الكتب…','loading');setResultMeta('جارٍ تحميل النتائج');
  try{
   const params=new URLSearchParams();
-  params.set('q','('+state.query.replace(/[+\-!(){}\[\]^"~*?:\/\\]/g,' ') +') AND mediatype:texts');
+  params.set('q',(state.discovery?'mediatype:texts':'('+state.query.replace(/[+\-!(){}\[\]^"~*?:\/\\]/g,' ') +') AND mediatype:texts'));
   if(state.language)params.set('q',params.get('q')+' AND language:'+({ar:'(ara OR ar)',fr:'(fre OR fra OR fr)',en:'(eng OR en)'}[state.language]));
   ['identifier','title','creator','language','year','publicdate','mediatype'].forEach(f=>params.append('fl[]',f));
   params.set('rows','20');params.set('page',String(state.page));params.set('output','json');params.set('sort[]','downloads desc');
@@ -157,7 +157,7 @@ async function search(reset){
   if(requestId!==state.requestId)return;
   const items=docs.map(normalize).filter(Boolean);
   // Open Library expands metadata discovery only when a record links to a validated IA identifier.
-  if(items.length<20){
+  if(items.length<20&&!state.discovery){
    try{
     const olParams=new URLSearchParams();olParams.set('q',state.query);olParams.set('fields','title,author_name,first_publish_year,language,ia,cover_i');olParams.set('limit','20');olParams.set('page',String(state.page));
     const olResponse=await fetch('https://openlibrary.org/search.json?'+olParams.toString(),{headers:{'Accept':'application/json'},signal:controller.signal});
@@ -165,16 +165,17 @@ async function search(reset){
      const rawId=Array.isArray(doc.ia)?doc.ia[0]:doc.ia;if(!safeId(rawId)||seen.has(rawId))return;
      const langs=Array.isArray(doc.language)?doc.language:[],rawLang=langs.find(x=>['ara','ar','fre','fra','fr','eng','en'].includes(String(x).toLowerCase()))||'';
      const language=({ara:'ar',fre:'fr',fra:'fr',eng:'en'})[String(rawLang).toLowerCase()]||String(rawLang).toLowerCase();
-     if(state.language&&language&&language!==state.language)return;seen.add(rawId);
+     if(state.language&&language!==state.language)return;seen.add(rawId);
      items.push({id:rawId,title:String(doc.title||'بدون عنوان').slice(0,240),creator:Array.isArray(doc.author_name)?doc.author_name.slice(0,3).join('، ').slice(0,180):'مؤلف غير معروف',language,year:String(doc.first_publish_year||'').slice(0,12),mediatype:'texts',source:'Open Library metadata',coverId:Number.isInteger(doc.cover_i)&&doc.cover_i>0?doc.cover_i:null});
     })}
    }catch(olError){if(olError&&olError.name==='AbortError')throw olError;console.info('[Library] Open Library discovery unavailable',olError)}
   }
-  state.items=reset?items:state.items.concat(items);renderResults(items,!reset);
+  const strictItems=items.filter(item=>!state.language||item.language===state.language);
+  state.items=reset?strictItems:state.items.concat(strictItems);renderResults(strictItems,!reset);
   const total=Number(data.response.numFound)||0;
-  setResultMeta(items.length.toLocaleString('ar')+' نتيجة في هذه الصفحة');
-  status(items.length?'عُثر على '+items.length.toLocaleString('ar')+' نتيجة من فهارس متاحة. الإتاحة الفعلية تُفحص عند فتح الكتاب.':'لم نعثر على كتب متاحة للفتح بهذه العبارة. جرّب عبارة أقصر أو لغة أخرى.',items.length?'success':'empty');
-  $('rimLibraryLoadMore').hidden=items.length<20;$('rimLibraryLoadMore').disabled=false;
+  setResultMeta(strictItems.length.toLocaleString('ar')+' نتيجة في هذه الصفحة');
+  status(strictItems.length?(state.discovery?'تصفح الكتب المتاحة باللغة المختارة. حمّل المزيد بالتمرير إلى أسفل.':'عُثر على '+strictItems.length.toLocaleString('ar')+' نتيجة باللغة المختارة.'):'لا توجد نتائج بهذه اللغة في هذه الصفحة. جرّب موضوعًا آخر.',strictItems.length?'success':'empty');
+  $('rimLibraryLoadMore').hidden=strictItems.length<20;$('rimLibraryLoadMore').disabled=false;
  }catch(error){
   if(error&&error.name==='AbortError')return;
   if(requestId!==state.requestId)return;
@@ -251,8 +252,10 @@ function bind(){
  $('rimLibrarySearchButton').addEventListener('click',()=>search(true));
  $('rimLibrarySearchInput').addEventListener('input',scheduleSearch);
  $('rimLibrarySearchInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search(true)}});
- $('rimLibraryLanguage').addEventListener('change',()=>{if($('rimLibrarySearchInput').value.trim().length>=2)search(true)});
+ $('rimLibraryLanguage').value=readerLanguage();
+ $('rimLibraryLanguage').addEventListener('change',()=>{state.discovery=!$('rimLibrarySearchInput').value.trim();search(true)});
  $('rimLibraryLoadMore').addEventListener('click',()=>{state.page++;search(false)});
+ const loadMoreObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&state.discovery&&!state.loading&&!$('rimLibraryLoadMore').hidden){state.page++;search(false)}},{rootMargin:'500px 0px'}):null;if(loadMoreObserver)loadMoreObserver.observe($('rimLibraryLoadMore'));
  $('rimLibraryReaderBack').addEventListener('click',closeReader);
  $('rimLibraryReaderRetry').addEventListener('click',retryReader);
  $('rimLibraryReaderReveal').addEventListener('click',readerActivity);
@@ -264,6 +267,8 @@ function bind(){
   const input=$('rimLibrarySearchInput');input.value=button.getAttribute('data-library-query')||'';search(true);
  }));
  localPdfs();
+ const libraryTab=document.querySelector('[data-tab="library"]');if(libraryTab)libraryTab.addEventListener('click',()=>{if(!state.items.length&&!state.loading){state.discovery=true;search(true)}},{passive:true});
+ const libraryMenuButton=document.getElementById('rimLibraryMenuButton'),libraryMenu=document.getElementById('rimLibraryMenuPanel');if(libraryMenuButton&&libraryMenu){libraryMenuButton.addEventListener('click',()=>{libraryMenu.hidden=!libraryMenu.hidden;libraryMenuButton.setAttribute('aria-expanded',String(!libraryMenu.hidden))});document.addEventListener('pointerdown',event=>{if(!libraryMenu.hidden&&!libraryMenu.contains(event.target)&&!libraryMenuButton.contains(event.target)){libraryMenu.hidden=true;libraryMenuButton.setAttribute('aria-expanded','false')}});libraryMenu.querySelectorAll('[data-library-shelf]').forEach(button=>button.addEventListener('click',()=>{document.getElementById(button.dataset.libraryShelf)?.scrollIntoView({behavior:'smooth',block:'start'});libraryMenu.hidden=true;libraryMenuButton.setAttribute('aria-expanded','false')}));}
  document.addEventListener('click',e=>{
   const tab=e.target&&e.target.closest?e.target.closest('[data-tab="library"]'):null;
   if(tab)queueMicrotask(localPdfs);
