@@ -7,10 +7,10 @@ const read=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
 test('library and PDF reader modules parse',()=>{
  assert.doesNotThrow(()=>new Script(read('otlaaly-library-v122.js')));
  assert.doesNotThrow(()=>new Script(read('scripts/otlaaly-pdf-reader-v143.js')));
- assert.doesNotThrow(()=>new Script(read('scripts/otlaaly-book-reader-v145.js')));
+ assert.doesNotThrow(()=>new Script(read('scripts/otlaaly-book-reader-v146.js')));
 });
 test('the book reader is a same-origin PDF canvas, not a third-party iframe',()=>{
- const source=read('otlaaly-library-v122.js'),html=read('index.html'),reader=read('scripts/otlaaly-pdf-reader-v143.js'),native=read('scripts/otlaaly-book-reader-v145.js');
+ const source=read('otlaaly-library-v122.js'),html=read('index.html'),reader=read('scripts/otlaaly-pdf-reader-v143.js'),native=read('scripts/otlaaly-book-reader-v146.js');
  assert.match(source,/function openArchive\(book\)[\s\S]*?enterReader\(book,'archive',null\)/);
  assert.doesNotMatch(source,/rimLibraryReaderFrame|rimLibraryLocalPdfFrame|\/embed\//);
  assert.doesNotMatch(html,/<iframe[^>]+rimLibraryReader|id="rimLibraryReaderFrame"|id="rimLibraryLocalPdfFrame"/i);
@@ -51,16 +51,16 @@ test('PDF reader styling supports dark mode and narrow screens',()=>{
  assert.match(css,/html\[data-theme="dark"\] #library #rimLibraryPdfViewport/);
  assert.match(css,/@media\(max-width:390px\)/);
 });
-test('the v145 assets are linked and cached by the PWA service worker',()=>{
- const html=read('index.html'),sw=read('sw.js'),reg=read('scripts/legacy-local-shell-v90.js'),native=read('scripts/otlaaly-book-reader-v145.js'),swipeCss=read('otlaaly-book-reader-v145.css');
+test('the v146 assets are linked and cached by the PWA service worker',()=>{
+ const html=read('index.html'),sw=read('sw.js'),reg=read('scripts/legacy-local-shell-v90.js'),native=read('scripts/otlaaly-book-reader-v146.js'),swipeCss=read('otlaaly-book-reader-v146.css');
  assertCurrentShellVersion(html,sw,reg);
- assert.ok(html.includes('href="/otlaaly-pdf-reader-v143.css?v=145"'));
- assert.ok(html.includes('src="/scripts/otlaaly-pdf-reader-v143.js?v=145"'));
- assert.ok(html.includes('src="/scripts/otlaaly-book-reader-v145.js?v=145"'));
- assert.ok(html.includes('href="/otlaaly-book-reader-v145.css?v=145"'));
+ assert.ok(html.includes('href="/otlaaly-pdf-reader-v143.css?v=146"'));
+ assert.ok(html.includes('src="/scripts/otlaaly-pdf-reader-v143.js?v=146"'));
+ assert.ok(html.includes('src="/scripts/otlaaly-book-reader-v146.js?v=146"'));
+ assert.ok(html.includes('href="/otlaaly-book-reader-v146.css?v=146"'));
  assert.ok(sw.includes("'/scripts/otlaaly-pdf-reader-v143.js'"));
  assert.ok(sw.includes("'/otlaaly-pdf-reader-v143.css'"));
- assert.ok(sw.includes("'/scripts/otlaaly-book-reader-v145.js'"));assert.ok(sw.includes("'/otlaaly-book-reader-v145.css'"));
+ assert.ok(sw.includes("'/scripts/otlaaly-book-reader-v146.js'"));assert.ok(sw.includes("'/otlaaly-book-reader-v146.css'"));
  assert.ok(native.includes("const IA='https://archive.org'"));assert.ok(swipeCss.includes('touch-action:pan-y pinch-zoom'));
  assert.match(sw,/u\.pathname\.startsWith\('\/vendor\/pdfjs\/'\)/);
 });
