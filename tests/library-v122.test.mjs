@@ -104,7 +104,7 @@ test('v148 library discovery builds curated shelves and starts from the mobile n
  const discovery=read('scripts/otlaaly-library-discovery-v148.js'),css=read('otlaaly-library-discovery-v148.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
  assert.doesNotThrow(()=>new Script(discovery));
  for(const id of ['popular','literature','history','science','ideas','new'])assert.ok(discovery.includes("id:'"+id+"'"));
- assert.ok(discovery.includes('document.addEventListener(\\'click\\'' )||discovery.includes("document.addEventListener('click'"));
+ assert.ok(discovery.includes("document.addEventListener('click'"));
  assert.ok(discovery.includes("closest?.('[data-tab=\"library\"]')"));
  assert.ok(discovery.includes('startBrowse()'));
  assert.ok(discovery.includes('new IntersectionObserver'));
