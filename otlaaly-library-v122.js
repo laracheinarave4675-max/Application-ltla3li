@@ -110,7 +110,7 @@ function clearReaderLoadTimers(){
  if(state.readerLoadTimer){clearTimeout(state.readerLoadTimer);state.readerLoadTimer=null}
  if(state.readerSettleTimer){clearTimeout(state.readerSettleTimer);state.readerSettleTimer=null}
 }
-function retryReader(){if(!state.reader||!window.rimPdfReaderV143)return;clearReaderLoadTimers();setReaderLoading('loading');window.rimPdfReaderV143.retry()}
+function retryReader(){if(!state.reader||!window.rimPdfReaderV144)return;clearReaderLoadTimers();setReaderLoading('loading');window.rimPdfReaderV144.retry()}
 function cancelPendingSearch(){
  if(state.debounceTimer){clearTimeout(state.debounceTimer);state.debounceTimer=null}
  if(state.controller){state.controller.abort();state.controller=null}
@@ -209,11 +209,11 @@ function openArchive(book){
  if(!safeId(book&&book.id)){status('معرّف الكتاب غير صالح.','error');return}
  enterReader(book,'archive',null);
 }
-function startReaderDocument(kind,source){clearReaderLoadTimers();state.readerLoadToken++;state.readerUrl=null;if(!window.rimPdfReaderV143){setReaderLoading('timeout');return}setReaderLoading('loading');if(kind==='archive')window.rimPdfReaderV143.openArchive(state.reader);else window.rimPdfReaderV143.openBlob(state.reader,source,kind)}
+function startReaderDocument(kind,source){clearReaderLoadTimers();state.readerLoadToken++;state.readerUrl=null;if(!window.rimPdfReaderV144){setReaderLoading('timeout');return}setReaderLoading('loading');if(kind==='archive')window.rimPdfReaderV144.openArchive(state.reader);else window.rimPdfReaderV144.openBlob(state.reader,source,kind)}
 function closeReader(){
  if(state.chromeTimer){clearTimeout(state.chromeTimer);state.chromeTimer=null}
  clearReaderLoadTimers();state.readerLoadToken++;setReaderLoading('hidden');
- if(window.rimPdfReaderV143)window.rimPdfReaderV143.close();
+ if(window.rimPdfReaderV144)window.rimPdfReaderV144.close();
  $('rimLibraryReader').hidden=true;$('rimLibraryCatalogView').hidden=false;
  $('rimLibraryReader').classList.remove('rim-library-chrome-hidden');
  state.reader=null;
