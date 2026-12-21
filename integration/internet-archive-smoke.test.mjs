@@ -65,9 +65,6 @@ test('the native in-app reader can load scandata and public page images from Arc
   const files = Array.isArray(item.files) ? item.files : [];
   const scan = files.find(f => {
     const name = String(f.name || '').toLowerCase();
-    return name.endsWith('scandata.xml') && !name.includes('..');
-  });
-    const name = String(f.name || '').toLowerCase();
     return name === 'scandata.xml' || name.endsWith('_scandata.xml');
   });
   assert.ok(scan && scan.name, 'Archive metadata should expose the page scan index');
@@ -75,20 +72,14 @@ test('the native in-app reader can load scandata and public page images from Arc
   assert.equal(scanResponse.status, 200, 'scandata XML HTTP status');
   const xml = await scanResponse.text();
   assert.ok(xml.includes('<pageData') && xml.includes('leafNum='), 'scandata should list physical page leaves');
-  const pages = xml.split('<page ').slice(1);
-  const accessible = pages.find(fragment => fragment.slice(0, fragment.indexOf('</page>') >= 0 ? fragment.indexOf('</page>') : fragment.length).includes('<addToAccessFormats>true</addToAccessFormats>'));
+  const pages = xml.split('<page ').slice(1).map(fragment => fragment.split('</page>')[0]);
+  const accessible = pages.find(fragment => fragment.includes('<addToAccessFormats>true</addToAccessFormats>'));
   assert.ok(accessible, 'scandata should identify a public page');
-  const leafMatch = accessible.match(/leafNum=[\"']([0-9]+)[\"']/i);
-  assert.ok(leafMatch && leafMatch[1], 'accessible page leaf must be numeric');
-  const imageResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/page/leaf' + encodeURIComponent(leafMatch[1]) + '.jpg', 'image/jpeg');
-  assert.equal(imageResponse.status, 200, 'public page image HTTP status');
-  assert.match(imageResponse.headers.get('content-type') || '', /^image\\//i, 'Archive page route should return an image');
-  });
-  assert.ok(accessible, 'scandata should identify an accessible page leaf');
-  const leaf = accessible.match(/leafNum=["'](\d+)["']/i)?.[1];
-  assert.ok(leaf, 'accessible page leaf must have a numeric leaf id');
+  const attribute = accessible.split('leafNum=')[1] || '';
+  const quote = attribute[0];
+  const leaf = quote === '"' || quote === "'" ? attribute.slice(1).split(quote)[0] : '';
+  assert.ok(/^\d+$/.test(leaf), 'accessible page leaf must be numeric');
   const imageResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/page/leaf' + encodeURIComponent(leaf) + '.jpg', 'image/jpeg');
   assert.equal(imageResponse.status, 200, 'public page image HTTP status');
-  assert.match(imageResponse.headers.get('content-type') || '', /^image\//i, 'Archive page route should return an image');
+  assert.ok((imageResponse.headers.get('content-type') || '').startsWith('image/'), 'Archive page route should return an image');
 });
-
