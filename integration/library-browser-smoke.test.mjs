@@ -164,7 +164,12 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   const frenchShelfTitles=await page.locator('#rl148Rail-popular .rl148-book-card h4').allTextContents();
   assert.deepEqual(frenchShelfTitles,['Un livre écrit en français'],'French discovery must exclude bilingual, Arabic, and incorrectly tagged records');
   assert.ok(archiveQueries.some(q=>q.includes('language:')&&q.includes('fre')),'discovery must send a French language filter to Internet Archive');
+  const frenchOpenLibraryResponse=page.waitForResponse(response=>{
+   try{const url=new URL(response.url());return url.origin==='https://openlibrary.org'&&url.pathname==='/search.json'&&(url.searchParams.get('q')||'').includes('language:fre')}
+   catch(_){return false}
+  },{timeout:15000});
   await page.locator('#rimLibrarySearchInput').fill('livre');
+  await frenchOpenLibraryResponse;
   await page.waitForFunction(()=>document.querySelectorAll('#rimLibraryResults .rim-library-book h4').length===1&&document.querySelector('#rimLibraryResults .rim-library-book h4')?.textContent==='Un livre écrit en français',null,{timeout:15000});
   const frenchSearchTitles=await page.locator('#rimLibraryResults .rim-library-book h4').allTextContents();
   assert.deepEqual(frenchSearchTitles,['Un livre écrit en français'],'French search must reject Arabic translations and mixed-language records');
