@@ -56,6 +56,33 @@ test('Internet Archive search serves Arabic, French and English text records wit
   }
 });
 
+
+test('the native in-app reader can list and fetch public scanned book pages', async () => {
+  const identifier = 'platowithenglish04platuoft';
+  const pagesUrl = 'https://api.archivelab.org/books/' + encodeURIComponent(identifier) + '/pages';
+  const pagesResponse = await fetch(pagesUrl, {
+    headers: { Accept: 'application/json', Origin: APP_ORIGIN },
+    signal: AbortSignal.timeout(25000)
+  });
+  assert.equal(pagesResponse.status, 200, 'book page index HTTP status');
+  const allowOrigin = pagesResponse.headers.get('access-control-allow-origin');
+  assert.ok(allowOrigin === '*' || allowOrigin === APP_ORIGIN, 'book page index must allow app CORS');
+  const payload = await pagesResponse.json();
+  const pages = Array.isArray(payload) ? payload : payload && (payload.pages || payload.pageNumbers || payload.page_numbers);
+  assert.ok(Array.isArray(pages) && pages.length > 0, 'book page index should contain readable pages');
+  const first = pages[0];
+  const pageNumber = first && typeof first === 'object'
+    ? (first.page ?? first.pageNumber ?? first.page_number ?? first.leaf ?? first.index)
+    : first;
+  assert.ok(pageNumber !== undefined && pageNumber !== null, 'page index should identify its first page');
+  const pageResponse = await fetch(
+    'https://api.archivelab.org/books/' + encodeURIComponent(identifier) + '/pages/' + encodeURIComponent(String(pageNumber)),
+    { headers: { Accept: 'image/jpeg', Origin: APP_ORIGIN }, signal: AbortSignal.timeout(25000) }
+  );
+  assert.equal(pageResponse.status, 200, 'book page image HTTP status');
+  assert.match(pageResponse.headers.get('content-type') || '', /^image\//i, 'book page endpoint should return an image');
+});
+
 test('official BookReader embed endpoint responds for the documented sample item', async () => {
   const identifier = 'birdbookillustra00reedrich';
   const metadataResponse = await fetchIA(ORIGIN + '/metadata/' + identifier, 'application/json');
