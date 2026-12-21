@@ -32,8 +32,26 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
  page.on('pageerror',error=>browserErrors.push(error.message));page.on('requestfailed',request=>failedRequests.push({url:request.url(),error:request.failure()?.errorText}));
  try{
   await page.addInitScript(value=>localStorage.setItem('rim_pdfs',JSON.stringify([{name:'Local PDF QA Sample.pdf',data:value}])),data);
-  await page.route('https://archive.org/advancedsearch.php**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({response:{numFound:3,docs:[{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',creator:'QA Author',language:['ara'],year:2024,mediatype:'texts'},{identifier:'otlaaly-image-reader-smoke-book',title:'Otlaaly Image Reader Smoke Test Book',creator:'Archive QA Author',language:['ara'],year:2023,mediatype:'texts'},{identifier:'otlaaly-sequential-reader-smoke-book',title:'Otlaaly Sequential Reader Smoke Test Book',creator:'Archive QA Author',language:['ara'],year:2022,mediatype:'texts'}]}})}));
-  await page.route('https://openlibrary.org/search.json**',r=>r.fulfill({status:200,contentType:'application/json',body:'{"docs":[]}'}));
+  const archiveQueries=[],openLibraryQueries=[];
+  await page.route('https://archive.org/advancedsearch.php**',async r=>{
+   const query=new URL(r.request().url()).searchParams.get('q')||'';archiveQueries.push(query);
+   const french=/language:\([^)]*\\bfre\\b/i.test(query)||/language:fre\\b/i.test(query);
+   const docs=french?[
+    {identifier:'otlaaly-french-only-smoke-book',title:'Un livre écrit en français',creator:'Auteur français',language:['fre'],year:2024,mediatype:'texts'},
+    {identifier:'otlaaly-french-arabic-mixed-smoke-book',title:'Édition bilingue français arabe',creator:'Auteur bilingue',language:['fre','ara'],year:2023,mediatype:'texts'},
+    {identifier:'otlaaly-arabic-translation-smoke-book',title:'ترجمة عربية لكتاب فرنسي',creator:'مؤلف',language:['ara'],year:2022,mediatype:'texts'},
+    {identifier:'otlaaly-french-index-arabic-content',title:'French index but Arabic contents',creator:'QA Author',language:['fre'],year:2021,mediatype:'texts'}
+   ]:[
+    {identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',creator:'QA Author',language:['ara'],year:2024,mediatype:'texts'},
+    {identifier:'otlaaly-image-reader-smoke-book',title:'Otlaaly Image Reader Smoke Test Book',creator:'Archive QA Author',language:['ara'],year:2023,mediatype:'texts'},
+    {identifier:'otlaaly-sequential-reader-smoke-book',title:'Otlaaly Sequential Reader Smoke Test Book',creator:'Archive QA Author',language:['ara'],year:2022,mediatype:'texts'}
+   ];
+   await r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({response:{numFound:docs.length,docs}})});
+  });
+  await page.route('https://openlibrary.org/search.json**',async r=>{
+   openLibraryQueries.push(new URL(r.request().url()).searchParams.get('q')||'');
+   await r.fulfill({status:200,contentType:'application/json',body:'{"docs":[]}'});
+  });
   await page.route('https://archive.org/metadata/otlaaly-browser-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',creator:'QA Author',language:['ara'],licenseurl:'https://creativecommons.org/licenses/by/4.0/'},files:[{name:'__ia_thumb.jpg',size:'4096',format:'JPEG Thumb'},{name:'qa-sample.pdf',size:String(pdf.length),format:'Text PDF'}]})}));
   await page.route('https://archive.org/download/otlaaly-browser-smoke-book/qa-sample.pdf',r=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-expose-headers':'accept-ranges,content-length,content-range','accept-ranges':'bytes','content-type':'application/pdf','content-length':String(pdf.length)},body:pdf}));
   await page.route('https://archive.org/metadata/otlaaly-image-reader-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-image-reader-smoke-book',title:'Otlaaly Image Reader Smoke Test Book',creator:'Archive QA Author',language:['ara']},files:[{name:'__ia_thumb.jpg',size:'4096',format:'JPEG Thumb'},{name:'otlaaly-image-reader-smoke-book_scandata.xml',size:'1200',format:'Metadata'}]})}));
@@ -42,6 +60,10 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.route('https://archive.org/download/otlaaly-image-reader-smoke-book/page/leaf*.jpg',r=>r.fulfill({status:200,contentType:'image/png',body:pageImage}));
   await page.route('https://archive.org/download/otlaaly-image-reader-smoke-book/page/n*.jpg',r=>r.fulfill({status:200,contentType:'image/png',body:pageImage}));
   await page.route('https://archive.org/metadata/otlaaly-sequential-reader-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-sequential-reader-smoke-book',title:'Otlaaly Sequential Reader Smoke Test Book',creator:'Archive QA Author',language:['ara']},files:[{name:'__ia_thumb.jpg',size:'4096',format:'JPEG Thumb'}]})}));
+  await page.route('https://archive.org/metadata/otlaaly-french-only-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-french-only-smoke-book',title:'Un livre écrit en français',creator:'Auteur français',language:['fre']},files:[{name:'__ia_thumb.jpg',size:'4096',format:'JPEG Thumb'}]})}));
+  await page.route('https://archive.org/metadata/otlaaly-french-arabic-mixed-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-french-arabic-mixed-smoke-book',title:'Édition bilingue français arabe',creator:'Auteur bilingue',language:['fre','ara']},files:[{name:'__ia_thumb.jpg',size:'4096',format:'JPEG Thumb'}]})}));
+  await page.route('https://archive.org/metadata/otlaaly-arabic-translation-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-arabic-translation-smoke-book',title:'ترجمة عربية لكتاب فرنسي',creator:'مؤلف',language:['ara']},files:[{name:'__ia_thumb.jpg',size:'4096',format:'JPEG Thumb'}]})}));
+  await page.route('https://archive.org/metadata/otlaaly-french-index-arabic-content',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-french-index-arabic-content',title:'French index but Arabic contents',creator:'QA Author',language:['ara']},files:[{name:'__ia_thumb.jpg',size:'4096',format:'JPEG Thumb'}]})}));
   await page.route('https://archive.org/download/otlaaly-sequential-reader-smoke-book/page/n0.jpg',r=>r.fulfill({status:200,contentType:'image/png',body:pageImage}));
   await page.route('https://archive.org/download/otlaaly-sequential-reader-smoke-book/page/n1.jpg',r=>r.fulfill({status:200,contentType:'image/png',body:pageImage}));
   await page.route('https://archive.org/download/otlaaly-sequential-reader-smoke-book/page/n2.jpg',r=>r.fulfill({status:404,body:'not found'}));
@@ -118,6 +140,19 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.locator('#rimLibraryAddBookmark').click();
   await page.waitForFunction(()=>document.querySelector('#rimLibraryBookmarks').textContent.includes('موضع'));
   await page.locator('#rimLibraryReaderBack').click();
+  await page.locator('#rimLibraryLanguage').selectOption('fr');
+  await page.locator('#rimLibrarySearchInput').fill('');
+  await page.waitForFunction(()=>document.querySelectorAll('#rl148Rail-popular .rl148-book-card h4').length===1&&document.querySelector('#rl148Rail-popular .rl148-book-card h4')?.textContent==='Un livre écrit en français',null,{timeout:15000});
+  const frenchShelfTitles=await page.locator('#rl148Rail-popular .rl148-book-card h4').allTextContents();
+  assert.deepEqual(frenchShelfTitles,['Un livre écrit en français'],'French discovery must exclude bilingual, Arabic, and incorrectly tagged records');
+  assert.ok(archiveQueries.some(q=>q.includes('language:')&&/\\bfre\\b/i.test(q)),'discovery must send a French language filter to Internet Archive');
+  await page.locator('#rimLibrarySearchInput').fill('livre');
+  await page.waitForFunction(()=>document.querySelectorAll('#rimLibraryResults .rim-library-book h4').length===1&&document.querySelector('#rimLibraryResults .rim-library-book h4')?.textContent==='Un livre écrit en français',null,{timeout:15000});
+  const frenchSearchTitles=await page.locator('#rimLibraryResults .rim-library-book h4').allTextContents();
+  assert.deepEqual(frenchSearchTitles,['Un livre écrit en français'],'French search must reject Arabic translations and mixed-language records');
+  assert.ok(archiveQueries.some(q=>q.includes('language:')&&/\\bfre\\b/i.test(q)),'search must send a French language filter to Internet Archive');
+  assert.ok(openLibraryQueries.some(q=>q.includes('language:fre')),'Open Library search must filter to French editions, not just prefer French');
+  await page.locator('#rimLibrarySearchInput').fill('');
   const sequentialBook=page.locator('#rimLibraryResults .rim-library-book').nth(2);
   await sequentialBook.locator('button.primary').evaluate(b=>b.click());
   await page.locator('#rimLibraryReader').waitFor({state:'visible'});
