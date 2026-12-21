@@ -285,6 +285,7 @@ function bind(){
  if(ui.image)ui.image.addEventListener('dblclick',()=>zoom(state.scale<1.5?.25:-.25));
 }
 bind();
+bindSwipe();
 const api={openArchive,openBlob,close,retry,goToPage,getState:()=>['pages','sequential'].includes(state.mode)?({page:state.index+1,totalPages:state.mode==='pages'?state.pages.length:state.totalPages,kind:'archive',reader:state.mode}):base.getState(),canReadLicense:value=>base.canReadLicense(value)};
 window.rimPdfReaderV145=api;
 })();
