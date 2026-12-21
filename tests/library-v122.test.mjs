@@ -98,3 +98,23 @@ test('Open Library adds metadata only when an Internet Archive identifier is pre
  assert.match(source,/https:\/\/openlibrary\.org\/search\.json/);
  assert.match(source,/if\(!safeId\(rawId\)\|\|seen\.has\(rawId\)\)return/);
 });
+
+
+test('v148 library discovery builds curated shelves and starts from the mobile navigation path',()=>{
+ const discovery=read('scripts/otlaaly-library-discovery-v148.js'),css=read('otlaaly-library-discovery-v148.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
+ assert.doesNotThrow(()=>new Script(discovery));
+ for(const id of ['popular','literature','history','science','ideas','new'])assert.ok(discovery.includes("id:'"+id+"'"));
+ assert.ok(discovery.includes('document.addEventListener(\\'click\\'' )||discovery.includes("document.addEventListener('click'"));
+ assert.ok(discovery.includes("closest?.('[data-tab=\"library\"]')"));
+ assert.ok(discovery.includes('startBrowse()'));
+ assert.ok(discovery.includes('new IntersectionObserver'));
+ assert.ok(discovery.includes('rl148AllSentinel'));
+ assert.ok(html.includes('app-version\" content=\"148\"'));
+ assert.ok(html.includes('/scripts/otlaaly-library-discovery-v148.js?v=148'));
+ assert.ok(html.includes('/otlaaly-library-discovery-v148.css?v=148'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v148'"));
+ assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v148.js'"));
+ assert.ok(sw.includes("'/otlaaly-library-discovery-v148.css'"));
+ assert.ok(registration.includes("register('/sw.js?v=148'"));
+ assert.ok(css.includes('.rl148-rail')&&css.includes('.rl148-all-grid'));
+});
