@@ -84,6 +84,15 @@ test('offline saving uses the same open-licence policy and retains the local sto
  assert.ok(source.includes('f&&f.private'));assert.ok(source.includes('MAX=25*1024*1024'));
  assert.ok(source.includes('indexedDB.open'));assert.ok(source.includes('access-restricted-item'));assert.ok(source.includes('by-sa')||source.includes('by-nd'));
 });
+test('library discovery is infinite-scroll, language-strict, and shelves live in the menu',()=>{
+ const source=read('otlaaly-library-v122.js'),html=read('index.html');
+ assert.ok(source.includes('state.discovery'));
+ assert.ok(source.includes('new IntersectionObserver'));
+ assert.ok(source.includes('if(state.language&&language!==state.language)return'));
+ assert.ok(source.includes('item.language===state.language'));
+ assert.ok(html.includes('id="rimLibraryMenuButton"')&&html.includes('id="rimLibraryMenuPanel"'));
+ assert.ok(html.includes('data-library-shelf="rimLibraryRecent"'));
+});
 test('Open Library adds metadata only when an Internet Archive identifier is present',()=>{
  const source=read('otlaaly-library-v122.js');
  assert.match(source,/https:\/\/openlibrary\.org\/search\.json/);
