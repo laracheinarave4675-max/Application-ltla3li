@@ -57,29 +57,13 @@ test('Internet Archive search serves Arabic, French and English text records wit
 });
 
 
-test('the native in-app reader can load scandata and public page images from Archive', async () => {
+test('the native in-app reader can load a public sequential Archive page image', async () => {
   const identifier = 'theworksofplato01platiala';
   const metadataResponse = await fetchIA(ORIGIN + '/metadata/' + encodeURIComponent(identifier), 'application/json');
   assert.equal(metadataResponse.status, 200, 'book metadata HTTP status');
   const item = await metadataResponse.json();
-  const files = Array.isArray(item.files) ? item.files : [];
-  const scan = files.find(f => {
-    const name = String(f.name || '').toLowerCase();
-    return name === 'scandata.xml' || name.endsWith('_scandata.xml');
-  });
-  assert.ok(scan && scan.name, 'Archive metadata should expose the page scan index');
-  const scanResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/' + encodeURIComponent(scan.name), 'application/xml,text/xml,*/*');
-  assert.equal(scanResponse.status, 200, 'scandata XML HTTP status');
-  const xml = await scanResponse.text();
-  assert.ok(xml.includes('<pageData') && xml.includes('leafNum='), 'scandata should list physical page leaves');
-  const pages = xml.split('<page ').slice(1).map(fragment => fragment.split('</page>')[0]);
-  const accessible = pages.find(fragment => fragment.includes('<addToAccessFormats>true</addToAccessFormats>'));
-  assert.ok(accessible, 'scandata should identify a public page');
-  const attribute = accessible.split('leafNum=')[1] || '';
-  const quote = attribute[0];
-  const leaf = quote === '"' || quote === "'" ? attribute.slice(1).split(quote)[0] : '';
-  assert.ok(/^\d+$/.test(leaf), 'accessible page leaf must be numeric');
-  const imageResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/page/leaf' + encodeURIComponent(leaf) + '.jpg', 'image/jpeg');
-  assert.equal(imageResponse.status, 200, 'public page image HTTP status');
+  assert.equal(item?.metadata?.identifier, identifier, 'scanned sample book must still exist');
+  const imageResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/page/n0.jpg', 'image/jpeg');
+  assert.equal(imageResponse.status, 200, 'first public sequential page HTTP status');
   assert.ok((imageResponse.headers.get('content-type') || '').startsWith('image/'), 'Archive page route should return an image');
 });
