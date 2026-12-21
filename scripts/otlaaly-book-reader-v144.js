@@ -6,7 +6,7 @@ if(!base)return;
 const $=id=>document.getElementById(id);
 const IA='https://archive.org';
 const ui={stage:$('rimLibraryPdfViewport'),canvas:$('rimLibraryPdfCanvas'),image:$('rimLibraryBookPageImage'),page:$('rimLibraryPageInput'),total:$('rimLibraryPageCount'),prev:$('rimLibraryPreviousPage'),next:$('rimLibraryNextPage'),zoomOut:$('rimLibraryZoomOut'),zoomIn:$('rimLibraryZoomIn'),zoom:$('rimLibraryZoomValue'),fit:$('rimLibraryFitWidth'),loading:$('rimLibraryReaderLoading'),loadingTitle:$('rimLibraryReaderLoadingTitle'),loadingDetail:$('rimLibraryReaderLoadingDetail'),retry:$('rimLibraryReaderRetry'),progress:$('rimLibraryProgress'),offline:$('rimLibraryOfflineSave'),license:$('rimLibraryReaderLicense')};
-const state={mode:'idle',book:null,pages:[],manifest:null,index:0,scale:1,token:0,readySent:false,currentUrl:null};
+const state={mode:'idle',book:null,pages:[],manifest:null,index:0,totalPages:0,endReached:false,scale:1,token:0,readySent:false,currentUrl:null};
 const tr=(ar,fr)=>String(window.rimLanguage||document.documentElement.lang||'ar').toLowerCase().startsWith('fr')?fr:ar;
 function safeId(id){return typeof id==='string'&&/^[A-Za-z0-9._-]{1,120}$/.test(id)}
 function yes(v){return v===true||v===1||/^(true|1|yes)$/i.test(String(v||''))}
@@ -63,37 +63,45 @@ function scandataFile(files){
 }
 function pageUrl(id,page,legacy){
  const index=Number(page&&page.index)||0,leaf=String(page&&page.leaf||'');
- const spec=legacy?'n'+index:'leaf'+leaf;
+ const spec=leaf?(legacy?'n'+index:'leaf'+leaf):'n'+index;
  return IA+'/download/'+encodeURIComponent(id)+'/page/'+spec+'.jpg';
 }
 function syncControls(){
- const n=state.pages.length,p=state.index+1;
- if(ui.page){ui.page.min='1';ui.page.max=String(n);ui.page.value=String(p)}
- if(ui.total)ui.total.textContent=String(n);
+ const n=state.mode==='pages'?state.pages.length:state.totalPages,p=state.index+1;
+ if(ui.page){ui.page.min='1';if(n)ui.page.max=String(n);else ui.page.removeAttribute('max');ui.page.value=String(p)}
+ if(ui.total)ui.total.textContent=n?String(n):'—';
  if(ui.prev)ui.prev.disabled=p<=1;
- if(ui.next)ui.next.disabled=p>=n;
+ if(ui.next)ui.next.disabled=state.endReached||(n>0&&p>=n);
  if(ui.zoom)ui.zoom.textContent=Math.round(state.scale*100)+'%';
  if(ui.offline)ui.offline.hidden=true;
 }
 function firePage(){
- if(!state.book||!state.pages.length)return;
- const p=state.index+1;
- window.dispatchEvent(new CustomEvent('rimLibraryPdfPageChanged',{detail:{kind:'archive',bookId:state.book.id,page:p,totalPages:state.pages.length}}));
- if(ui.progress)ui.progress.textContent=tr('الصفحة '+p+' من '+state.pages.length,'Page '+p+' sur '+state.pages.length);
+ if(!state.book)return;
+ const p=state.index+1,total=state.mode==='pages'?state.pages.length:state.totalPages;
+ window.dispatchEvent(new CustomEvent('rimLibraryPdfPageChanged',{detail:{kind:'archive',bookId:state.book.id,page:p,totalPages:total||0}}));
+ if(ui.progress)ui.progress.textContent=total?tr('الصفحة '+p+' من '+total,'Page '+p+' sur '+total):tr('الصفحة '+p,'Page '+p);
 }
 function fireReady(){
  if(state.readySent)return;
  state.readySent=true;
- window.dispatchEvent(new CustomEvent('rimLibraryPdfDocumentReady',{detail:{kind:'archive',book:Object.assign({},state.book),page:state.index+1,totalPages:state.pages.length}}));
+ const total=state.mode==='pages'?state.pages.length:state.totalPages;
+ window.dispatchEvent(new CustomEvent('rimLibraryPdfDocumentReady',{detail:{kind:'archive',book:Object.assign({},state.book),page:state.index+1,totalPages:total||0}}));
 }
 function preloadNext(){
+ if(!['pages','sequential'].includes(state.mode))return;
  const next=state.pages[state.index+1];if(!next||!state.book)return;
  const img=new Image();img.src=pageUrl(state.book.id,next,false);
 }
 function renderPage(){
- if(state.mode!=='pages'||!state.book||!ui.image||!state.pages.length)return;
- state.index=Math.max(0,Math.min(state.pages.length-1,state.index));
- const token=++state.token,page=state.pages[state.index],id=state.book.id;
+ if(!['pages','sequential'].includes(state.mode)||!state.book||!ui.image)return;
+ if(state.mode==='pages'){
+  if(!state.pages.length)return;
+  state.index=Math.max(0,Math.min(state.pages.length-1,state.index));
+ }else{
+  state.index=Math.max(0,Number(state.index)||0);
+  if(state.totalPages)state.index=Math.min(state.totalPages-1,state.index);
+ }
+ const token=++state.token,page=state.mode==='pages'?state.pages[state.index]:{leaf:null,index:state.index},id=state.book.id;
  ui.image.hidden=false;ui.image.alt=(state.book.title||tr('صفحة من الكتاب','Page du livre'))+' — '+(state.index+1);
  ui.image.style.width=Math.round(state.scale*100)+'%';
  ui.image.style.maxWidth='none';
@@ -107,24 +115,38 @@ function renderPage(){
   if(token!==state.token||usedFallback)return;
   usedFallback=true;ui.image.src=pageUrl(id,page,true);
  };
+ const noPage=()=>{
+  if(token!==state.token)return;
+  if(state.mode==='sequential'&&state.index>0){
+   state.endReached=true;state.totalPages=state.index;state.index=Math.max(0,state.index-1);renderPage();return;
+  }
+  showError(tr('مصدر الكتاب لم يوفّر صورة هذه الصفحة. أعد المحاولة أو جرّب صفحة أخرى.','La source ne fournit pas cette page. Réessayez ou choisissez une autre page.'));
+ };
  ui.image.onload=done;
  ui.image.onerror=()=>{
   if(token!==state.token)return;
-  if(!usedFallback){fallback();return}
+  if(page.leaf&&!usedFallback){fallback();return}
+  if(state.mode==='sequential'){noPage();return}
   showError(tr('مصدر الكتاب لم يوفّر صورة هذه الصفحة. أعد المحاولة أو جرّب صفحة أخرى.','La source ne fournit pas cette page. Réessayez ou choisissez une autre page.'));
  };
  ui.image.src=pageUrl(id,page,false);
 }
 async function openPages(book,meta,files,token){
+ let pages=[];
  const scan=scandataFile(files);
- if(!scan)throw Error('Archive did not expose a public scandata.xml index for this book');
- const name=String(scan.name||'');
- const xml=await textFile(IA+'/download/'+encodeURIComponent(book.id)+'/'+encodeURIComponent(name));
+ if(scan){
+  try{
+   const name=String(scan.name||'');
+   const xml=await textFile(IA+'/download/'+encodeURIComponent(book.id)+'/'+encodeURIComponent(name));
+   if(token!==state.token)return;
+   pages=parseScanData(xml);
+  }catch(error){console.info('[Otlaaly reader] scandata unavailable; using public sequential pages',error)}
+ }
  if(token!==state.token)return;
- const pages=parseScanData(xml);
- if(!pages.length)throw Error('No pages marked for public access in Archive scan data');
- state.mode='pages';state.book=Object.assign({},book,{licenseurl:meta&&meta.licenseurl||null});
- state.manifest=null;state.pages=pages;state.index=0;state.scale=1;state.readySent=false;
+ state.book=Object.assign({},book,{licenseurl:meta&&meta.licenseurl||null});
+ state.index=0;state.totalPages=0;state.endReached=false;state.scale=1;state.readySent=false;state.manifest=null;
+ if(pages.length){state.mode='pages';state.pages=pages;state.totalPages=pages.length}
+ else{state.mode='sequential';state.pages=[]}
  if(ui.canvas)ui.canvas.hidden=true;
  if(ui.image)ui.image.hidden=false;
  if(ui.license){
@@ -138,7 +160,7 @@ async function openPages(book,meta,files,token){
 async function openArchive(book){
  if(!book||!safeId(book.id)){showError(tr('معرّف الكتاب غير صالح.','Identifiant invalide.'));return}
  const token=++state.token;
- state.book=book;state.mode='opening';state.pages=[];state.index=0;state.scale=1;state.readySent=false;
+ state.book=book;state.mode='opening';state.pages=[];state.index=0;state.totalPages=0;state.endReached=false;state.scale=1;state.readySent=false;
  await base.close();
  if(ui.canvas)ui.canvas.hidden=false;
  if(ui.image){ui.image.hidden=true;ui.image.removeAttribute('src')}
@@ -171,41 +193,43 @@ async function openArchive(book){
  }
 }
 function goToPage(n){
- if(state.mode==='pages'){
+ if(state.mode==='pages'||state.mode==='sequential'){
   const p=Number(n);if(!Number.isFinite(p))return;
-  state.index=Math.max(0,Math.min(state.pages.length-1,Math.round(p)-1));renderPage();return;
+  const target=Math.max(0,Math.round(p)-1);
+  state.index=state.mode==='pages'?Math.min(state.pages.length-1,target):state.totalPages?Math.min(state.totalPages-1,target):target;
+  renderPage();return;
  }
  base.goToPage(n);
 }
 function close(){
- state.token++;state.mode='idle';state.book=null;state.pages=[];state.manifest=null;state.index=0;state.readySent=false;
+ state.token++;state.mode='idle';state.book=null;state.pages=[];state.manifest=null;state.index=0;state.totalPages=0;state.endReached=false;state.readySent=false;
  if(ui.image){ui.image.onload=null;ui.image.onerror=null;ui.image.hidden=true;ui.image.removeAttribute('src');ui.image.style.width='';}
  if(ui.canvas)ui.canvas.hidden=false;
  return base.close();
 }
 function retry(){
- if(state.mode==='pages'){renderPage();return}
+ if(state.mode==='pages'||state.mode==='sequential'){renderPage();return}
  if(state.mode==='opening'||state.mode==='idle'){if(state.book)return openArchive(state.book)}
  return base.retry();
 }
 function openBlob(book,blob,kind){
- state.token++;state.mode='pdf';state.book=book||null;state.pages=[];state.manifest=null;state.index=0;
+ state.token++;state.mode='pdf';state.book=book||null;state.pages=[];state.manifest=null;state.index=0;state.totalPages=0;state.endReached=false;
  if(ui.image){ui.image.hidden=true;ui.image.removeAttribute('src')}
  if(ui.canvas)ui.canvas.hidden=false;
  return base.openBlob(book,blob,kind);
 }
 function zoom(delta){
- if(state.mode!=='pages')return;
+ if(!['pages','sequential'].includes(state.mode))return;
  state.scale=Math.max(.55,Math.min(3.2,Math.round((state.scale+delta)*100)/100));renderPage();
 }
 function fit(){
- if(state.mode!=='pages')return;
+ if(!['pages','sequential'].includes(state.mode))return;
  state.scale=1;if(ui.stage)ui.stage.scrollTo({top:0,left:0,behavior:'smooth'});renderPage();
 }
 function bind(){
- if(ui.prev)ui.prev.addEventListener('click',()=>{if(state.mode==='pages')goToPage(state.index)});
- if(ui.next)ui.next.addEventListener('click',()=>{if(state.mode==='pages')goToPage(state.index+2)});
- if(ui.page){ui.page.addEventListener('change',()=>{if(state.mode==='pages')goToPage(ui.page.value)});ui.page.addEventListener('keydown',e=>{if(state.mode==='pages'&&e.key==='Enter'){e.preventDefault();goToPage(ui.page.value)}})}
+ if(ui.prev)ui.prev.addEventListener('click',()=>{if(['pages','sequential'].includes(state.mode))goToPage(state.index)});
+ if(ui.next)ui.next.addEventListener('click',()=>{if(['pages','sequential'].includes(state.mode))goToPage(state.index+2)});
+ if(ui.page){ui.page.addEventListener('change',()=>{if(['pages','sequential'].includes(state.mode))goToPage(ui.page.value)});ui.page.addEventListener('keydown',e=>{if(['pages','sequential'].includes(state.mode)&&e.key==='Enter'){e.preventDefault();goToPage(ui.page.value)}})}
  if(ui.zoomIn)ui.zoomIn.addEventListener('click',()=>zoom(.15));
  if(ui.zoomOut)ui.zoomOut.addEventListener('click',()=>zoom(-.15));
  if(ui.fit)ui.fit.addEventListener('click',fit);
@@ -213,6 +237,6 @@ function bind(){
  if(ui.image)ui.image.addEventListener('dblclick',()=>zoom(state.scale<1.5?.25:-.25));
 }
 bind();
-const api={openArchive,openBlob,close,retry,goToPage,getState:()=>state.mode==='pages'?({page:state.index+1,totalPages:state.pages.length,kind:'archive',reader:'pages'}):base.getState(),canReadLicense:value=>base.canReadLicense(value)};
+const api={openArchive,openBlob,close,retry,goToPage,getState:()=>['pages','sequential'].includes(state.mode)?({page:state.index+1,totalPages:state.mode==='pages'?state.pages.length:state.totalPages,kind:'archive',reader:state.mode}):base.getState(),canReadLicense:value=>base.canReadLicense(value)};
 window.rimPdfReaderV144=api;
 })();
