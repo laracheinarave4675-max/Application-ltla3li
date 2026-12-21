@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#075b45"><meta name="app-version" content="146"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
+<meta name="theme-color" content="#075b45"><meta name="app-version" content="147"><meta name="description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات">
 <meta property="og:type" content="website"><meta property="og:site_name" content="اطلعلي"><meta property="og:title" content="اطلعلي — مجتمعنا في مكان واحد"><meta property="og:description" content="اطلعلي — مجتمع موريتاني يجمع التواصل والمنتجات والأماكن والخدمات"><meta property="og:locale" content="ar_AR"><meta name="twitter:card" content="summary">
 <link rel="manifest" href="/manifest.webmanifest"><title>اطلعلي | مجتمعنا في مكان واحد</title>
 <style>
@@ -1206,24 +1206,29 @@ html[data-theme="dark"] .rim-sticker-choice-v50{background:#253447}
           <button type="button" data-library-query="أدب عربي">أدب عربي</button>
         </div>
       </div>
-      <div id="rimLibraryStatus" class="rim-library-status" role="status" aria-live="polite" data-state="info">ابدأ بكتابة عنوان أو اسم مؤلف، وستظهر النتائج تلقائيًا.</div>
+      <div class="rim-library-tools-row">
+        <button id="rimLibraryMenuButton" class="ghost rim-library-menu-button" type="button" aria-expanded="false" aria-controls="rimLibraryMenuPanel">••• <span>رفوفي</span></button>
+      </div>
+      <div id="rimLibraryMenuPanel" class="rim-library-menu-panel" hidden>
+        <div class="rim-library-menu-title">مكتبتي الشخصية</div>
+        <button type="button" data-library-shelf="rimLibraryRecent">آخر ما قرأت · متابعة القراءة</button>
+        <button type="button" data-library-shelf="rimLibrarySaved">الكتب المحفوظة</button>
+        <button type="button" data-library-shelf="rimLibraryBookmarks">علاماتي المرجعية</button>
+        <button type="button" data-library-shelf="rimLibraryOffline">الكتب دون اتصال</button>
+        <section><div class="rim-library-section-head"><h3>متابعة القراءة</h3><small>آخر كتب فتحتها</small></div><div id="rimLibraryRecent" class="rim-library-state-list"></div></section>
+        <section><div class="rim-library-section-head"><h3>رفوفي المحفوظة</h3><small>كتب تريد العودة إليها</small></div><div id="rimLibrarySaved" class="rim-library-saved"></div></section>
+        <section><div class="rim-library-section-head"><h3>علاماتي المرجعية</h3><small>مواضع حفظتها داخل الكتب</small></div><div id="rimLibraryBookmarks" class="rim-library-state-list"></div></section>
+        <section><div class="rim-library-section-head"><h3>القراءة دون اتصال</h3><small>نسخ مسموح بحفظها على هذا الجهاز</small></div><div id="rimLibraryOffline" class="rim-library-state-list"></div></section>
+      </div>
+      <div id="rimLibraryStatus" class="rim-library-status" role="status" aria-live="polite" data-state="info">تُعرض الكتب باللغة المختارة. مرّر إلى الأسفل لاكتشاف المزيد.</div>
     </section>
 
     <div class="rim-library-section-head">
-      <h3>نتائج البحث</h3>
+      <h3>استكشف الكتب</h3>
       <small id="rimLibraryResultMeta">بانتظار عبارة البحث</small>
     </div>
     <div id="rimLibraryResults" class="rim-library-results"></div>
     <button id="rimLibraryLoadMore" class="ghost rim-library-load-more" type="button" hidden>عرض المزيد</button>
-
-    <div class="rim-library-section-head"><h3>رفوفي المحفوظة</h3><small>كتب تريد العودة إليها</small></div>
-    <div id="rimLibrarySaved" class="rim-library-saved"></div>
-    <div class="rim-library-section-head"><h3>متابعة القراءة</h3><small>آخر كتب فتحتها</small></div>
-    <div id="rimLibraryRecent" class="rim-library-state-list"></div>
-    <div class="rim-library-section-head"><h3>علاماتي المرجعية</h3><small>مواضع حفظتها داخل الكتب</small></div>
-    <div id="rimLibraryBookmarks" class="rim-library-state-list"></div>
-    <div class="rim-library-section-head"><h3>القراءة دون اتصال</h3><small>نسخ مسموح بحفظها على هذا الجهاز</small></div>
-    <div id="rimLibraryOffline" class="rim-library-state-list"></div>
 
     <section class="rim-library-private">
       <div class="rim-library-section-head"><h3>ملفاتي الخاصة</h3></div>
@@ -1392,4 +1397,4 @@ html[data-theme="dark"] .rim-chat-audio-v66,html[data-theme="dark"] .rim-chat-fi
 <script src="/scripts/chat-profile-preview-v90.js"></script>
 
 <script id="rim-navigation-layer-fix-v82" src="/scripts/navigation-layer-fix-v90.js"></script>
-<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script id="rim-product-experience-v133" src="/scripts/product-experience-v133.js?v=133" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><script src="/scripts/moderation-console-v93.js"></script><script src="/otlaaly-identity-v94.js" defer></script><script src="/otlaaly-repost-v96.js" defer></script><script src="/otlaaly-explore-v97.js" defer></script><script src="/otlaaly-pages-v98.js" defer></script><script src="/otlaaly-groups-hub-v99.js?v=139" defer></script><script src="/otlaaly-message-tools-v100.js" defer></script><script src="/otlaaly-saver-v101.js" defer></script><script src="/otlaaly-social-v103.js?v=121" defer></script><script src="/otlaaly-chat-prefs-v107.js" defer></script><script src="/otlaaly-post-menu-v108.js" defer></script><script src="/otlaaly-calls-v108.js" defer></script><script src="/otlaaly-message-menu-v109.js" defer></script><script src="/otlaaly-follow-v110.js?v=121" defer></script><script src="/otlaaly-comments-v110.js?v=121" defer></script><script src="/otlaaly-group-access-v117.js?v=121" defer></script><script src="/otlaaly-reactions-v118.js?v=139" defer></script><script src="/otlaaly-quotes-v118.js?v=121" defer></script><script src="/otlaaly-story-views-v118.js?v=139" defer></script><script src="/otlaaly-repost-feed-v119.js?v=121" defer></script><script src="/otlaaly-audience-v120.js?v=121" defer></script><script src="/otlaaly-push-v121.js?v=121" defer></script><script src="/otlaaly-library-v122.js?v=146" defer></script><script src="/otlaaly-library-state-v126.js?v=146" defer></script><link rel="stylesheet" href="/otlaaly-book-reader-v146.css?v=146"><script src="/scripts/otlaaly-pdf-reader-v143.js?v=146" defer></script><script src="/scripts/otlaaly-book-reader-v146.js?v=146" defer></script></body></html>
+<script src="/otlaaly-recovery-v84.js" defer></script><script src="/messenger-v85.js" defer></script><script src="/messenger-v86.js" defer></script><script id="rim-product-experience-v133" src="/scripts/product-experience-v133.js?v=133" defer></script><script src="/messenger-emoji-data-v89.js" defer></script><script src="/messenger-emoji-v88.js" defer></script><script src="/scripts/moderation-console-v93.js"></script><script src="/otlaaly-identity-v94.js" defer></script><script src="/otlaaly-repost-v96.js" defer></script><script src="/otlaaly-explore-v97.js" defer></script><script src="/otlaaly-pages-v98.js" defer></script><script src="/otlaaly-groups-hub-v99.js?v=139" defer></script><script src="/otlaaly-message-tools-v100.js" defer></script><script src="/otlaaly-saver-v101.js" defer></script><script src="/otlaaly-social-v103.js?v=121" defer></script><script src="/otlaaly-chat-prefs-v107.js" defer></script><script src="/otlaaly-post-menu-v108.js" defer></script><script src="/otlaaly-calls-v108.js" defer></script><script src="/otlaaly-message-menu-v109.js" defer></script><script src="/otlaaly-follow-v110.js?v=121" defer></script><script src="/otlaaly-comments-v110.js?v=121" defer></script><script src="/otlaaly-group-access-v117.js?v=121" defer></script><script src="/otlaaly-reactions-v118.js?v=139" defer></script><script src="/otlaaly-quotes-v118.js?v=121" defer></script><script src="/otlaaly-story-views-v118.js?v=139" defer></script><script src="/otlaaly-repost-feed-v119.js?v=121" defer></script><script src="/otlaaly-audience-v120.js?v=121" defer></script><script src="/otlaaly-push-v121.js?v=121" defer></script><script src="/otlaaly-library-v122.js?v=147" defer></script><script src="/otlaaly-library-state-v126.js?v=147" defer></script><link rel="stylesheet" href="/otlaaly-book-reader-v146.css?v=147"><script src="/scripts/otlaaly-pdf-reader-v143.js?v=147" defer></script><script src="/scripts/otlaaly-book-reader-v146.js?v=147" defer></script></body></html>
