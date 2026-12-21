@@ -88,9 +88,21 @@ function fireReady(){
  window.dispatchEvent(new CustomEvent('rimLibraryPdfDocumentReady',{detail:{kind:'archive',book:Object.assign({},state.book),page:state.index+1,totalPages:total||0}}));
 }
 function preloadNext(){
- if(!['pages','sequential'].includes(state.mode))return;
- const next=state.pages[state.index+1];if(!next||!state.book)return;
- const img=new Image();img.src=pageUrl(state.book.id,next,false);
+ if(!state.book||state.endReached)return;
+ if(state.mode==='pages'){
+  const next=state.pages[state.index+1];if(!next)return;
+  const img=new Image();img.src=pageUrl(state.book.id,next,false);return;
+ }
+ if(state.mode==='sequential'){
+  const checkedIndex=state.index+1,token=state.token,id=state.book.id;
+  const img=new Image();
+  img.onload=()=>{};
+  img.onerror=()=>{
+   if(state.mode!=='sequential'||state.token!==token||!state.book||state.book.id!==id||state.index+1!==checkedIndex)return;
+   state.endReached=true;state.totalPages=checkedIndex;syncControls();firePage();
+  };
+  img.src=pageUrl(id,{leaf:null,index:checkedIndex},false);
+ }
 }
 function renderPage(){
  if(!['pages','sequential'].includes(state.mode)||!state.book||!ui.image)return;
