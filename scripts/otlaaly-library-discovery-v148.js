@@ -8,6 +8,16 @@ const LANG={
  fr:{query:'(fre OR fra OR fr OR French)',label:'Français'},
  en:{query:'(eng OR en OR English)',label:'English'}
 };
+const SEARCH_TERMS={
+ popular:{ar:'كتب',fr:'livres',en:'books'},
+ literature:{ar:'روايات',fr:'romans',en:'fiction'},
+ history:{ar:'تاريخ',fr:'histoire',en:'history'},
+ science:{ar:'علوم',fr:'sciences',en:'science'},
+ ideas:{ar:'فلسفة',fr:'philosophie',en:'philosophy'},
+ new:{ar:'كتب جديدة',fr:'nouveautés',en:'new books'},
+ biography:{ar:'سيرة',fr:'biographie',en:'biography'},
+ poetry:{ar:'شعر',fr:'poésie',en:'poetry'}
+};
 const shelves=[
  {id:'popular',title:'الأكثر رواجاً',subtitle:'كتب يكثر الوصول إليها في فهرس الكتب',topic:'',sort:'downloads desc',rows:10},
  {id:'literature',title:'الأدب والروايات',subtitle:'روايات وأعمال أدبية من عصور مختلفة',topic:'(subject:fiction OR subject:literature OR subject:novel OR subject:poetry)',sort:'downloads desc',rows:10},
@@ -97,7 +107,7 @@ function loadingCards(target,count){
 }
 function sectionMarkup(item){
  return '<section class="rl148-shelf" id="rl148Shelf-'+item.id+'" data-rl148-shelf="'+item.id+'">'+
-  '<div class="rl148-section-head"><div><h3>'+item.title+'</h3><p>'+item.subtitle+'</p></div><button type="button" data-rl148-search="'+({popular:'كتب',literature:'روايات',history:'تاريخ',science:'علوم',ideas:'فلسفة',new:'كتب جديدة'})[item.id]+'">اكتشف</button></div>'+
+  '<div class="rl148-section-head"><div><h3>'+item.title+'</h3><p>'+item.subtitle+'</p></div><button type="button" data-rl148-search-key="'+item.id+'">اكتشف</button></div>'+
   '<div class="rl148-rail" id="rl148Rail-'+item.id+'"><div class="rl148-loading-note">نجهّز هذا الرف…</div></div></section>';
 }
 function buildHome(host,searchWrap){
@@ -109,13 +119,13 @@ function buildHome(host,searchWrap){
    '<div class="rl148-hero-art" aria-hidden="true"><i class="rl148-book-one"></i><i class="rl148-book-two"></i><i class="rl148-book-three"></i><span>اقرأ<br>واكتشف</span></div>'+
   '</section>'+
   '<nav class="rl148-category-nav" aria-label="موضوعات المكتبة">'+
-   '<button class="active" type="button" data-rl148-search="كتب">الكل</button>'+
-   '<button type="button" data-rl148-search="روايات">روايات وأدب</button>'+
-   '<button type="button" data-rl148-search="تاريخ">تاريخ</button>'+
-   '<button type="button" data-rl148-search="فلسفة">فلسفة</button>'+
-   '<button type="button" data-rl148-search="علوم">علوم</button>'+
-   '<button type="button" data-rl148-search="سيرة">سير وشخصيات</button>'+
-   '<button type="button" data-rl148-search="شعر">شعر</button>'+
+   '<button class="active" type="button" data-rl148-search-key="all">الكل</button>'+
+   '<button type="button" data-rl148-search-key="literature">روايات وأدب</button>'+
+   '<button type="button" data-rl148-search-key="history">تاريخ</button>'+
+   '<button type="button" data-rl148-search-key="ideas">فلسفة</button>'+
+   '<button type="button" data-rl148-search-key="science">علوم</button>'+
+   '<button type="button" data-rl148-search-key="biography">سير وشخصيات</button>'+
+   '<button type="button" data-rl148-search-key="poetry">شعر</button>'+
   '</nav>'+
   '<div class="rl148-editorial"><span>دليلك إلى المعرفة</span><strong>من الروايات الخالدة إلى أحدث ما أضيف للفهرس</strong><small>رفوف متنوعة تتجدد مع كل زيارة.</small></div>'+
   shelves.map(sectionMarkup).join('')+
@@ -147,14 +157,16 @@ function showMode(){
  if(status&&!searching)status.textContent='استكشف رفوف المكتبة، واختر موضوعاً أو اكتب عنواناً للبحث.';
  if(!searching&&state.started)loadAllIfNeeded();
 }
-function searchFor(query){
+function searchFor(key){
  const input=$('rimLibrarySearchInput');if(!input)return;
+ const language=selectedLanguage()||(window.rimLanguage==='fr'?'fr':window.rimLanguage==='en'?'en':'ar');
+ const query=Object.prototype.hasOwnProperty.call(SEARCH_TERMS,key)?(SEARCH_TERMS[key][language]||SEARCH_TERMS[key].en||''):String(key||'');
  input.value=query;showMode();window.rimLibraryV122?.scheduleSearch();
 }
 function bindHomeEvents(home){
  home.addEventListener('click',event=>{
-  const search=event.target.closest('[data-rl148-search]');
-  if(search){searchFor(search.getAttribute('data-rl148-search')||'');return}
+  const search=event.target.closest('[data-rl148-search-key]');
+  if(search){searchFor(search.getAttribute('data-rl148-search-key')||'');return}
   const jump=event.target.closest('[data-rl148-scroll]');
   if(jump){document.querySelector(jump.getAttribute('data-rl148-scroll'))?.scrollIntoView({behavior:'smooth',block:'start'});return}
  });
