@@ -15,7 +15,7 @@ test('the book reader is a same-origin PDF canvas, not a third-party iframe',()=
  assert.doesNotMatch(source,/rimLibraryReaderFrame|rimLibraryLocalPdfFrame|\/embed\//);
  assert.doesNotMatch(html,/<iframe[^>]+rimLibraryReader|id="rimLibraryReaderFrame"|id="rimLibraryLocalPdfFrame"/i);
  assert.ok(html.includes('id="rimLibraryPdfCanvas"'));assert.ok(html.includes('id="rimLibraryBookPageImage"'));
- assert.ok(native.includes('BookReaderJSON.php'));assert.ok(native.includes('BookReaderImages.php'));assert.ok(native.includes('function openPages('));assert.ok(native.includes('function openArchive('));
+ assert.ok(native.includes('scandata.xml'));assert.ok(native.includes('addtoaccessformats'));assert.ok(native.includes('function parseScanData('));assert.ok(native.includes("'/page/'+spec+'.jpg"));assert.ok(native.includes('function openArchive('));
  assert.doesNotMatch(native,/iframe|rimLibraryReaderFrame/);
  assert.ok(reader.includes("ENGINE='/vendor/pdfjs/pdf.mjs'"));
  assert.ok(reader.includes("WORKER='/vendor/pdfjs/pdf.worker.mjs'"));
