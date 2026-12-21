@@ -4,6 +4,7 @@
 const $=id=>document.getElementById(id);
 const state={page:1,query:'',language:'',discovery:false,loading:false,items:[],reader:null,readerUrl:null,readerLoadToken:0,readerLoadTimer:null,readerSettleTimer:null,localUrl:null,controller:null,requestId:0,debounceTimer:null,chromeTimer:null,previousScroll:0};
 let ACTIVE_LIBRARY_USER='guest';
+let discoveryObserver=null;
 const STORAGE_KEY='rim_library_saved_v122';
 const scopedStorageKey=()=>STORAGE_KEY+'_v126_'+ACTIVE_LIBRARY_USER;
 function setLibraryUserScope(userId){ACTIVE_LIBRARY_USER=userId&&typeof userId==='string'?userId:'guest';try{const key='rim_library_saved_v122_migrated_v126';if(!localStorage.getItem(key)){const old=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');if(Array.isArray(old)&&old.length&&!localStorage.getItem(scopedStorageKey()))localStorage.setItem(scopedStorageKey(),JSON.stringify(old.slice(0,200)));localStorage.setItem(key,'1')}}catch(_){}}
@@ -121,9 +122,12 @@ function cancelPendingSearch(){
 function scheduleSearch(){
  if(state.debounceTimer)clearTimeout(state.debounceTimer);
  const query=$('rimLibrarySearchInput').value.trim();
+ if(!query){
+  cancelPendingSearch();state.discovery=true;search(true);return;
+ }
  if(query.length<2){
-  cancelPendingSearch();$('rimLibraryLoadMore').hidden=true;setResultMeta('بانتظار عبارة البحث');
-  status('اكتب كلمتين أو أكثر من حروف البحث، أو اختر موضوعًا مقترحًا.','info');
+  cancelPendingSearch();$('rimLibraryLoadMore').hidden=true;setResultMeta('اكتب حرفين على الأقل');
+  status('اكتب حرفين على الأقل للبحث، أو امسح العبارة لاستكشاف الكتب.','info');
   $('rimLibraryResults').replaceChildren();return;
  }
  if(state.controller){state.controller.abort();state.controller=null}
@@ -183,7 +187,7 @@ async function search(reset){
   renderResults([],false);status('تعذر الاتصال بفهرس الكتب الآن. تحقق من اتصالك ثم أعد المحاولة.','error');setResultMeta('لم تكتمل عملية البحث');
   console.warn('Library search failed',error);
  }finally{
-  if(requestId===state.requestId){state.loading=false;state.controller=null;$('rimLibrarySearchButton').disabled=false;$('rimLibraryLoadMore').disabled=false}
+  if(requestId===state.requestId){state.loading=false;state.controller=null;$('rimLibrarySearchButton').disabled=false;$('rimLibraryLoadMore').disabled=false;if(discoveryObserver&&!$('rimLibraryLoadMore').hidden){discoveryObserver.unobserve($('rimLibraryLoadMore'));discoveryObserver.observe($('rimLibraryLoadMore'));}}
  }
 }
 
@@ -255,7 +259,7 @@ function bind(){
  $('rimLibraryLanguage').value=readerLanguage();
  $('rimLibraryLanguage').addEventListener('change',()=>{state.discovery=!$('rimLibrarySearchInput').value.trim();search(true)});
  $('rimLibraryLoadMore').addEventListener('click',()=>{state.page++;search(false)});
- const loadMoreObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&state.discovery&&!state.loading&&!$('rimLibraryLoadMore').hidden){state.page++;search(false)}},{rootMargin:'500px 0px'}):null;if(loadMoreObserver)loadMoreObserver.observe($('rimLibraryLoadMore'));
+ discoveryObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)&&state.discovery&&!state.loading&&!$('rimLibraryLoadMore').hidden){state.page++;search(false)}},{rootMargin:'500px 0px'}):null;if(discoveryObserver)discoveryObserver.observe($('rimLibraryLoadMore'));
  $('rimLibraryReaderBack').addEventListener('click',closeReader);
  $('rimLibraryReaderRetry').addEventListener('click',retryReader);
  $('rimLibraryReaderReveal').addEventListener('click',readerActivity);
