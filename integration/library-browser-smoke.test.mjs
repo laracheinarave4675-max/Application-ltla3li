@@ -76,6 +76,9 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   assert.equal(await page.evaluate(()=>window.rimPdfReaderV146.canReadLicense('https://creativecommons.org/licenses/by-nc/4.0/')),false);
   assert.equal(await page.evaluate(()=>window.rimPdfReaderV146.canReadLicense('ftp://creativecommons.org/licenses/by/4.0/')),false);
   await page.addStyleTag({content:'html{scroll-behavior:auto!important}*,*:before,*:after{animation:none!important;transition:none!important}'});
+  await page.waitForFunction(()=>window.rimLibraryDiscoveryV153?.getState().started===true,null,{timeout:20000});
+  await page.waitForFunction(()=>window.rimLibraryDiscoveryV153?.getState().cacheWrites>0,null,{timeout:25000});
+  assert.equal(await page.locator('#rimLibraryExploreHomeV148').count(),1,'discovery should be prepared before the user opens the library');
   await page.locator('#bottomNav button[data-tab="library"]').click();await page.locator('#rimLibrarySearchInput').waitFor({state:'visible'});
   await page.locator('#rimLibraryExploreHomeV148').waitFor({state:'visible',timeout:8000});
   await page.waitForFunction(()=>document.querySelectorAll('#rimLibraryExploreHomeV148 .rl148-book-card').length>0,null,{timeout:10000});
