@@ -376,6 +376,6 @@ function bind(){
  renderSaved();
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bind,{once:true});else bind();
-window.rimLibraryV122={normalize,validEmbedUrl,safeId,readSaved,scheduleSearch,closeReader,retryReader,setReaderLoading,openArchive,toggleSaved,hydrateSaved,setLibraryUserScope,openOfflineBlob,getState};
+window.rimLibraryV122={normalize,validEmbedUrl,safeId,readSaved,scheduleSearch,closeReader,retryReader,setReaderLoading,openArchive,toggleSaved,hydrateSaved,setLibraryUserScope,openOfflineBlob,getState,languageCodes,exactLanguage,hasLanguage};
 window.rimLibraryV124=window.rimLibraryV122;
 })();
