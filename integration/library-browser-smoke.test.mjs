@@ -28,7 +28,8 @@ async function swipe(page, selector, x0, x1, y0=220, y1=220){
 }
 
 test('catalogue and personal PDFs use the first-party canvas reader with navigation and bookmarks',async()=>{
- const browser=await chromium.launch({headless:true}),context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),page=await context.newPage(),pdf=makePdf(),data='data:application/pdf;base64,'+pdf.toString('base64');
+ const browser=await chromium.launch({headless:true}),context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),page=await context.newPage(),pdf=makePdf(),data='data:application/pdf;base64,'+pdf.toString('base64'),browserErrors=[],failedRequests=[];
+ page.on('pageerror',error=>browserErrors.push(error.message));page.on('requestfailed',request=>failedRequests.push({url:request.url(),error:request.failure()?.errorText}));
  try{
   await page.addInitScript(value=>localStorage.setItem('rim_pdfs',JSON.stringify([{name:'Local PDF QA Sample.pdf',data:value}])),data);
   await page.route('https://archive.org/advancedsearch.php**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({response:{numFound:3,docs:[{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',creator:'QA Author',language:['ara'],year:2024,mediatype:'texts'},{identifier:'otlaaly-image-reader-smoke-book',title:'Otlaaly Image Reader Smoke Test Book',creator:'Archive QA Author',language:['ara'],year:2023,mediatype:'texts'},{identifier:'otlaaly-sequential-reader-smoke-book',title:'Otlaaly Sequential Reader Smoke Test Book',creator:'Archive QA Author',language:['ara'],year:2022,mediatype:'texts'}]}})}));
@@ -46,6 +47,9 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.route('https://archive.org/download/otlaaly-sequential-reader-smoke-book/page/n2.jpg',r=>r.fulfill({status:404,body:'not found'}));
   await page.route('https://archive.org/services/img/**',r=>r.fulfill({status:404,body:''}));
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>!!window.rimPdfReaderV145,{timeout:8000}).catch(()=>{});
+  const readerDiagnostics=await page.evaluate(()=>({native:!!window.rimPdfReaderV145,pdf:!!window.rimPdfReaderV143,readerScripts:Array.from(document.scripts).map(s=>s.src).filter(s=>s.includes('reader'))}));
+  assert.ok(readerDiagnostics.native,'native reader v145 did not initialize: '+JSON.stringify({readerDiagnostics,browserErrors,failedRequests}));
   assert.deepEqual(await page.evaluate(()=>['https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/licenses/by-sa/4.0/','https://creativecommons.org/licenses/by-nd/4.0/','https://creativecommons.org/publicdomain/zero/1.0/'].map(x=>window.rimPdfReaderV145.canReadLicense(x))),[true,true,true,true]);
   assert.equal(await page.evaluate(()=>window.rimPdfReaderV145.canReadLicense('https://creativecommons.org/licenses/by-nc/4.0/')),false);
   assert.equal(await page.evaluate(()=>window.rimPdfReaderV145.canReadLicense('ftp://creativecommons.org/licenses/by/4.0/')),false);
