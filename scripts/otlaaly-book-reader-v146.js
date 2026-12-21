@@ -240,36 +240,33 @@ function fit(){
 }
 
 const swipe={pointerId:null,x:0,y:0,lastX:0,lastY:0,startedAt:0};
-function markSwipe(value){if(ui.stage)ui.stage.dataset.rimSwipeState=value}
 function resetSwipe(){swipe.pointerId=null;swipe.x=0;swipe.y=0;swipe.lastX=0;swipe.lastY=0;swipe.startedAt=0}
 function turnBySwipe(delta){
- const api=window.rimPdfReaderV146;if(!api){markSwipe('no-api');return}
+ const api=window.rimPdfReaderV146;if(!api)return
  const info=api.getState()||{},page=Math.max(1,Number(info.page)||1),total=Math.max(0,Number(info.totalPages)||0);
- if(delta>0&&total>0&&page>=total){markSwipe('end:'+page+'/'+total);return}
- if(delta<0&&page<=1){markSwipe('start:'+page);return}
- markSwipe('turn:'+page+'->'+(page+delta)+'/'+total);api.goToPage(page+delta);
+ if(delta>0&&total>0&&page>=total)return
+ if(delta<0&&page<=1)return
+ api.goToPage(page+delta);
 }
 function bindSwipe(){
  if(!ui.stage)return;
  ui.stage.addEventListener('pointerdown',event=>{
-  if((event.pointerType==='mouse'&&event.button!==0)||swipe.pointerId!==null){markSwipe('down-ignored');return}
-  if(event.target!==ui.canvas&&event.target!==ui.image){markSwipe('wrong-target:'+String(event.target&&event.target.id));return}
-  if(state.mode==='idle'){markSwipe('idle');return}
+  if((event.pointerType==='mouse'&&event.button!==0)||swipe.pointerId!==null)return;
+  if(event.target!==ui.canvas&&event.target!==ui.image)return;
+  if(state.mode==='idle')return;
   swipe.pointerId=event.pointerId;swipe.x=swipe.lastX=event.clientX;swipe.y=swipe.lastY=event.clientY;swipe.startedAt=Date.now();
-  markSwipe('down:'+state.mode+':'+event.pointerId);
  },{passive:true});
  ui.stage.addEventListener('pointermove',event=>{
   if(swipe.pointerId===null||event.pointerId!==swipe.pointerId)return;
   swipe.lastX=event.clientX;swipe.lastY=event.clientY;
-  const dx=swipe.lastX-swipe.x,dy=swipe.lastY-swipe.y;markSwipe('move:'+Math.round(dx)+','+Math.round(dy));
+  const dx=swipe.lastX-swipe.x,dy=swipe.lastY-swipe.y;
   if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.2&&event.cancelable)event.preventDefault();
  },{passive:false});
  ui.stage.addEventListener('pointerup',event=>{
-  if(swipe.pointerId===null||event.pointerId!==swipe.pointerId){markSwipe('up-unmatched');return}
+  if(swipe.pointerId===null||event.pointerId!==swipe.pointerId)return;
   const dx=event.clientX-swipe.x,dy=event.clientY-swipe.y,duration=Date.now()-swipe.startedAt;
   const threshold=Math.max(46,Math.min(82,(ui.stage.clientWidth||innerWidth)*.14));
   const isHorizontal=Math.abs(dx)>=threshold&&Math.abs(dx)>Math.abs(dy)*1.2&&duration<=1400;
-  markSwipe('up:'+Math.round(dx)+','+Math.round(dy)+':threshold='+Math.round(threshold)+':'+isHorizontal+':'+duration);
   resetSwipe();
   if(isHorizontal)turnBySwipe(dx<0?1:-1);
  },{passive:true});
