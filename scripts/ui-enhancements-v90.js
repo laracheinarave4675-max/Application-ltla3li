@@ -157,7 +157,7 @@ Object.assign(map,{
 'تصفية حسب لغة الكتاب':'Filtrer par langue du livre',
 'كل اللغات':'Toutes les langues',
 'العربية':'Arabe',
-'فرançais':'Français',
+'الفرنسية':'Français',
 'روايات':'Romans',
 'تاريخ':'Histoire',
 'فلسفة':'Philosophie',
@@ -244,6 +244,34 @@ Object.assign(map,{
 'رسائل تنتظر الإرسال':'Messages en attente d’envoi',
 'سجّل الدخول لعرض أصدقائك.':'Connectez-vous pour voir vos amis.',
 'سجّل الدخول لعرض محادثاتك.':'Connectez-vous pour voir vos conversations.'
+});
+
+Object.assign(map,{
+'الفرنسية':'Français','الإنجليزية':'Anglais',
+'مكتبة اطلعلي · اكتشف واقرأ':'Bibliothèque Rim · Découvrez et lisez',
+'كل كتاب يفتح لك عالماً جديداً':'Chaque livre ouvre un nouveau monde',
+'تصفّح رفوفاً متنوعة، اكتشف عناوين جديدة، وافتح الكتب المتاحة داخل اطلعلي.':'Parcourez des rayons variés, découvrez de nouveaux titres et ouvrez les livres disponibles dans Rim.',
+'ابدأ الاستكشاف':'Commencer l’exploration',
+'اقرأ':'Lisez','واكتشف':'et découvrez',
+'روايات وأدب':'Romans et littérature','سير وشخصيات':'Biographies et personnalités','شعر':'Poésie',
+'دليلك إلى المعرفة':'Votre guide du savoir',
+'من الروايات الخالدة إلى أحدث ما أضيف للفهرس':'Des romans classiques aux dernières nouveautés du catalogue',
+'رفوف متنوعة تتجدد مع كل زيارة.':'Des rayons variés renouvelés à chaque visite.',
+'الأكثر رواجاً':'Les plus populaires','كتب يكثر الوصول إليها في فهرس الكتب':'Les titres les plus consultés du catalogue',
+'الأدب والروايات':'Littérature et romans','روايات وأعمال أدبية من عصور مختلفة':'Romans et œuvres littéraires de différentes époques',
+'التاريخ والحضارات':'Histoire et civilisations','تاريخ الشعوب والسير والحضارات':'Histoire des peuples, biographies et civilisations',
+'العلوم والمعرفة':'Sciences et savoir','علوم وطبيعة وتقنية وتعليم':'Sciences, nature, technologie et éducation',
+'الفلسفة والأفكار':'Philosophie et idées','الفكر وعلم النفس والمجتمع':'Pensée, psychologie et société',
+'إضافات حديثة إلى الفهرس':'Nouveautés du catalogue','عناوين أضيفت حديثاً إلى مجموعة الكتب':'Titres récemment ajoutés au catalogue',
+'اكتشف':'Découvrir','واصل الاكتشاف':'Continuez à explorer',
+'مجموعة واسعة من العناوين من فهرس الكتب':'Une vaste sélection du catalogue',
+'تصفح متواصل':'Exploration continue','جارٍ تجهيز المزيد من الكتب…':'Chargement d’autres livres…',
+'استكشف رفوف المكتبة، واختر موضوعاً أو اكتب عنواناً للبحث.':'Explorez les rayons ou recherchez un titre.',
+'مرّر إلى الأسفل لتحميل دفعة أخرى':'Faites défiler pour charger la suite',
+'وصلت إلى نهاية النتائج المتاحة حالياً.':'Vous avez atteint la fin des résultats disponibles.',
+'لم تصل نتائج لهذا الرف بعد. جرّب موضوعاً آخر أو أعد المحاولة.':'Aucun résultat pour ce rayon. Essayez un autre thème ou réessayez.',
+'تعذّر تحميل هذا الرف.':'Impossible de charger ce rayon.',
+'قراءة':'Lire'
 });
 
 let lang='ar';
