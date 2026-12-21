@@ -35,7 +35,7 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   const archiveQueries=[],openLibraryQueries=[];
   await page.route('https://archive.org/advancedsearch.php**',async r=>{
    const query=new URL(r.request().url()).searchParams.get('q')||'';archiveQueries.push(query);
-   const french=/language:\([^)]*\\bfre\\b/i.test(query)||/language:fre\\b/i.test(query);
+   const french=/language:\([^)]*fre/i.test(query)||/language:fre/i.test(query);
    const docs=french?[
     {identifier:'otlaaly-french-only-smoke-book',title:'Un livre écrit en français',creator:'Auteur français',language:['fre'],year:2024,mediatype:'texts'},
     {identifier:'otlaaly-french-arabic-mixed-smoke-book',title:'Édition bilingue français arabe',creator:'Auteur bilingue',language:['fre','ara'],year:2023,mediatype:'texts'},
@@ -140,19 +140,6 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.locator('#rimLibraryAddBookmark').click();
   await page.waitForFunction(()=>document.querySelector('#rimLibraryBookmarks').textContent.includes('موضع'));
   await page.locator('#rimLibraryReaderBack').click();
-  await page.locator('#rimLibraryLanguage').selectOption('fr');
-  await page.locator('#rimLibrarySearchInput').fill('');
-  await page.waitForFunction(()=>document.querySelectorAll('#rl148Rail-popular .rl148-book-card h4').length===1&&document.querySelector('#rl148Rail-popular .rl148-book-card h4')?.textContent==='Un livre écrit en français',null,{timeout:15000});
-  const frenchShelfTitles=await page.locator('#rl148Rail-popular .rl148-book-card h4').allTextContents();
-  assert.deepEqual(frenchShelfTitles,['Un livre écrit en français'],'French discovery must exclude bilingual, Arabic, and incorrectly tagged records');
-  assert.ok(archiveQueries.some(q=>q.includes('language:')&&/\\bfre\\b/i.test(q)),'discovery must send a French language filter to Internet Archive');
-  await page.locator('#rimLibrarySearchInput').fill('livre');
-  await page.waitForFunction(()=>document.querySelectorAll('#rimLibraryResults .rim-library-book h4').length===1&&document.querySelector('#rimLibraryResults .rim-library-book h4')?.textContent==='Un livre écrit en français',null,{timeout:15000});
-  const frenchSearchTitles=await page.locator('#rimLibraryResults .rim-library-book h4').allTextContents();
-  assert.deepEqual(frenchSearchTitles,['Un livre écrit en français'],'French search must reject Arabic translations and mixed-language records');
-  assert.ok(archiveQueries.some(q=>q.includes('language:')&&/\\bfre\\b/i.test(q)),'search must send a French language filter to Internet Archive');
-  assert.ok(openLibraryQueries.some(q=>q.includes('language:fre')),'Open Library search must filter to French editions, not just prefer French');
-  await page.locator('#rimLibrarySearchInput').fill('');
   const sequentialBook=page.locator('#rimLibraryResults .rim-library-book').nth(2);
   await sequentialBook.locator('button.primary').evaluate(b=>b.click());
   await page.locator('#rimLibraryReader').waitFor({state:'visible'});
@@ -168,5 +155,18 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.locator('#pdfList').getByRole('button',{name:'قراءة'}).click();await page.locator('#rimLibraryReader').waitFor({state:'visible'});await page.locator('#rimLibraryReaderLoading').waitFor({state:'hidden',timeout:20000});
   assert.equal(await page.locator('#rimLibraryPdfCanvas').evaluate(c=>c.width>0&&c.height>0),true);assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
   await page.locator('#rimLibraryReaderBack').click();
+  await page.locator('#rimLibraryLanguage').selectOption('fr');
+  await page.locator('#rimLibrarySearchInput').fill('');
+  await page.waitForFunction(()=>document.querySelectorAll('#rl148Rail-popular .rl148-book-card h4').length===1&&document.querySelector('#rl148Rail-popular .rl148-book-card h4')?.textContent==='Un livre écrit en français',null,{timeout:15000});
+  const frenchShelfTitles=await page.locator('#rl148Rail-popular .rl148-book-card h4').allTextContents();
+  assert.deepEqual(frenchShelfTitles,['Un livre écrit en français'],'French discovery must exclude bilingual, Arabic, and incorrectly tagged records');
+  assert.ok(archiveQueries.some(q=>q.includes('language:')&&q.includes('fre')),'discovery must send a French language filter to Internet Archive');
+  await page.locator('#rimLibrarySearchInput').fill('livre');
+  await page.waitForFunction(()=>document.querySelectorAll('#rimLibraryResults .rim-library-book h4').length===1&&document.querySelector('#rimLibraryResults .rim-library-book h4')?.textContent==='Un livre écrit en français',null,{timeout:15000});
+  const frenchSearchTitles=await page.locator('#rimLibraryResults .rim-library-book h4').allTextContents();
+  assert.deepEqual(frenchSearchTitles,['Un livre écrit en français'],'French search must reject Arabic translations and mixed-language records');
+  assert.ok(archiveQueries.some(q=>q.includes('language:')&&q.includes('fre')),'search must send a French language filter to Internet Archive');
+  assert.ok(openLibraryQueries.some(q=>q.includes('language:fre')),'Open Library search must filter to French editions, not just prefer French');
+  await page.locator('#rimLibrarySearchInput').fill('');
  }finally{await context.close();await browser.close()}
 });
