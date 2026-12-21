@@ -58,6 +58,18 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.locator('#rimLibraryExploreHomeV148').waitFor({state:'visible',timeout:8000});
   await page.waitForFunction(()=>document.querySelectorAll('#rimLibraryExploreHomeV148 .rl148-book-card').length>0,null,{timeout:10000});
   assert.match(await page.locator('#rimLibraryExploreHomeV148').innerText(),/الأكثر رواجاً/);
+  await page.locator('#rimLibraryMenuButton').click();
+  await page.locator('#rimLibraryMenuPanel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#rimLibraryRecentView').isVisible(),true);
+  for (const shelf of ['rimLibrarySaved','rimLibraryBookmarks','rimLibraryOffline','rimLibraryRecent']) {
+   await page.locator('#rimLibraryMenuPanel [data-library-shelf="'+shelf+'"]').click();
+   assert.equal(await page.locator('#rimLibraryMenuPanel').isVisible(),true,'selecting a shelf must not close the panel');
+   assert.equal(await page.locator('#'+shelf+'View').isVisible(),true,'selected shelf view should be visible');
+   assert.equal(await page.locator('#rimLibraryMenuPanel [data-library-shelf="'+shelf+'"]').getAttribute('aria-selected'),'true');
+  }
+  await page.locator('#rimLibraryMenuClose').click();
+  assert.equal(await page.locator('#rimLibraryMenuPanel').isVisible(),false);
+  assert.equal(await page.locator('#rimLibraryMenuButton').getAttribute('aria-expanded'),'false');
 
   await page.evaluate(()=>{document.documentElement.dataset.theme='dark'});
   await page.locator('#rimLibrarySearchInput').fill('اختبار');const result=page.locator('#rimLibraryResults .rim-library-book').first();await result.waitFor({state:'visible',timeout:10000});
