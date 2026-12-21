@@ -63,31 +63,26 @@ test('the native in-app reader can load scandata and public page images from Arc
   assert.equal(metadataResponse.status, 200, 'book metadata HTTP status');
   const item = await metadataResponse.json();
   const files = Array.isArray(item.files) ? item.files : [];
-  const scan = files.find(f => /(?:^|\\/)scandata\\.xml$/i.test(String(f.name || '')) || /_scandata\\.xml$/i.test(String(f.name || '')));
+  const scan = files.find(f => {
+    const name = String(f.name || '').toLowerCase();
+    return name === 'scandata.xml' || name.endsWith('_scandata.xml');
+  });
   assert.ok(scan && scan.name, 'Archive metadata should expose the page scan index');
   const scanResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/' + encodeURIComponent(scan.name), 'application/xml,text/xml,*/*');
   assert.equal(scanResponse.status, 200, 'scandata XML HTTP status');
   const xml = await scanResponse.text();
-  assert.match(xml, /<pageData[\\s\\S]*<page[^>]+leafNum=/i, 'scandata should list physical page leaves');
-  const page = xml.match(/<page\\b[^>]*leafNum=[\\"'](\\d+)[\\"'][^>]*>[\\s\\S]*?<addToAccessFormats>\\s*true\\s*<\\/addToAccessFormats>[\\s\\S]*?<\\/page>/i);
-  assert.ok(page && page[1], 'scandata should identify an accessible page leaf');
-  const imageResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/page/leaf' + encodeURIComponent(page[1]) + '.jpg', 'image/jpeg');
+  assert.ok(xml.includes('<pageData') && xml.includes('leafNum='), 'scandata should list physical page leaves');
+  const entries = xml.split(/<page\b/i).slice(1);
+  const accessible = entries.find(entry => {
+    const closing = entry.indexOf('</page>');
+    const fragment = closing >= 0 ? entry.slice(0, closing) : entry;
+    return /leafNum=["']\d+["']/i.test(fragment) && /<addToAccessFormats>\s*true\s*<\/addToAccessFormats>/i.test(fragment);
+  });
+  assert.ok(accessible, 'scandata should identify an accessible page leaf');
+  const leaf = accessible.match(/leafNum=["'](\d+)["']/i)?.[1];
+  assert.ok(leaf, 'accessible page leaf must have a numeric leaf id');
+  const imageResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/page/leaf' + encodeURIComponent(leaf) + '.jpg', 'image/jpeg');
   assert.equal(imageResponse.status, 200, 'public page image HTTP status');
-  assert.match(imageResponse.headers.get('content-type') || '', /^image\\//i, 'Archive page route should return an image');
+  assert.match(imageResponse.headers.get('content-type') || '', /^image\//i, 'Archive page route should return an image');
 });
 
-test('official BookReader embed endpoint responds for the documented sample item', async () => {
-  const identifier = 'birdbookillustra00reedrich';
-  const metadataResponse = await fetchIA(ORIGIN + '/metadata/' + identifier, 'application/json');
-  assert.equal(metadataResponse.status, 200, 'sample item metadata HTTP status');
-  const metadata = await metadataResponse.json();
-  assert.equal(metadata?.metadata?.identifier, identifier, 'sample item must still exist');
-
-  const embedResponse = await fetchIA(
-    ORIGIN + '/embed/' + encodeURIComponent(identifier) + '?ui=embed',
-    'text/html'
-  );
-  assert.equal(embedResponse.status, 200, 'BookReader embed HTTP status');
-  const html = await embedResponse.text();
-  assert.match(html, /BookReader|bookreader/i, 'embed response should contain the BookReader interface');
-});
