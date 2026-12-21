@@ -68,7 +68,10 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   assert.equal(new URL(page.url()).origin,'http://127.0.0.1:4173');
   assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
   await swipe(page,'#rimLibraryPdfCanvas',310,220);
-  await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
+  await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2',{timeout:5000}).catch(async()=>{
+   const debug=await page.evaluate(()=>({swipe:document.getElementById('rimLibraryPdfViewport')?.dataset.rimSwipeState,reader:window.rimPdfReaderV146?.getState(),page:document.getElementById('rimLibraryPageInput')?.value}));
+   throw new Error('Swipe next did not change PDF page: '+JSON.stringify(debug));
+  });
   await swipe(page,'#rimLibraryPdfCanvas',220,310);
   await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='1');
   await swipe(page,'#rimLibraryPdfCanvas',260,260,210,290);
