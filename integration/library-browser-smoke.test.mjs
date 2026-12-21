@@ -32,7 +32,7 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.route('https://archive.org/download/otlaaly-image-reader-smoke-book/page/n*.jpg',r=>r.fulfill({status:200,contentType:'image/png',body:pageImage}));
   await page.route('https://archive.org/services/img/**',r=>r.fulfill({status:404,body:''}));
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
-  assert.deepEqual(await page.evaluate(()=>['https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/licenses/by-sa/4.0/','https://creativecommons.org/licenses/by-nd/4.0/','https://creativecommons.org/publicdomain/zero/1.0/'].map(x=>window.rimPdfReaderV143.canReadLicense(x))),[true,true,true,true]);
+  assert.deepEqual(await page.evaluate(()=>['https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/licenses/by-sa/4.0/','https://creativecommons.org/licenses/by-nd/4.0/','https://creativecommons.org/publicdomain/zero/1.0/'].map(x=>window.rimPdfReaderV144.canReadLicense(x))),[true,true,true,true]);
   assert.equal(await page.evaluate(()=>window.rimPdfReaderV144.canReadLicense('https://creativecommons.org/licenses/by-nc/4.0/')),false);
   assert.equal(await page.evaluate(()=>window.rimPdfReaderV144.canReadLicense('ftp://creativecommons.org/licenses/by/4.0/')),false);
   await page.addStyleTag({content:'html{scroll-behavior:auto!important}*,*:before,*:after{animation:none!important;transition:none!important}'});
