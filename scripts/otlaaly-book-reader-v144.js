@@ -18,7 +18,6 @@ function restricted(meta,files){
  const keys=['access-restricted-item','access-restricted','borrowable','printdisabled','no_preview','is_dark'];
  if(keys.some(k=>yes(meta&&meta[k])))return tr('المصدر يعلن أن هذا الكتاب مقيّد أو متاح للاستعارة فقط.','La source indique que ce livre est restreint ou disponible uniquement en prêt.');
  if(isNonCommercial(meta))return tr('ترخيص هذا الكتاب يمنع الاستخدام التجاري، لذلك لا يمكن عرضه ضمن قارئ اطلعلي.','La licence de ce livre interdit l’usage commercial ; il ne peut donc pas être affiché dans le lecteur Otlaaly.');
- if(Array.isArray(files)&&files.some(f=>yes(f&&f.private)))return tr('ملفات هذا الكتاب خاصة أو محجوبة من المصدر.','Les fichiers de ce livre sont privés ou bloqués par la source.');
  return '';
 }
 function showLoading(title,detail,error){
@@ -36,7 +35,7 @@ function showError(detail){
 function parsePages(data){
  let raw=Array.isArray(data)?data:null;
  if(!raw&&data&&typeof data==='object'){
-  for(const k of ['pages','pageNumbers','page_numbers','results','data'])if(Array.isArray(data[k])){raw=data[k];break}
+  for(const k of ['pages','pageNumbers','page_numbers','leafNums','leaf_nums','results','data'])if(Array.isArray(data[k])){raw=data[k];break}
   if(!raw&&Number.isInteger(Number(data.numPages||data.num_pages))){const n=Math.min(20000,Number(data.numPages||data.num_pages));raw=Array.from({length:n},(_,i)=>i+1)}
  }
  if(!raw)return [];
@@ -191,7 +190,7 @@ function openBlob(book,blob,kind){
  return base.openBlob(book,blob,kind);
 }
 function zoom(delta){
- if(state.mode!=='pages'){base[state.scale?'getState':'getState']();return}
+ if(state.mode!=='pages')return;
  state.scale=Math.max(.55,Math.min(3.2,Math.round((state.scale+delta)*100)/100));renderPage();
 }
 function fit(){
