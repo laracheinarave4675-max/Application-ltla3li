@@ -124,9 +124,10 @@ function buildHome(host,searchWrap){
  const resultList=$('rimLibraryResults');const loadMore=$('rimLibraryLoadMore');
  if(resultHeading&&resultList&&loadMore){
   const results=document.createElement('section');results.id='rimLibraryLiveSearchV148';results.className='rl148-live-search';results.hidden=true;
+  const originalParent=resultHeading.parentNode;
+  if(!originalParent)throw new Error('Library result heading is detached');
+  originalParent.insertBefore(results,resultHeading);
   results.append(resultHeading,resultList,loadMore);
-  resultHeading.parentNode.insertBefore(results,resultHeading);
-  home.after(results);
   searchWrap=results;
  }
  const discovery=$('rimLibraryStatus')?.closest('.rim-library-discovery');
