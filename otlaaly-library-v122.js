@@ -272,7 +272,39 @@ function bind(){
  }));
  localPdfs();
  const libraryTab=document.querySelector('[data-tab="library"]');if(libraryTab)libraryTab.addEventListener('click',()=>{if(!state.items.length&&!state.loading){state.discovery=true;search(true)}},{passive:true});
- const libraryMenuButton=document.getElementById('rimLibraryMenuButton'),libraryMenu=document.getElementById('rimLibraryMenuPanel');if(libraryMenuButton&&libraryMenu){libraryMenuButton.addEventListener('click',()=>{libraryMenu.hidden=!libraryMenu.hidden;libraryMenuButton.setAttribute('aria-expanded',String(!libraryMenu.hidden))});document.addEventListener('pointerdown',event=>{if(!libraryMenu.hidden&&!libraryMenu.contains(event.target)&&!libraryMenuButton.contains(event.target)){libraryMenu.hidden=true;libraryMenuButton.setAttribute('aria-expanded','false')}});libraryMenu.querySelectorAll('[data-library-shelf]').forEach(button=>button.addEventListener('click',()=>{document.getElementById(button.dataset.libraryShelf)?.scrollIntoView({behavior:'smooth',block:'start'});libraryMenu.hidden=true;libraryMenuButton.setAttribute('aria-expanded','false')}));}
+ const libraryMenuButton=document.getElementById('rimLibraryMenuButton'),libraryMenu=document.getElementById('rimLibraryMenuPanel'),libraryMenuClose=document.getElementById('rimLibraryMenuClose');
+ if(libraryMenuButton&&libraryMenu){
+  const selectShelf=id=>{
+   const valid=['rimLibraryRecent','rimLibrarySaved','rimLibraryBookmarks','rimLibraryOffline'];
+   const active=valid.includes(id)?id:'rimLibraryRecent';
+   libraryMenu.dataset.activeShelf=active;
+   libraryMenu.querySelectorAll('[data-library-shelf]').forEach(button=>{
+    const selected=button.dataset.libraryShelf===active;
+    button.classList.toggle('active',selected);button.setAttribute('aria-selected',String(selected));
+   });
+   libraryMenu.querySelectorAll('[data-library-shelf-view]').forEach(view=>{
+    const selected=view.dataset.libraryShelfView===active;
+    view.hidden=!selected;view.classList.toggle('active',selected);
+   });
+  };
+  libraryMenuButton.addEventListener('click',()=>{
+   libraryMenu.hidden=!libraryMenu.hidden;libraryMenuButton.setAttribute('aria-expanded',String(!libraryMenu.hidden));
+   if(!libraryMenu.hidden)selectShelf(libraryMenu.dataset.activeShelf||'rimLibraryRecent');
+  });
+  if(libraryMenuClose)libraryMenuClose.addEventListener('click',()=>{
+   libraryMenu.hidden=true;libraryMenuButton.setAttribute('aria-expanded','false');libraryMenuButton.focus();
+  });
+  document.addEventListener('pointerdown',event=>{
+   if(!libraryMenu.hidden&&!libraryMenu.contains(event.target)&&!libraryMenuButton.contains(event.target)){
+    libraryMenu.hidden=true;libraryMenuButton.setAttribute('aria-expanded','false');
+   }
+  });
+  libraryMenu.querySelectorAll('[data-library-shelf]').forEach(button=>button.addEventListener('click',()=>{
+   selectShelf(button.dataset.libraryShelf);
+   const view=libraryMenu.querySelector('[data-library-shelf-view="'+button.dataset.libraryShelf+'"]');
+   if(view)view.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }));
+ }
  document.addEventListener('click',e=>{
   const tab=e.target&&e.target.closest?e.target.closest('[data-tab="library"]'):null;
   if(tab)queueMicrotask(localPdfs);
