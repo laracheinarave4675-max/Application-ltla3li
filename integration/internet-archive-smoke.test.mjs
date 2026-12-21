@@ -58,12 +58,15 @@ test('Internet Archive search serves Arabic, French and English text records wit
 
 
 test('the native in-app reader can load scandata and public page images from Archive', async () => {
-  const identifier = 'taylorsplato00tayluoft';
+  const identifier = 'theworksofplato01platiala';
   const metadataResponse = await fetchIA(ORIGIN + '/metadata/' + encodeURIComponent(identifier), 'application/json');
   assert.equal(metadataResponse.status, 200, 'book metadata HTTP status');
   const item = await metadataResponse.json();
   const files = Array.isArray(item.files) ? item.files : [];
   const scan = files.find(f => {
+    const name = String(f.name || '').toLowerCase();
+    return name.endsWith('scandata.xml') && !name.includes('..');
+  });
     const name = String(f.name || '').toLowerCase();
     return name === 'scandata.xml' || name.endsWith('_scandata.xml');
   });
@@ -72,11 +75,14 @@ test('the native in-app reader can load scandata and public page images from Arc
   assert.equal(scanResponse.status, 200, 'scandata XML HTTP status');
   const xml = await scanResponse.text();
   assert.ok(xml.includes('<pageData') && xml.includes('leafNum='), 'scandata should list physical page leaves');
-  const entries = xml.split(/<page\b/i).slice(1);
-  const accessible = entries.find(entry => {
-    const closing = entry.indexOf('</page>');
-    const fragment = closing >= 0 ? entry.slice(0, closing) : entry;
-    return /leafNum=["']\d+["']/i.test(fragment) && /<addToAccessFormats>\s*true\s*<\/addToAccessFormats>/i.test(fragment);
+  const pages = xml.split('<page ').slice(1);
+  const accessible = pages.find(fragment => fragment.slice(0, fragment.indexOf('</page>') >= 0 ? fragment.indexOf('</page>') : fragment.length).includes('<addToAccessFormats>true</addToAccessFormats>'));
+  assert.ok(accessible, 'scandata should identify a public page');
+  const leafMatch = accessible.match(/leafNum=[\"']([0-9]+)[\"']/i);
+  assert.ok(leafMatch && leafMatch[1], 'accessible page leaf must be numeric');
+  const imageResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/page/leaf' + encodeURIComponent(leafMatch[1]) + '.jpg', 'image/jpeg');
+  assert.equal(imageResponse.status, 200, 'public page image HTTP status');
+  assert.match(imageResponse.headers.get('content-type') || '', /^image\\//i, 'Archive page route should return an image');
   });
   assert.ok(accessible, 'scandata should identify an accessible page leaf');
   const leaf = accessible.match(/leafNum=["'](\d+)["']/i)?.[1];
