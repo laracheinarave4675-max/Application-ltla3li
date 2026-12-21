@@ -17,6 +17,16 @@ function makePdf(){
  offsets.slice(1).forEach(n=>{pdf+=String(n).padStart(10,'0')+' 00000 n \n'});
  pdf+='trailer\n<< /Size '+(objects.length+1)+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';return Buffer.from(pdf,'binary')
 }
+
+async function swipe(page, selector, x0, x1, y0=220, y1=220){
+ await page.locator(selector).evaluate((element,coords)=>{
+  const event=(type,x,y)=>new PointerEvent(type,{bubbles:true,cancelable:true,pointerId:41,pointerType:'touch',isPrimary:true,button:0,buttons:type==='pointerup'?0:1,clientX:x,clientY:y});
+  element.dispatchEvent(event('pointerdown',coords.x0,coords.y0));
+  element.dispatchEvent(event('pointermove',coords.x1,coords.y1));
+  element.dispatchEvent(event('pointerup',coords.x1,coords.y1));
+ },{x0,x1,y0,y1});
+}
+
 test('catalogue and personal PDFs use the first-party canvas reader with navigation and bookmarks',async()=>{
  const browser=await chromium.launch({headless:true}),context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),page=await context.newPage(),pdf=makePdf(),data='data:application/pdf;base64,'+pdf.toString('base64');
  try{
@@ -36,9 +46,9 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.route('https://archive.org/download/otlaaly-sequential-reader-smoke-book/page/n2.jpg',r=>r.fulfill({status:404,body:'not found'}));
   await page.route('https://archive.org/services/img/**',r=>r.fulfill({status:404,body:''}));
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
-  assert.deepEqual(await page.evaluate(()=>['https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/licenses/by-sa/4.0/','https://creativecommons.org/licenses/by-nd/4.0/','https://creativecommons.org/publicdomain/zero/1.0/'].map(x=>window.rimPdfReaderV144.canReadLicense(x))),[true,true,true,true]);
-  assert.equal(await page.evaluate(()=>window.rimPdfReaderV144.canReadLicense('https://creativecommons.org/licenses/by-nc/4.0/')),false);
-  assert.equal(await page.evaluate(()=>window.rimPdfReaderV144.canReadLicense('ftp://creativecommons.org/licenses/by/4.0/')),false);
+  assert.deepEqual(await page.evaluate(()=>['https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/licenses/by-sa/4.0/','https://creativecommons.org/licenses/by-nd/4.0/','https://creativecommons.org/publicdomain/zero/1.0/'].map(x=>window.rimPdfReaderV145.canReadLicense(x))),[true,true,true,true]);
+  assert.equal(await page.evaluate(()=>window.rimPdfReaderV145.canReadLicense('https://creativecommons.org/licenses/by-nc/4.0/')),false);
+  assert.equal(await page.evaluate(()=>window.rimPdfReaderV145.canReadLicense('ftp://creativecommons.org/licenses/by/4.0/')),false);
   await page.addStyleTag({content:'html{scroll-behavior:auto!important}*,*:before,*:after{animation:none!important;transition:none!important}'});
   await page.locator('#bottomNav button[data-tab="library"]').click();await page.locator('#rimLibrarySearchInput').waitFor({state:'visible'});
   await page.evaluate(()=>{document.documentElement.dataset.theme='dark'});
@@ -53,6 +63,12 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'2');
   assert.equal(new URL(page.url()).origin,'http://127.0.0.1:4173');
   assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
+  await swipe(page,'#rimLibraryPdfCanvas',310,220);
+  await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
+  await swipe(page,'#rimLibraryPdfCanvas',220,310);
+  await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='1');
+  await swipe(page,'#rimLibraryPdfCanvas',260,260,210,290);
+  await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='1');
   await page.locator('#rimLibraryNextPage').click();await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
   await page.locator('#rimLibraryAddBookmark').click();await page.waitForFunction(()=>document.querySelector('#rimLibraryBookmarks').textContent.includes('موضع'));
   const before=await page.locator('#rimLibraryPdfCanvas').evaluate(c=>c.width);await page.locator('#rimLibraryZoomIn').click();await page.waitForFunction(w=>document.getElementById('rimLibraryPdfCanvas').width>w,before);
@@ -67,6 +83,10 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'3');
   assert.equal(await page.locator('#rimLibraryPdfCanvas').evaluate(c=>c.hidden),true);
   assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
+  await swipe(page,'#rimLibraryBookPageImage',310,220);
+  await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
+  await swipe(page,'#rimLibraryBookPageImage',220,310);
+  await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='1');
   await page.locator('#rimLibraryNextPage').click();
   await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
   const pageWidth=await page.locator('#rimLibraryBookPageImage').evaluate(img=>parseFloat(img.style.width));
@@ -81,7 +101,7 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.waitForFunction(()=>document.getElementById('rimLibraryBookPageImage').naturalWidth>0);
   assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'—');
   assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
-  await page.locator('#rimLibraryNextPage').click();
+  await swipe(page,'#rimLibraryBookPageImage',310,220);
   await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
   await page.waitForFunction(()=>document.getElementById('rimLibraryNextPage').disabled===true);
   assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'2');
