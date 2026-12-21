@@ -4,9 +4,9 @@
 const base=window.rimPdfReaderV143;
 if(!base)return;
 const $=id=>document.getElementById(id);
-const IA='https://archive.org',BOOKS='https://api.archivelab.org/books/';
+const IA='https://archive.org';
 const ui={stage:$('rimLibraryPdfViewport'),canvas:$('rimLibraryPdfCanvas'),image:$('rimLibraryBookPageImage'),page:$('rimLibraryPageInput'),total:$('rimLibraryPageCount'),prev:$('rimLibraryPreviousPage'),next:$('rimLibraryNextPage'),zoomOut:$('rimLibraryZoomOut'),zoomIn:$('rimLibraryZoomIn'),zoom:$('rimLibraryZoomValue'),fit:$('rimLibraryFitWidth'),loading:$('rimLibraryReaderLoading'),loadingTitle:$('rimLibraryReaderLoadingTitle'),loadingDetail:$('rimLibraryReaderLoadingDetail'),retry:$('rimLibraryReaderRetry'),progress:$('rimLibraryProgress'),offline:$('rimLibraryOfflineSave'),license:$('rimLibraryReaderLicense')};
-const state={mode:'idle',book:null,pages:[],index:0,scale:1,token:0,readySent:false,currentUrl:null};
+const state={mode:'idle',book:null,pages:[],manifest:null,index:0,scale:1,token:0,readySent:false,currentUrl:null};
 const tr=(ar,fr)=>String(window.rimLanguage||document.documentElement.lang||'ar').toLowerCase().startsWith('fr')?fr:ar;
 function safeId(id){return typeof id==='string'&&/^[A-Za-z0-9._-]{1,120}$/.test(id)}
 function yes(v){return v===true||v===1||/^(true|1|yes)$/i.test(String(v||''))}
@@ -35,14 +35,15 @@ function showError(detail){
 function parsePages(data){
  let raw=Array.isArray(data)?data:null;
  if(!raw&&data&&typeof data==='object'){
-  for(const k of ['pages','pageNumbers','page_numbers','leafNums','leaf_nums','results','data'])if(Array.isArray(data[k])){raw=data[k];break}
+  for(const k of ['leafNums','leaf_nums','pages','pageNumbers','page_numbers','results','data'])if(Array.isArray(data[k])){raw=data[k];break}
+  if(!raw&&Array.isArray(data.pageWidths))raw=Array.from({length:data.pageWidths.length},(_,i)=>i+1);
   if(!raw&&Number.isInteger(Number(data.numPages||data.num_pages))){const n=Math.min(20000,Number(data.numPages||data.num_pages));raw=Array.from({length:n},(_,i)=>i+1)}
  }
  if(!raw)return [];
  const out=[],seen=new Set();
  for(let i=0;i<raw.length;i++){
   const item=raw[i];let value=item;
-  if(item&&typeof item==='object')value=item.page??item.pageNumber??item.page_number??item.leaf??item.leafNum??item.leaf_num??item.index??item.id;
+  if(item&&typeof item==='object')value=item.leafNum??item.leaf_num??item.leaf??item.page??item.pageNumber??item.page_number??item.index??item.id;
   const page=String(value??'').trim();
   if(!/^[A-Za-z0-9._-]{1,40}$/.test(page)||seen.has(page))continue;
   seen.add(page);out.push(page);
@@ -56,7 +57,12 @@ async function json(url,signal){
  return r.json();
 }
 function pageUrl(id,page,legacy){
- return legacy?IA+'/download/'+encodeURIComponent(id)+'/page/'+encodeURIComponent(page):BOOKS+encodeURIComponent(id)+'/pages/'+encodeURIComponent(page);
+ if(legacy)return IA+'/download/'+encodeURIComponent(id)+'/page/'+encodeURIComponent(page);
+ const m=state.manifest||{},server=String(m.server||''),zip=String(m.zip||''),prefix=String(m.subPrefix||id),format=String(m.imageFormat||'jpg').replace(/^\./,'').toLowerCase();
+ if(!/^[a-z0-9.-]+\.archive\.org$/i.test(server)||!/^\/(?:\d+\/)?items\//.test(zip)||!zip.includes('/items/'+id+'/')||!/^(jpg|jpeg|jp2|png)$/i.test(format))return IA+'/download/'+encodeURIComponent(id)+'/page/'+encodeURIComponent(page);
+ const leaf=String(page).padStart(4,'0'),folder=prefix+'_'+format,file=folder+'/'+prefix+'_'+leaf+'.'+format;
+ const params=new URLSearchParams({zip,file,scale:state.scale>=1.65?'1':'2',rotate:'0'});
+ return 'https://'+server+'/BookReader/BookReaderImages.php?'+params.toString();
 }
 function syncControls(){
  const n=state.pages.length,p=state.index+1;
@@ -107,21 +113,19 @@ function renderPage(){
  };
  ui.image.src=pageUrl(id,page,false);
 }
-async function openPages(book,meta,files,token){
- const url=BOOKS+encodeURIComponent(book.id)+'/pages';
- let data;
- try{data=await json(url)}catch(firstError){
-  try{const manifest=await json(BOOKS+encodeURIComponent(book.id)+'/ia_manifest');data=manifest}catch(_){throw firstError}
- }
+async function openPages(book,meta,record,token){
+ const server=String(record.d1||record.d2||record.server||'').trim(),itemPath=String(record.dir||'').trim();
+ if(!/^[a-z0-9.-]+\.archive\.org$/i.test(server)||!itemPath.includes('/items/'+book.id))throw Error('Archive metadata is missing a valid book data node');
+ const params=new URLSearchParams({itemPath,itemId:book.id,server});
+ const manifestUrl='https://'+server+'/BookReader/BookReaderJSON.php?'+params.toString();
+ const data=await json(manifestUrl);
  if(token!==state.token)return;
- let pages=parsePages(data);
- if(!pages.length&&data&&typeof data==='object'){
-  const n=Number(data.numPages||data.num_pages||data.pageCount);
-  if(Number.isInteger(n)&&n>0&&n<=20000)pages=Array.from({length:n},(_,i)=>String(i+1));
- }
- if(!pages.length)throw Error('No public book pages are listed by the Archive page service');
+ const manifest=Object.assign({},data,{server:data.server||server,itemPath:data.itemPath||itemPath});
+ const pages=parsePages(manifest);
+ if(!pages.length)throw Error('BookReader manifest did not list readable page leaves');
+ if(!manifest.zip||!manifest.subPrefix||!manifest.imageFormat)throw Error('BookReader manifest is missing image archive details');
  state.mode='pages';state.book=Object.assign({},book,{licenseurl:meta&&meta.licenseurl||null});
- state.pages=pages;state.index=0;state.scale=1;state.readySent=false;
+ state.manifest=manifest;state.pages=pages;state.index=0;state.scale=1;state.readySent=false;
  if(ui.canvas)ui.canvas.hidden=true;
  if(ui.image)ui.image.hidden=false;
  if(ui.license){
@@ -158,7 +162,7 @@ async function openArchive(book){
    if(info&&info.totalPages>0){state.mode='pdf';state.book=book;return}
    await base.close();
   }
-  await openPages(book,meta,files,token);
+  await openPages(book,meta,record,token);
  }catch(error){
   if(token!==state.token)return;
   console.warn('[Otlaaly native book reader]',error);
@@ -173,7 +177,7 @@ function goToPage(n){
  base.goToPage(n);
 }
 function close(){
- state.token++;state.mode='idle';state.book=null;state.pages=[];state.index=0;state.readySent=false;
+ state.token++;state.mode='idle';state.book=null;state.pages=[];state.manifest=null;state.index=0;state.readySent=false;
  if(ui.image){ui.image.onload=null;ui.image.onerror=null;ui.image.hidden=true;ui.image.removeAttribute('src');ui.image.style.width='';}
  if(ui.canvas)ui.canvas.hidden=false;
  return base.close();
@@ -184,7 +188,7 @@ function retry(){
  return base.retry();
 }
 function openBlob(book,blob,kind){
- state.token++;state.mode='pdf';state.book=book||null;state.pages=[];state.index=0;
+ state.token++;state.mode='pdf';state.book=book||null;state.pages=[];state.manifest=null;state.index=0;
  if(ui.image){ui.image.hidden=true;ui.image.removeAttribute('src')}
  if(ui.canvas)ui.canvas.hidden=false;
  return base.openBlob(book,blob,kind);
