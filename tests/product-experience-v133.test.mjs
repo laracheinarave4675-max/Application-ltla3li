@@ -124,7 +124,7 @@ test('outbox is a non-interactive pending counter with profile access to its det
  assert.ok(messengerCss.includes('rim-outbox-dialog'));
 });
 test('service worker caches the current v140 shell and Messenger assets',()=>{
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v151'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v152'"));
  assert.ok(sw.includes("'/scripts/messenger-social-v134.js'"));
  assert.ok(sw.includes("'/otlaaly-messenger-social-v134.css'"));
 });
