@@ -203,3 +203,17 @@ html[data-theme="dark"] #library #rimLibraryReaderReveal{background:rgba(17,35,2
 html[data-theme="dark"] #library .rim-library-state-row{background:#17231e;border-color:#34473c;color:#e8f1eb}
 html[data-theme="dark"] #library .rim-library-state-row .ghost{background:#22342a;border-color:#3a5143;color:#dcebe1}
 @media(max-width:620px){#library .rim-library-state-row{gap:6px;padding:9px}#library .rim-library-state-row button{min-width:44px;padding:7px}}
+
+/* v147: compact personal-library menu and continuous discovery feed */
+#library .rim-library-tools-row{display:flex;justify-content:flex-end;margin:8px 0 12px;position:relative}
+#library .rim-library-menu-button{border-radius:999px;min-width:96px;font-weight:800;letter-spacing:2px}
+#library .rim-library-menu-button span{letter-spacing:0}
+#library .rim-library-menu-panel{display:grid;gap:8px;padding:13px;margin:0 0 15px;border:1px solid var(--rl-border);border-radius:17px;background:var(--rl-surface);box-shadow:var(--rl-shadow)}
+#library .rim-library-menu-panel[hidden]{display:none!important}
+#library .rim-library-menu-title{font-weight:900;color:var(--rl-text);padding:2px 4px 7px}
+#library .rim-library-menu-panel>button{border:1px solid var(--rl-border);border-radius:12px;background:var(--rl-soft);color:var(--rl-text);padding:10px 12px;text-align:start;font:inherit;font-size:.82rem;font-weight:700}
+#library .rim-library-menu-panel>section{min-width:0;border-top:1px solid var(--rl-border);padding-top:8px;scroll-margin-top:90px}
+#library .rim-library-menu-panel .rim-library-section-head{margin:5px 0 9px}
+#library .rim-library-load-more{display:block;margin:14px auto;min-width:140px}
+#library .rim-library-load-more[hidden]{display:none!important}
+html[data-theme="dark"] #library .rim-library-menu-panel{background:#17231e;border-color:#34473c}
