@@ -55,6 +55,10 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   assert.equal(await page.evaluate(()=>window.rimPdfReaderV146.canReadLicense('ftp://creativecommons.org/licenses/by/4.0/')),false);
   await page.addStyleTag({content:'html{scroll-behavior:auto!important}*,*:before,*:after{animation:none!important;transition:none!important}'});
   await page.locator('#bottomNav button[data-tab="library"]').click();await page.locator('#rimLibrarySearchInput').waitFor({state:'visible'});
+  await page.locator('#rimLibraryExploreHomeV148').waitFor({state:'visible',timeout:8000});
+  await page.waitForFunction(()=>document.querySelectorAll('#rimLibraryExploreHomeV148 .rl148-book-card').length>0,{timeout:10000});
+  assert.match(await page.locator('#rimLibraryExploreHomeV148').innerText(),/الأكثر رواجاً/);
+
   await page.evaluate(()=>{document.documentElement.dataset.theme='dark'});
   await page.locator('#rimLibrarySearchInput').fill('اختبار');const result=page.locator('#rimLibraryResults .rim-library-book').first();await result.waitFor({state:'visible',timeout:10000});
   assert.match(await result.innerText(),/Otlaaly Browser Smoke Test Book/);
