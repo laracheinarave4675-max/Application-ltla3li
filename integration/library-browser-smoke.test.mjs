@@ -21,7 +21,7 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
  const browser=await chromium.launch({headless:true}),context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'}),page=await context.newPage(),pdf=makePdf(),data='data:application/pdf;base64,'+pdf.toString('base64');
  try{
   await page.addInitScript(value=>localStorage.setItem('rim_pdfs',JSON.stringify([{name:'Local PDF QA Sample.pdf',data:value}])),data);
-  await page.route('https://archive.org/advancedsearch.php**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({response:{numFound:2,docs:[{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',creator:'QA Author',language:['ara'],year:2024,mediatype:'texts'},{identifier:'otlaaly-image-reader-smoke-book',title:'Otlaaly Image Reader Smoke Test Book',creator:'Archive QA Author',language:['ara'],year:2023,mediatype:'texts'}]}})}));
+  await page.route('https://archive.org/advancedsearch.php**',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({response:{numFound:3,docs:[{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',creator:'QA Author',language:['ara'],year:2024,mediatype:'texts'},{identifier:'otlaaly-image-reader-smoke-book',title:'Otlaaly Image Reader Smoke Test Book',creator:'Archive QA Author',language:['ara'],year:2023,mediatype:'texts'},{identifier:'otlaaly-sequential-reader-smoke-book',title:'Otlaaly Sequential Reader Smoke Test Book',creator:'Archive QA Author',language:['ara'],year:2022,mediatype:'texts'}]}})}));
   await page.route('https://openlibrary.org/search.json**',r=>r.fulfill({status:200,contentType:'application/json',body:'{"docs":[]}'}));
   await page.route('https://archive.org/metadata/otlaaly-browser-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-browser-smoke-book',title:'Otlaaly Browser Smoke Test Book',licenseurl:'https://creativecommons.org/licenses/by/4.0/'},files:[{name:'qa-sample.pdf',size:String(pdf.length),format:'Text PDF'}]})}));
   await page.route('https://archive.org/download/otlaaly-browser-smoke-book/qa-sample.pdf',r=>r.fulfill({status:200,headers:{'access-control-allow-origin':'*','access-control-expose-headers':'accept-ranges,content-length,content-range','accept-ranges':'bytes','content-type':'application/pdf','content-length':String(pdf.length)},body:pdf}));
@@ -30,6 +30,10 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   const pageImage=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/WQAAAABJRU5ErkJggg==','base64');
   await page.route('https://archive.org/download/otlaaly-image-reader-smoke-book/page/leaf*.jpg',r=>r.fulfill({status:200,contentType:'image/png',body:pageImage}));
   await page.route('https://archive.org/download/otlaaly-image-reader-smoke-book/page/n*.jpg',r=>r.fulfill({status:200,contentType:'image/png',body:pageImage}));
+  await page.route('https://archive.org/metadata/otlaaly-sequential-reader-smoke-book',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({metadata:{identifier:'otlaaly-sequential-reader-smoke-book',title:'Otlaaly Sequential Reader Smoke Test Book'},files:[]})}));
+  await page.route('https://archive.org/download/otlaaly-sequential-reader-smoke-book/page/n0.jpg',r=>r.fulfill({status:200,contentType:'image/png',body:pageImage}));
+  await page.route('https://archive.org/download/otlaaly-sequential-reader-smoke-book/page/n1.jpg',r=>r.fulfill({status:200,contentType:'image/png',body:pageImage}));
+  await page.route('https://archive.org/download/otlaaly-sequential-reader-smoke-book/page/n2.jpg',r=>r.fulfill({status:404,body:'not found'}));
   await page.route('https://archive.org/services/img/**',r=>r.fulfill({status:404,body:''}));
   await page.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded'});
   assert.deepEqual(await page.evaluate(()=>['https://creativecommons.org/licenses/by/4.0/','https://creativecommons.org/licenses/by-sa/4.0/','https://creativecommons.org/licenses/by-nd/4.0/','https://creativecommons.org/publicdomain/zero/1.0/'].map(x=>window.rimPdfReaderV144.canReadLicense(x))),[true,true,true,true]);
@@ -70,6 +74,19 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   await page.waitForFunction(w=>parseFloat(document.getElementById('rimLibraryBookPageImage').style.width)>w,pageWidth);
   await page.locator('#rimLibraryAddBookmark').click();
   await page.waitForFunction(()=>document.querySelector('#rimLibraryBookmarks').textContent.includes('موضع'));
+  await page.locator('#rimLibraryReaderBack').click();
+  const sequentialBook=page.locator('#rimLibraryResults .rim-library-book').nth(2);
+  await sequentialBook.locator('button.primary').evaluate(b=>b.click());
+  await page.locator('#rimLibraryReader').waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.getElementById('rimLibraryBookPageImage').naturalWidth>0);
+  assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'—');
+  assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
+  await page.locator('#rimLibraryNextPage').click();
+  await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
+  await page.locator('#rimLibraryNextPage').click();
+  await page.waitForFunction(()=>document.getElementById('rimLibraryNextPage').disabled===true);
+  assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'2');
+  assert.equal(await page.locator('#rimLibraryPageInput').inputValue(),'2');
   await page.locator('#rimLibraryReaderBack').click();
   await page.locator('#pdfList').getByRole('button',{name:'قراءة'}).click();await page.locator('#rimLibraryReader').waitFor({state:'visible'});await page.locator('#rimLibraryReaderLoading').waitFor({state:'hidden',timeout:20000});
   assert.equal(await page.locator('#rimLibraryPdfCanvas').evaluate(c=>c.width>0&&c.height>0),true);assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
