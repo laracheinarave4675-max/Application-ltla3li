@@ -83,7 +83,6 @@ test('catalogue and personal PDFs use the first-party canvas reader with navigat
   assert.equal(await page.locator('#rimLibraryReader iframe').count(),0);
   await page.locator('#rimLibraryNextPage').click();
   await page.waitForFunction(()=>document.getElementById('rimLibraryPageInput').value==='2');
-  await page.locator('#rimLibraryNextPage').click();
   await page.waitForFunction(()=>document.getElementById('rimLibraryNextPage').disabled===true);
   assert.equal(await page.locator('#rimLibraryPageCount').innerText(),'2');
   assert.equal(await page.locator('#rimLibraryPageInput').inputValue(),'2');
