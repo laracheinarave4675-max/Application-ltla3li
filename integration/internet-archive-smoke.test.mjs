@@ -57,37 +57,23 @@ test('Internet Archive search serves Arabic, French and English text records wit
 });
 
 
-test('the native in-app reader can read the official Archive book manifest and page image', async () => {
+test('the native in-app reader can load scandata and public page images from Archive', async () => {
   const identifier = 'taylorsplato00tayluoft';
   const metadataResponse = await fetchIA(ORIGIN + '/metadata/' + encodeURIComponent(identifier), 'application/json');
   assert.equal(metadataResponse.status, 200, 'book metadata HTTP status');
   const item = await metadataResponse.json();
-  const metadata = item.metadata || {};
-  const server = String(metadata.d1 || metadata.d2 || metadata.server || '');
-  const itemPath = String(metadata.dir || '');
-  assert.match(server, /^[a-z0-9.-]+\\.archive\\.org$/i, 'metadata should identify an Archive data node');
-  assert.ok(itemPath.includes('/items/' + identifier), 'metadata should identify the item path');
-  const manifestUrl = new URL('https://' + server + '/BookReader/BookReaderJSON.php');
-  manifestUrl.searchParams.set('itemPath', itemPath);
-  manifestUrl.searchParams.set('itemId', identifier);
-  manifestUrl.searchParams.set('server', server);
-  const manifestResponse = await fetch(manifestUrl, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(25000) });
-  assert.equal(manifestResponse.status, 200, 'BookReader manifest HTTP status');
-  const manifest = await manifestResponse.json();
-  const leaves = manifest.leafNums || manifest.leaf_nums || [];
-  assert.ok(Array.isArray(leaves) && leaves.length > 0, 'BookReader manifest should list page leaves');
-  assert.ok(manifest.zip && manifest.subPrefix && manifest.imageFormat, 'BookReader manifest should include page image archive details');
-  const leaf = String(leaves[0]).padStart(4, '0');
-  const folder = manifest.subPrefix + '_' + manifest.imageFormat;
-  const file = folder + '/' + manifest.subPrefix + '_' + leaf + '.' + manifest.imageFormat;
-  const imageUrl = new URL('https://' + server + '/BookReader/BookReaderImages.php');
-  imageUrl.searchParams.set('zip', manifest.zip);
-  imageUrl.searchParams.set('file', file);
-  imageUrl.searchParams.set('scale', '2');
-  imageUrl.searchParams.set('rotate', '0');
-  const imageResponse = await fetch(imageUrl, { signal: AbortSignal.timeout(25000) });
-  assert.equal(imageResponse.status, 200, 'BookReader page image HTTP status');
-  assert.match(imageResponse.headers.get('content-type') || '', /^image\\//i, 'BookReader page route should return an image');
+  const files = Array.isArray(item.files) ? item.files : [];
+  const scan = files.find(f => /(?:^|\\/)scandata\\.xml$/i.test(String(f.name || '')) || /_scandata\\.xml$/i.test(String(f.name || '')));
+  assert.ok(scan && scan.name, 'Archive metadata should expose the page scan index');
+  const scanResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/' + encodeURIComponent(scan.name), 'application/xml,text/xml,*/*');
+  assert.equal(scanResponse.status, 200, 'scandata XML HTTP status');
+  const xml = await scanResponse.text();
+  assert.match(xml, /<pageData[\\s\\S]*<page[^>]+leafNum=/i, 'scandata should list physical page leaves');
+  const page = xml.match(/<page\\b[^>]*leafNum=[\\"'](\\d+)[\\"'][^>]*>[\\s\\S]*?<addToAccessFormats>\\s*true\\s*<\\/addToAccessFormats>[\\s\\S]*?<\\/page>/i);
+  assert.ok(page && page[1], 'scandata should identify an accessible page leaf');
+  const imageResponse = await fetchIA(ORIGIN + '/download/' + encodeURIComponent(identifier) + '/page/leaf' + encodeURIComponent(page[1]) + '.jpg', 'image/jpeg');
+  assert.equal(imageResponse.status, 200, 'public page image HTTP status');
+  assert.match(imageResponse.headers.get('content-type') || '', /^image\\//i, 'Archive page route should return an image');
 });
 
 test('official BookReader embed endpoint responds for the documented sample item', async () => {
