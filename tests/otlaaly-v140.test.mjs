@@ -40,11 +40,11 @@ test('v140 comments are a bottom sheet with six reactions after a schema capabil
 
 test('v140 assets are linked, precached and version aligned', () => {
   const html = read('index.html'), sw = read('sw.js');
-  assert.ok(html.includes('name="app-version" content="144"'));
+  assert.ok(html.includes('name="app-version" content="145"'));
   assert.ok(html.includes('href="/otlaaly-v140.css?v=140"') && html.includes('src="/scripts/otlaaly-v140.js?v=140"'));
-  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v144'"));
+  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v145'"));
   assert.ok(sw.includes("'/otlaaly-v140.css'") && sw.includes("'/scripts/otlaaly-v140.js'"));
-  assert.ok(read('scripts/legacy-local-shell-v90.js').includes('/sw.js?v=144'));
+  assert.ok(read('scripts/legacy-local-shell-v90.js').includes('/sw.js?v=145'));
   assert.ok(existsSync(new URL('../otlaaly-v140.css', import.meta.url)));
 });
 
