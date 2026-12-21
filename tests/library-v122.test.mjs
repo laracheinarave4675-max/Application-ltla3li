@@ -90,7 +90,7 @@ test('library discovery is infinite-scroll, language-strict, and shelves live in
  assert.ok(source.includes('new IntersectionObserver'));
  assert.ok(source.includes('function exactLanguage(values,expected)'));
  assert.ok(source.includes('verifyArchiveItems(items,state.language||readerLanguage()'));
- assert.ok(source.includes('language:'+olCode));
+ assert.ok(source.includes("olParams.set('q',state.query+(olCode?' AND language:'+olCode:''))"));
  assert.ok(discovery.includes('function exactLanguage(values,expected)'));
  assert.ok(discovery.includes('exactLanguage(metadata.language,selectedLanguage()||book.language)'));
  assert.ok(discovery.includes('codes.every(code=>code===expected)'));
