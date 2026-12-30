@@ -107,6 +107,6 @@ test('v155 cover editing refreshes the community directory and open hub',()=>{
 test('v155 community and global feed posts share the same card class, stats and four actions',()=>{
  const feed=read('scripts/community-features-v90.js'),hub=read('otlaaly-groups-hub-v99.js');
  assert.ok(feed.includes("card.className='post'"));assert.ok(feed.includes("const actions=document.createElement('div');actions.className='actions'"));assert.ok(feed.includes('actions.append(like,comment,share,save)'));
- assert.ok(hub.includes("var card=el('article','post')"));assert.ok(hub.includes("var stats=el('div','poststats')"));assert.ok(hub.includes("var actions=el('div','actions')"));assert.ok(hub.includes('actions.append(like,comment,share,save)'));
+ assert.ok(hub.includes("card=el('article','post gh-post-card')"));assert.ok(hub.includes("var stats=el('div','poststats')"));assert.ok(hub.includes("var actions=el('div','actions')"));assert.ok(hub.includes('actions.append(like,comment,share,save)'));
  assert.ok(hub.includes("var like=btn(ownLike?'liked':'',ownLike?'♥ أعجبك':'♡ إعجاب'"));assert.ok(hub.includes("var comment=btn('','◯ تعليق'"));assert.ok(hub.includes("var share=btn('','↗ مشاركة'"));assert.ok(hub.includes("var save=btn(isSaved?'saved':'',isSaved?'★ محفوظ':'☆ حفظ'"));
 });
