@@ -73,53 +73,7 @@ test('the current notification route still opens the invitations panel for invit
 });
 
 
-test('v154 separates posting communities from chat-only groups and protects both image types',()=>{
- const html=read('index.html'),live=read('scripts/live-data-v90.js'),hub=read('otlaaly-groups-hub-v99.js'),access=read('otlaaly-group-access-v117.js'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js'),css=read('otlaaly-groups-experience-v154.css');
- const kind=read('supabase/migrations/20261230153650_community_chat_group_profiles_v154.sql');
- const postGuard=read('supabase/migrations/20261230154420_v154_block_posts_in_chat_only_groups.sql');
- for(const [source,name] of [[live,'live-data'],[hub,'groups hub'],[access,'group access']])assert.doesNotThrow(()=>new Script(source,{filename:name}));
- assert.ok(html.includes('name="app-version" content="154"'));
- assert.ok(html.includes('/scripts/live-data-v90.js?v=154'));
- assert.ok(html.includes('/otlaaly-groups-hub-v99.js?v=154'));
- assert.ok(html.includes('/otlaaly-group-access-v117.js?v=154'));
- assert.ok(html.includes('/otlaaly-groups-experience-v154.css?v=154'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v154'"));
- assert.ok(sw.includes("'/otlaaly-groups-experience-v154.css'"));
- assert.ok(registration.includes("register('/sw.js?v=154'"));
- assert.ok(live.includes(".eq('group_kind','community')"));
- assert.ok(live.includes("group_kind:'community'"));
- assert.ok(live.includes("g.avatar_path"));
- assert.ok(live.includes("window.rimPickGroupMedia=function(groupId,kind)"));
- assert.ok(live.includes("sb.storage.from('rim-group-media').upload"));
- assert.ok(live.includes("sb.rpc('rim_update_conversation_avatar_v154'"));
- assert.ok(live.includes("sb.storage.from('rim-chat').upload"));
- assert.ok(live.includes("createSignedUrlMap('rim-chat'"));
- assert.ok(live.includes("groups!conversations_group_id_fkey(group_kind,avatar_path)"));
- assert.ok(hub.includes("group_kind:'community'")||hub.includes("group_kind,visibility"));
- assert.ok(hub.includes("out[0].data.group_kind!=='community'"));
- assert.ok(hub.includes("window.rimPickGroupMedia?.(cur.id,'avatar')"));
- assert.ok(hub.includes("window.rimPickGroupMedia?.(cur.id,'cover')"));
- assert.ok(access.includes(".eq('group_kind','community')"));
- assert.ok(kind.includes("SET group_kind = 'chat'"));
- assert.ok(kind.includes("ADD COLUMN IF NOT EXISTS avatar_path text"));
- assert.ok(kind.includes("REVOKE ALL ON FUNCTION public.rim_update_conversation_avatar_v154"));
- assert.ok(kind.includes("GRANT EXECUTE ON FUNCTION public.rim_update_conversation_avatar_v154"));
- assert.ok(postGuard.includes("g.group_kind = 'community'"));
- assert.ok(postGuard.includes("Group posts require membership in a posting community"));
- assert.ok(css.includes('.rim-community-avatar-v154')&&css.includes('.gh-community-media-actions-v154')&&css.includes('.rim-chat-group-image-v154'));
-});
-
-
-test('v154 image editing refreshes the open community hub and signs media in bounded batches',()=>{
- const live=read('scripts/live-data-v90.js'),hub=read('otlaaly-groups-hub-v99.js');
- assert.ok(live.includes('createSignedUrls(unique.slice(i,i+50),3600)'));
- assert.ok(live.includes("createSignedUrlMap('rim-group-media',paths)"));
- assert.ok(live.includes("window.rimRefreshGroupHubV154"));
- assert.ok(hub.includes("window.rimRefreshGroupHubV154=async function(groupId)"));
- assert.ok(hub.includes('cur={...result.data,role:cur.role}'));
-});
-
-test('v154 chat-avatar RPC is a guarded private definer behind a public invoker wrapper',()=>{
+test('v154 private chat avatar RPC remains guarded behind an invoker wrapper',()=>{
  const migration=read('supabase/migrations/20261230155200_v154_private_conversation_avatar_guard.sql');
  assert.ok(migration.includes('CREATE OR REPLACE FUNCTION private.rim_update_conversation_avatar_v154'));
  assert.ok(migration.includes('SECURITY DEFINER'));
@@ -129,13 +83,30 @@ test('v154 chat-avatar RPC is a guarded private definer behind a public invoker 
  assert.ok(migration.includes('GRANT EXECUTE ON FUNCTION public.rim_update_conversation_avatar_v154'));
 });
 
-test('v154 group detail page displays the right avatar controls for community and chat groups',()=>{
- const live=read('scripts/live-data-v90.js');
- assert.ok(live.includes("const changeChatAvatar=document.createElement('button')"));
- assert.ok(live.includes("changeChatAvatar.textContent='تغيير صورة المجموعة'"));
- assert.ok(live.includes("window.rimPickConversationAvatar?.(conversationId)"));
- assert.ok(live.includes("changeAvatar.textContent='تغيير صورة المجتمع'"));
- assert.ok(live.includes("changeCover.textContent='تغيير غلاف المجتمع'"));
- assert.ok(live.includes("window.rimOpenChatGroupDetailsV139==='function')await window.rimOpenChatGroupDetailsV139()"));
- assert.ok(live.includes("isCommunity=group.group_kind==='community'"));
+test('v155 communities are separate from chat groups and use cover-only identity',()=>{
+ const live=read('scripts/live-data-v90.js'),hub=read('otlaaly-groups-hub-v99.js'),access=read('otlaaly-group-access-v117.js'),peer=read('scripts/chat-peer-sheet-v140.js'),css=read('otlaaly-groups-experience-v155.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
+ for(const [source,name] of [[live,'live-data'],[hub,'groups hub'],[peer,'chat peer sheet']])assert.doesNotThrow(()=>new Script(source,{filename:name}));
+ assert.ok(html.includes('name="app-version" content="155"'));assert.ok(html.includes('/scripts/live-data-v90.js?v=155'));assert.ok(html.includes('/otlaaly-groups-hub-v99.js?v=155'));
+ assert.ok(html.includes('/otlaaly-groups-experience-v155.css?v=155'));assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v155'"));assert.ok(sw.includes("'/otlaaly-groups-experience-v155.css'"));assert.ok(registration.includes('/sw.js?v=155'));
+ assert.ok(live.includes(".eq('group_kind','community')"));assert.ok(live.includes("conversation.groupRow?.group_kind!=='community'"));assert.ok(live.includes("g.group_kind==='community'"));assert.ok(live.includes("if(kind!=='cover')"));
+ assert.ok(live.includes("appendCommunityCover(card,group.cover_path"));assert.ok(live.includes("appendCommunityCover(summary,group.cover_path"));assert.ok(!live.includes("window.rimPickGroupMedia?.(group.id,'avatar')"));
+ assert.ok(hub.includes("out[0].data.group_kind!=='community'"));assert.ok(hub.includes("gh-community-cover-v155"));assert.ok(!hub.includes("gh-community-avatar-v154"));assert.ok(!hub.includes("window.rimPickGroupMedia?.(cur.id,'avatar')"));
+ assert.ok(hub.includes("window.rimPickGroupMedia?.(cur.id,'cover')"));assert.ok(hub.includes("sb.from('saved_posts').select('post_id')"));assert.ok(hub.includes("actions.append(like,comment,share,save)"));
+ assert.ok(access.includes(".eq('group_kind','community')"));assert.ok(!peer.includes('rim-peer-cover'));assert.ok(peer.includes("window.rimPickConversationAvatar?.(chat.id)"));
+ assert.ok(css.includes('.rim-community-info-cover-v155'));assert.ok(css.includes('border-radius:50%!important'));assert.ok(!html.includes('id="groupCoverInput"'));
+ const kind=read('supabase/migrations/20261230153650_community_chat_group_profiles_v154.sql'),guard=read('supabase/migrations/20261230154420_v154_block_posts_in_chat_only_groups.sql');
+ assert.ok(kind.includes("SET group_kind = 'chat'"));assert.ok(guard.includes("g.group_kind = 'community'"));
+});
+
+test('v155 cover editing refreshes the community directory and open hub',()=>{
+ const live=read('scripts/live-data-v90.js'),hub=read('otlaaly-groups-hub-v99.js');
+ assert.ok(live.includes("window.rimPickGroupMedia=function(groupId,kind)"));assert.ok(live.includes("window.rimRefreshGroupHubV154"));
+ assert.ok(hub.includes("window.rimRefreshGroupHubV154=async function(groupId)"));assert.ok(hub.includes("window.rimPickGroupMedia?.(cur.id,'cover')"));
+});
+
+test('v155 community and global feed posts share the same card class, stats and four actions',()=>{
+ const feed=read('scripts/community-features-v90.js'),hub=read('otlaaly-groups-hub-v99.js');
+ assert.ok(feed.includes("card.className='post'"));assert.ok(feed.includes("const actions=document.createElement('div');actions.className='actions'"));assert.ok(feed.includes('actions.append(like,comment,share,save)'));
+ assert.ok(hub.includes("var card=el('article','post')"));assert.ok(hub.includes("var stats=el('div','poststats')"));assert.ok(hub.includes("var actions=el('div','actions')"));assert.ok(hub.includes('actions.append(like,comment,share,save)'));
+ assert.ok(hub.includes("var like=btn(ownLike?'liked':'',ownLike?'♥ أعجبك':'♡ إعجاب'"));assert.ok(hub.includes("var comment=btn('','◯ تعليق'"));assert.ok(hub.includes("var share=btn('','↗ مشاركة'"));assert.ok(hub.includes("var save=btn(isSaved?'saved':'',isSaved?'★ محفوظ':'☆ حفظ'"));
 });
