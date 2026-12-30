@@ -14,8 +14,8 @@ test('v155 renders community cover cards only, never chat groups or a second com
   await page.setContent('<!doctype html><html lang="ar" dir="rtl"><body><section id="groups"><input id="groupSearch"><div id="groupList"></div></section></body></html>');await page.addStyleTag({content:css});
   await page.evaluate(({source})=>{
    const user={id:'owner-1'},groupRows=[
-    {id:'community-1',group_kind:'community',name:'مجتمع الاختبار',description:'مجتمع للنشر',city:'نواكشوط',category:'عام',created_by:'owner-1',member_count:5,cover_url:'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='},
-    {id:'chat-1',group_kind:'chat',name:'مجموعة دردشة خاصة',description:'ليست مجتمعاً',city:'نواكشوط',category:'خاص',created_by:'owner-1',member_count:3,cover_url:'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}
+    {id:'community-1',group_kind:'community',name:'مجتمع الاختبار',description:'مجتمع للنشر',city:'نواكشوط',category:'عام',created_by:'owner-1',member_count:5,cover_url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII='},
+    {id:'chat-1',group_kind:'chat',name:'مجموعة دردشة خاصة',description:'ليست مجتمعاً',city:'نواكشوط',category:'خاص',created_by:'owner-1',member_count:3,cover_url:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII='}
    ],joinedGroups=new Map([['community-1','owner'],['chat-1','owner']]),calls=[];
    const sb={from:()=>({insert:async()=>({error:null})}),rpc:async()=>({error:null})},toast=()=>{},loadGroups=async()=>{},loadChats=async()=>{};
    window.rimPickGroupMedia=(id,kind)=>calls.push({id,kind});
@@ -35,6 +35,51 @@ test('v155 renders community cover cards only, never chat groups or a second com
 
 test('v155 community posts expose the same four actions and card structure as the global feed',()=>{
  const start=hub.indexOf('async function tabPosts(body,my){'),end=hub.indexOf('async function tabAbout(body,my){',start);assert.ok(start>=0&&end>start);const source=hub.slice(start,end);
- for(const token of ["var card=el('article','post')","var stats=el('div','poststats')","var actions=el('div','actions')","actions.append(like,comment,share,save)","sb.from('saved_posts').select('post_id')"])assert.ok(source.includes(token),token);
+ for(const token of ["card=el('article','post gh-post-card')","var stats=el('div','poststats')","var actions=el('div','actions')","actions.append(like,comment,share,save)","sb.from('saved_posts').select('post_id')"])assert.ok(source.includes(token),token);
  const peer=readFileSync(new URL('../scripts/chat-peer-sheet-v140.js',import.meta.url),'utf8');assert.ok(!peer.includes('rim-peer-cover'));assert.ok(peer.includes('window.rimPickConversationAvatar?.(chat.id)'));assert.ok(css.includes('#chatList .avatar'));
+});
+
+test('v155 private chat-group avatar stays circular and updates through private chat storage without a cover',async()=>{
+ const start=live.indexOf('async function uploadConversationAvatar('),end=live.indexOf('async function appendSignedImage(',start);
+ assert.ok(start>=0&&end>start);
+ const chatCode=live.slice(start,end),browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:390,height:844}});
+ const userId='11111111-1111-4111-8111-111111111111',conversationId='33333333-3333-4333-8333-333333333333';
+ try{
+  await page.setContent('<!doctype html><html lang="ar" dir="rtl"><body><section id="chatView"><div id="chatAvatar"></div></section><button id="changeAvatar" type="button">تغيير صورة المجموعة</button><div id="toast"></div><dialog id="chatInfoDialog"></dialog><div id="rimChatGroupInfoPageV139" hidden></div></body></html>');
+  await page.addStyleTag({content:css});
+  const setup=[
+   'const user={id:'+JSON.stringify(userId)+'};',
+   'const activeConversation='+JSON.stringify(conversationId)+';',
+   'const activeTitle="مجموعة الاختبار";',
+   'const calls=window.__chatAvatarCalls=[];',
+   'const current={id:'+JSON.stringify(conversationId)+',created_by:'+JSON.stringify(userId)+',is_group:true,avatar_path:'+JSON.stringify(conversationId+"/"+userId+"/avatars/old.webp")+'};',
+   'const $=id=>document.getElementById(id);',
+   'const toast=message=>{$("toast").textContent=message;calls.push({type:"toast",message})};',
+   'const loadChats=async()=>calls.push({type:"reload-chats"});',
+   'const showChatInfo=async()=>{};',
+   'window.rimPrepareImage=async file=>file;',
+   'const paintSignedAvatar=(host,url,title)=>{const image=document.createElement("img");image.className="rim-avatar-photo";image.alt=title;image.src=url;host.replaceChildren(image)};',
+   'const sb=window.rimSupabase={',
+   ' from(table){const q={eq(){return q},async maybeSingle(){return {data:current,error:null}}};return {select(){return q}}},',
+   ' storage:{from(bucket){return {async upload(path,file,options){calls.push({type:"upload",bucket,path,mime:file.type});return {data:{path},error:null}},async remove(paths){calls.push({type:"remove",bucket,paths});return {data:paths,error:null}},async createSignedUrl(path,seconds){calls.push({type:"signed",bucket,path,seconds});return {data:{signedUrl:"https://signed.invalid/"+encodeURIComponent(path)},error:null}}}}},',
+   ' async rpc(name,args){calls.push({type:"rpc",name,args});current.avatar_path=args.p_avatar_path;return {data:null,error:null}}',
+   '};'
+  ].join('\n');
+  await page.addScriptTag({content:'(()=>{'+setup+'\n'+chatCode+'\n})();'});
+  await page.locator('#changeAvatar').evaluate((node,id)=>node.addEventListener('click',()=>window.rimPickConversationAvatar(id)),conversationId);
+  const chooser=page.waitForEvent('filechooser');await page.locator('#changeAvatar').click();
+  await (await chooser).setFiles({name:'group.webp',mimeType:'image/webp',buffer:Buffer.from('mock-webp-image')});
+  await page.waitForFunction(()=>window.__chatAvatarCalls.some(x=>x.type==='rpc'&&x.name==='rim_update_conversation_avatar_v154'));
+  const calls=await page.evaluate(()=>window.__chatAvatarCalls),upload=calls.find(x=>x.type==='upload'&&x.bucket==='rim-chat'),rpc=calls.find(x=>x.type==='rpc');
+  assert.match(upload.path,new RegExp('^'+conversationId+'/'+userId+'/avatars/[0-9a-f-]{36}\\.webp$'));
+  assert.equal(rpc.args.p_conversation_id,conversationId);assert.equal(rpc.args.p_avatar_path,upload.path);
+  assert.ok(calls.some(x=>x.type==='remove'&&x.bucket==='rim-chat'&&x.paths.includes(conversationId+'/'+userId+'/avatars/old.webp')));
+  assert.ok(calls.some(x=>x.type==='signed'&&x.bucket==='rim-chat'&&x.path===upload.path));assert.ok(calls.some(x=>x.type==='reload-chats'));
+  assert.equal(await page.locator('#chatAvatar img').count(),1);
+  assert.equal(await page.locator('#chatAvatar').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
+  assert.equal(await page.locator('#chatAvatar img').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
+  assert.match(await page.locator('#toast').textContent(),/تم تحديث صورة مجموعة المحادثة/);
+  const peer=readFileSync(new URL('../scripts/chat-peer-sheet-v140.js',import.meta.url),'utf8');
+  assert.ok(!peer.includes('rim-peer-cover'));assert.ok(peer.includes("window.rimPickConversationAvatar?.(chat.id)"));
+ }finally{await browser.close()}
 });
