@@ -1,6 +1,7 @@
 name: Quality checks
 # v138: exercise filter visibility, group info routing and playback-linked story progress.
 # v141: full validation on the extracted source tree.
+# v155: community/chat separation, circular chat avatars and shared post cards.
 
 on:
   pull_request:
