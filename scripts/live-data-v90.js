@@ -442,58 +442,92 @@ async function saveLiveProduct(){
   finally{button.disabled=false}
 }
 function renderGroups(){
- const host=$('groupList');if(!host)return;host.innerHTML='';const term=($('groupSearch')?.value||'').trim().toLowerCase();
+ const host=$('groupList');if(!host)return;host.replaceChildren();const term=($('groupSearch')?.value||'').trim().toLowerCase();
  const rows=groupRows.filter(g=>(g.name+' '+(g.description||'')+' '+(g.city||'')+' '+(g.category||'')).toLowerCase().includes(term));
- if(!rows.length){host.innerHTML='<div class="empty">لا توجد مجموعات بعد. أنشئ مجموعة وادعُ الآخرين للانضمام.</div>';return}
+ if(!rows.length){host.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'لا توجد مجتمعات منشورات بعد. أنشئ مجتمعاً وابدأ النشر.'}));return}
  rows.forEach(g=>{
-  const card=document.createElement('article');card.className='rim-group-card';card.dataset.groupId=g.id;card.dataset.groupOwner=g.created_by;const cover=document.createElement('div');cover.className='rim-group-cover';
-  if(g.cover_path){const img=document.createElement('img');img.alt='غلاف '+g.name;img.loading='lazy';img.src=g.cover_url||'';if(!g.cover_url)img.hidden=true;cover.append(img)}
-  const icon=document.createElement('span');icon.textContent='👥';cover.append(icon);card.append(cover);
+  const card=document.createElement('article');card.className='rim-group-card rim-group-card-v154';card.dataset.groupId=g.id;card.dataset.groupOwner=g.created_by;
+  const cover=document.createElement('div');cover.className='rim-group-cover rim-group-cover-v154';
+  if(g.cover_url){const img=document.createElement('img');img.alt='غلاف '+g.name;img.loading='lazy';img.src=g.cover_url;img.onerror=()=>img.remove();cover.append(img)}
+  const coverFallback=document.createElement('span');coverFallback.className='rim-group-cover-fallback-v154';coverFallback.textContent='👥';cover.append(coverFallback);card.append(cover);
+  const identity=document.createElement('div');identity.className='rim-group-identity-v154';
+  const avatar=document.createElement('span');avatar.className='rim-community-avatar-v154';avatar.textContent=(g.name||'م').trim().slice(0,1)||'م';
+  if(g.avatar_url){const image=document.createElement('img');image.alt='صورة '+g.name;image.loading='lazy';image.src=g.avatar_url;image.onerror=()=>image.remove();avatar.replaceChildren(image)}
   const content=document.createElement('div');content.className='rim-group-content';const name=document.createElement('b');name.textContent=g.name;
-  const desc=document.createElement('p');desc.textContent=g.description||g.category||'مجموعة عامة';
-  const meta=document.createElement('small');meta.textContent=(g.city||'موريتانيا')+' · '+(g.member_count||0)+' عضو';
+  const desc=document.createElement('p');desc.textContent=g.description||g.category||'مجتمع عام';
+  const meta=document.createElement('small');meta.textContent=(g.city||'موريتانيا')+' · '+(g.member_count||0)+' عضو · مجتمع منشورات';
+  content.append(name,desc,meta);identity.append(avatar,content);card.append(identity);
   const controls=document.createElement('div');controls.className='rim-group-actions';const own=joinedGroups.get(g.id);
-  const join=document.createElement('button');join.className=own?'ghost':'primary';join.type='button';join.textContent=own?(own==='owner'?'منشئ المجموعة':'انضممت'):'انضمام';join.disabled=own==='owner';
+  const join=document.createElement('button');join.className=own?'ghost':'primary';join.type='button';join.textContent=own?(own==='owner'?'منشئ المجتمع':'انضممت'):'انضمام';join.disabled=own==='owner';
   if(!own)join.onclick=async()=>{join.disabled=true;const r=await sb.from('group_members').insert({group_id:g.id,user_id:user.id,role:'member'});if(r.error&&r.error.code!=='23505'){join.disabled=false;toast('تعذر الانضمام إلى المجتمع: '+r.error.message);return}toast('انضممت إلى المجتمع ويمكنك الآن مشاهدة منشوراته');await loadGroups()};
   else if(own!=='owner')join.onclick=async()=>{const approved=window.rimConfirm?await window.rimConfirm('هل تريد مغادرة هذا المجتمع؟ ستفقد الوصول إلى منشوراته ومحتواه الخاص.','مغادرة'):false;if(!approved)return;join.disabled=true;const r=await sb.rpc('rim_leave_group_v102',{target_group_id:g.id});if(r.error){join.disabled=false;toast('تعذر مغادرة المجتمع: '+r.error.message);return}toast('غادرت المجتمع');await loadGroups();await loadChats()};
   controls.append(join);
-  if(own==='owner'){const coverBtn=document.createElement('button');coverBtn.className='ghost';coverBtn.type='button';coverBtn.textContent='تغيير الغلاف';coverBtn.onclick=()=>{$('groupCoverInput').dataset.groupId=g.id;$('groupCoverInput').click()};controls.append(coverBtn)}
-  content.append(name,desc,meta,controls);card.append(content);host.append(card);
+  if(g.created_by===user?.id||own==='owner'){
+   const avatarBtn=document.createElement('button');avatarBtn.className='ghost';avatarBtn.type='button';avatarBtn.textContent='تغيير الصورة';avatarBtn.onclick=()=>window.rimPickGroupMedia?.(g.id,'avatar');controls.append(avatarBtn);
+   const coverBtn=document.createElement('button');coverBtn.className='ghost';coverBtn.type='button';coverBtn.textContent='تغيير الغلاف';coverBtn.onclick=()=>window.rimPickGroupMedia?.(g.id,'cover');controls.append(coverBtn);
+  }
+  card.append(controls);host.append(card);
  });
 }
 window.rimRefreshGroups=loadGroups;
-async function uploadGroupCover(groupId,file){
- if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024){toast('اختر صورة JPG أو PNG أو WebP لا تتجاوز 15 ميغابايت');return}
+async function uploadGroupMedia(groupId,file,kind){
+ if(!file)return;
+ const isAvatar=kind==='avatar',field=isAvatar?'avatar_path':'cover_path';
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024){toast('اختر صورة JPG أو PNG أو WebP لا تتجاوز 15 ميغابايت');return}
  let path=null;
  try{
-  const optimized=await window.rimPrepareImage(file,{maxDimension:1600,maxBytes:4*1024*1024});
-  const ext=optimized.type==='image/png'?'png':optimized.type==='image/webp'?'webp':'jpg';path=groupId+'/'+crypto.randomUUID()+'.'+ext;
-  const up=await sb.storage.from('rim-group-media').upload(path,optimized,{upsert:false,contentType:optimized.type});if(up.error){path=null;toast('تعذر رفع غلاف المجموعة: '+up.error.message);return}
-  const save=await sb.from('groups').update({cover_path:path}).eq('id',groupId).eq('created_by',user.id);if(save.error){await sb.storage.from('rim-group-media').remove([path]);toast('تعذر حفظ الغلاف: '+save.error.message);return}
-  toast('تم تحديث غلاف المجموعة');await loadGroups();
- }catch(e){if(path)await sb.storage.from('rim-group-media').remove([path]);toast('حدث خطأ أثناء تجهيز الغلاف. حاول مجدداً.')}
-}
-$('groupCoverInput').addEventListener('change',async()=>{const file=$('groupCoverInput').files?.[0],gid=$('groupCoverInput').dataset.groupId;$('groupCoverInput').value='';if(gid&&file)await uploadGroupCover(gid,file)});
-
-async function loadGroups(){
-  if(!user)return;
-  const members=await sb.from('group_members').select('group_id,role').eq('user_id',user.id);
-  const memberIds=(members.data||[]).map(m=>m.group_id).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
-  const groups=await sb.from('groups').select('id,name,description,city,category,created_by,cover_path,avatar_path,group_members(user_id),edited_at').or('visibility.eq.public,created_by.eq.'+user.id+(memberIds.length?',id.in.('+memberIds.join(',')+')':'')).order('created_at',{ascending:false}).limit(100);
-  if(groups.error){plain($('groupList'),'تعذر تحميل المجموعات: '+groups.error.message);return}
-  if(members.error){plain($('groupList'),'تعذر تحميل عضويات المجموعات: '+members.error.message);return}
-  joinedGroups=new Map((members.data||[]).map(m=>[m.group_id,m.role]));
-  groupRows=(groups.data||[]).map(g=>({...g,member_count:Array.isArray(g.group_members)?g.group_members.length:0,cover_url:''}));
-  const coverPaths=[...new Set(groupRows.map(g=>g.cover_path).filter(Boolean))];
-  if(coverPaths.length){
-    const signed=await sb.storage.from('rim-group-media').createSignedUrls(coverPaths,3600);
-    if(signed.error){console.warn('[groups] cover signing failed',signed.error.message);}
-    const signedByPath=new Map((signed.data||[]).filter(item=>item.path&&item.signedUrl).map(item=>[item.path,item.signedUrl]));
-    groupRows=groupRows.map(g=>({...g,cover_url:signedByPath.get(g.cover_path)||''}));
+  const current=await sb.from('groups').select('id,avatar_path,cover_path').eq('id',groupId).eq('created_by',user.id).maybeSingle();
+  if(current.error||!current.data){toast('لا تملك صلاحية تغيير صور هذا المجتمع.');return}
+  const oldPath=current.data[field]||null;
+  const optimized=window.rimPrepareImage?await window.rimPrepareImage(file,{maxDimension:isAvatar?720:1600,maxBytes:isAvatar?2*1024*1024:4*1024*1024}):file;
+  if(!['image/jpeg','image/png','image/webp'].includes(optimized.type)||optimized.size>5*1024*1024)throw new Error('حجم الصورة بعد التجهيز أكبر من الحد المسموح.');
+  const ext=optimized.type==='image/png'?'png':optimized.type==='image/webp'?'webp':'jpg';
+  path=groupId+'/'+(isAvatar?'avatar':'cover')+'/'+crypto.randomUUID()+'.'+ext;
+  const upload=await sb.storage.from('rim-group-media').upload(path,optimized,{upsert:false,contentType:optimized.type});
+  if(upload.error)throw upload.error;
+  const update=await sb.from('groups').update({[field]:path,edited_at:new Date().toISOString()}).eq('id',groupId).eq('created_by',user.id).select('id').maybeSingle();
+  if(update.error||!update.data)throw update.error||new Error('لم يتم تأكيد حفظ الصورة.');
+  path=null;
+  if(oldPath&&oldPath!==current.data[field]&&oldPath.startsWith(groupId+'/')){
+   const removed=await sb.storage.from('rim-group-media').remove([oldPath]);
+   if(removed.error)console.warn('[groups] previous image cleanup failed',removed.error.message);
   }
-  renderGroups();
+  toast(isAvatar?'تم تحديث صورة المجتمع.':'تم تحديث غلاف المجتمع.');
+  await loadGroups();
+  window.dispatchEvent(new CustomEvent('rim:groups-refresh'));
+  if(window.rimRefreshGroupHubV154)await window.rimRefreshGroupHubV154(groupId);
+ }catch(error){
+  if(path)await sb.storage.from('rim-group-media').remove([path]).catch(()=>{});
+  toast('تعذر تحديث الصورة: '+(error?.message||'حاول مجدداً.'));
+ }
 }
-
+window.rimPickGroupMedia=function(groupId,kind){
+ if(!user||!groupId||!['avatar','cover'].includes(kind)){toast('تعذر فتح اختيار الصورة.');return}
+ const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
+ input.addEventListener('change',async()=>{const file=input.files?.[0];input.remove();if(file)await uploadGroupMedia(groupId,file,kind)},{once:true});
+ document.body.append(input);input.click();
+};
+async function loadGroups(){
+ if(!user)return;
+ const members=await sb.from('group_members').select('group_id,role').eq('user_id',user.id);
+ if(members.error){plain($('groupList'),'تعذر تحميل عضويات المجتمعات: '+members.error.message);return}
+ const memberIds=(members.data||[]).map(m=>m.group_id).filter(id=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id));
+ const groups=await sb.from('groups').select('id,name,description,city,category,group_kind,created_by,cover_path,avatar_path,group_members(user_id),edited_at')
+  .eq('group_kind','community')
+  .or('visibility.eq.public,created_by.eq.'+user.id+(memberIds.length?',id.in.('+memberIds.join(',')+')':''))
+  .order('created_at',{ascending:false}).limit(100);
+ if(groups.error){plain($('groupList'),'تعذر تحميل المجتمعات: '+groups.error.message);return}
+ joinedGroups=new Map((members.data||[]).map(m=>[m.group_id,m.role]));
+ groupRows=(groups.data||[]).map(g=>({...g,member_count:Array.isArray(g.group_members)?g.group_members.length:0,cover_url:'',avatar_url:''}));
+ const paths=[...new Set(groupRows.flatMap(g=>[g.cover_path,g.avatar_path]).filter(Boolean))];
+ if(paths.length){
+  const signed=await sb.storage.from('rim-group-media').createSignedUrls(paths,3600);
+  if(signed.error)console.warn('[groups] image signing failed',signed.error.message);
+  const signedByPath=new Map((signed.data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]));
+  groupRows=groupRows.map(g=>({...g,cover_url:signedByPath.get(g.cover_path)||'',avatar_url:signedByPath.get(g.avatar_path)||''}));
+ }
+ renderGroups();
+}
 let groupCreationSource='groups';
 function groupInviteSelection(){return Array.from($('groupInviteList')?.querySelectorAll('input[type="checkbox"][data-group-invite-user]:checked')||[]).map(input=>input.value)}
 function applyGroupInviteFilter(){
