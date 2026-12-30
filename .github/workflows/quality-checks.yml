@@ -101,4 +101,4 @@ jobs:
             if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
             sleep 1
           done
-          node --test integration/library-browser-smoke.test.mjs integration/messenger-experience-smoke.test.mjs
+          node --test integration/library-browser-smoke.test.mjs integration/messenger-experience-smoke.test.mjs integration/groups-experience-v154.test.mjs
