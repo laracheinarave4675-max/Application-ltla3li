@@ -1,0 +1,39 @@
+/* Groups identity v154 — distinct community avatar, cover and private chat-group photo. */
+#groups .rim-group-card-v154{overflow:hidden;border-radius:20px}
+#groups .rim-group-cover-v154{height:116px;position:relative;overflow:hidden;border-radius:16px 16px 0 0;background:linear-gradient(125deg,#0c694e,#163c2d)}
+#groups .rim-group-cover-v154>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#groups .rim-group-cover-v154 .rim-group-cover-fallback-v154{position:absolute;inset:0;display:grid;place-items:center;font-size:35px;color:#d8f2e2;background:linear-gradient(120deg,#0b7255aa,#102b20aa)}
+#groups .rim-group-cover-v154:has(>img) .rim-group-cover-fallback-v154{background:linear-gradient(0deg,#071b1488,transparent 65%);align-items:end;justify-items:start;padding:10px;font-size:20px}
+#groups .rim-group-identity-v154{display:flex;align-items:center;gap:12px;padding:12px 13px 8px;min-width:0}
+#groups .rim-community-avatar-v154{display:grid;place-items:center;flex:0 0 58px;width:58px;height:58px;overflow:hidden;border:3px solid var(--surface,#171b19);border-radius:18px;background:linear-gradient(145deg,#0e956b,#064a37);color:#fff;font-size:22px;font-weight:900;box-shadow:0 5px 15px #0002}
+#groups .rim-community-avatar-v154 img{width:100%;height:100%;object-fit:cover}
+#groups .rim-group-identity-v154 .rim-group-content{flex:1;min-width:0;padding:0}
+#groups .rim-group-card-v154 .rim-group-content>b{display:block;font-size:15px;line-height:1.45}
+#groups .rim-group-card-v154 .rim-group-content>p{margin:4px 0;font-size:11px;line-height:1.65}
+#groups .rim-group-card-v154 .rim-group-content>small{font-size:10px;color:var(--muted,#9ba89f)}
+#groups .rim-group-card-v154 .rim-group-actions{display:flex;flex-wrap:wrap;gap:7px;padding:7px 12px 12px}
+#groups .rim-group-card-v154 .rim-group-actions button{flex:1 1 auto;min-height:36px;padding:7px 10px;border-radius:12px;font-size:10px}
+#groups .rim-group-card-v154 .rim-group-actions button:first-child{flex:1 0 100%}
+.gh-community-avatar-v154{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:20px;background:linear-gradient(145deg,#07845e,#063e2d);color:#fff;font-size:23px;font-weight:900;box-shadow:0 8px 22px #001c1230}
+.gh-community-avatar-v154 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.gh-community-media-actions-v154{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.gh-community-media-actions-v154 button{min-height:38px;padding:8px 13px;border-radius:12px;font-size:11px}
+.gh-about-avatar-v154{display:grid;place-items:center;width:72px;height:72px;overflow:hidden;margin:-3px 0 12px;border:3px solid var(--surface,#171b19);border-radius:20px;background:linear-gradient(145deg,#0e956b,#064a37);color:#fff;font-size:25px;font-weight:900}
+.gh-about-avatar-v154 img{width:100%;height:100%;object-fit:cover}
+.rim-chat-group-image-v154{position:relative;display:grid;place-items:center;width:68px;height:68px;overflow:hidden;margin-bottom:10px;border:1px solid var(--border,#354a3d);border-radius:20px;background:linear-gradient(145deg,#0d815d,#123c2d);color:#fff;font-size:23px;font-weight:900}
+.rim-chat-group-image-v154 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#chatInfoActions{display:flex;flex-wrap:wrap;gap:8px}
+#chatInfoActions button{min-height:38px;border-radius:12px;padding:8px 12px;font-size:11px}
+.rim-chat-group-avatar-v154 img{width:100%;height:100%;border-radius:inherit;object-fit:cover}
+@media(max-width:520px){
+ #groups .rim-group-cover-v154{height:104px}
+ #groups .rim-community-avatar-v154{flex-basis:52px;width:52px;height:52px;border-radius:16px}
+ #groups .rim-group-card-v154 .rim-group-actions button{font-size:9px}
+ .gh-community-media-actions-v154 button{flex:1}
+}
+html[data-theme="dark"] #groups .rim-group-card-v154{background:#171b19;border-color:#36443c}
+html[data-theme="dark"] #groups .rim-group-cover-v154{background:linear-gradient(125deg,#0c6047,#132d22)}
+html[data-theme="dark"] #groups .rim-community-avatar-v154,html[data-theme="dark"] .gh-about-avatar-v154{border-color:#171b19}
+html[data-theme="light"] #groups .rim-group-card-v154{background:#fff;border-color:#dce8df}
+html[data-theme="light"] #groups .rim-community-avatar-v154,html[data-theme="light"] .gh-about-avatar-v154{border-color:#fff}
+html[data-theme="light"] .rim-chat-group-image-v154{border-color:#dce8df}
