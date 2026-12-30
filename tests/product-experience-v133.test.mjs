@@ -87,8 +87,10 @@ test('Facebook-style group hub has dedicated about and members view',()=>{
 test('group feed uses the shared rich composer and renders stored media',()=>{
  assert.match(groupHub,/openGroupPostComposer/);
  assert.match(groupHub,/postGroup/);
- assert.match(groupHub,/post_media\(media_path,media_type,position\)/);
- assert.match(groupHub,/rimSetPostMedia/);
+ assert.match(groupHub,/post_media\(id,media_path,media_type,mime_type,position\)/);
+ const postFeed=read('scripts/community-features-v90.js');
+ assert.match(postFeed,/function renderPostAttachments/);
+ assert.match(postFeed,/rimSetPostMedia/);
 });
 test('member entry points have clear group-posts and about destinations',()=>{
  assert.match(groupHub,/فتح المجتمع/);
@@ -124,7 +126,7 @@ test('outbox is a non-interactive pending counter with profile access to its det
  assert.ok(messengerCss.includes('rim-outbox-dialog'));
 });
 test('service worker caches the current v140 shell and Messenger assets',()=>{
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v155'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v156'"));
  assert.ok(sw.includes("'/scripts/messenger-social-v134.js'"));
  assert.ok(sw.includes("'/otlaaly-messenger-social-v134.css'"));
 });
@@ -230,15 +232,16 @@ test('Messenger group info stays inside the options sheet and includes real memb
  assert.doesNotMatch(live,/openInfoAfterActionsClose/);
 });
 
-test('community group feed uses standard post cards with reactions and comments',()=>{
- assert.ok(groupHub.includes("el('article','post gh-post-card')"));
- assert.ok(groupHub.includes("var stats=el('div','poststats')"));
- assert.ok(groupHub.includes("var actions=el('div','actions')"));
- assert.ok(groupHub.includes("window.rimOpenPostCommentsV139(p.id)"));
- assert.ok(read('../scripts/community-features-v90.js').includes('window.rimOpenPostCommentsV139=async function(postId)'));
+test('community group feed uses the same Home post renderer and keeps reactions and comments active',()=>{
+ const postFeed=read('../scripts/community-features-v90.js'),postCss=read('../otlaaly-post-feed-v156.css');
+ assert.ok(groupHub.includes('window.rimRenderPostCard(p,{saved:savedIds.has(p.id),group:cur'));
+ assert.ok(!groupHub.includes("el('article','post gh-post-card')"));
+ assert.ok(postFeed.includes('window.rimRenderPostCard=renderPostCard'));
+ assert.ok(postFeed.includes('actions.append(like,comment,share,save)'));
+ assert.ok(postFeed.includes('window.rimOpenPostCommentsV139=async function(postId)'));
  assert.ok(read('../otlaaly-reactions-v118.js').includes("[$('feed'),$('ghHub')]"));
- assert.match(messengerCss,/#groups #ghHub \.post\.gh-post-card/);
- assert.match(messengerCss,/html\[data-theme="dark"\] #groups #ghHub \.gh-post-card/);
+ assert.ok(postCss.includes('.rim-post-group-context'));
+ assert.ok(postCss.includes('#ghHub .gh-body article.post'));
 });
 test('group info and status viewer are visibly distinct and usable on mobile',()=>{
  assert.match(messengerCss,/#rimChatActionsV50 \.rim-chat-group-info-page\[hidden\]\{display:none!important\}/);

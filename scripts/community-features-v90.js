@@ -116,7 +116,7 @@ function renderFeed(){
  });
  text($('postCount'),feedRows.length.toLocaleString('ar-MR')+(savedMode?' منشورات محفوظة':' منشورات'));
 }
-const FEED_SELECT='id,author_id,body,image_path,primary_media_path,primary_media_type,city,created_at,page_id,group_id,visibility,pages!posts_page_id_fkey(name,handle),groups!posts_group_id_fkey(id,name,visibility,group_kind),profiles!posts_author_id_fkey(display_name,city,avatar_path,cover_path,username),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id,actor_page_id),comments(id)';
+const FEED_SELECT='id,author_id,body,image_path,primary_media_path,primary_media_type,city,created_at,page_id,visibility,group_id,pages!posts_page_id_fkey(name,handle),groups!posts_group_id_fkey(id,name,visibility,group_kind),profiles!posts_author_id_fkey(display_name,city,avatar_path,cover_path,username),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id,actor_page_id),comments(id)';
 async function loadFeed(options={}){
  const host=$('feed');
  if(!user){appendEmpty('سجّل الدخول لرؤية المنشورات المشتركة والمشاركة مع المجتمع.','تسجيل الدخول',openAuth);return false}

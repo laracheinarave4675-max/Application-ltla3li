@@ -63,7 +63,7 @@ test('group announcement and mention notifications have copy and open the releva
   assert.ok(community.includes('window.rimOpenConversation(data.id'));
   assert.ok(community.includes("eq('group_id',groupId).eq('is_group',true)"));
   assert.ok(groups.includes('window.rimOpenGroupHubV99=async function(groupId,initialTab)'));
-  assert.ok(groups.includes('openHub({...out[0].data,role:out[1].data.role},initialTab)'));
+  assert.ok(groups.includes('openHub({...group,role:member?member.role:null},member?initialTab:'posts')'));
 });
 
 test('the current notification route still opens the invitations panel for invitation events', () => {
@@ -86,12 +86,12 @@ test('v154 private chat avatar RPC remains guarded behind an invoker wrapper',()
 test('v155 communities are separate from chat groups and use cover-only identity',()=>{
  const live=read('scripts/live-data-v90.js'),hub=read('otlaaly-groups-hub-v99.js'),access=read('otlaaly-group-access-v117.js'),peer=read('scripts/chat-peer-sheet-v140.js'),css=read('otlaaly-groups-experience-v155.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
  for(const [source,name] of [[live,'live-data'],[hub,'groups hub'],[peer,'chat peer sheet']])assert.doesNotThrow(()=>new Script(source,{filename:name}));
- assert.ok(html.includes('name="app-version" content="155"'));assert.ok(html.includes('/scripts/live-data-v90.js?v=155'));assert.ok(html.includes('/otlaaly-groups-hub-v99.js?v=155'));
- assert.ok(html.includes('/otlaaly-groups-experience-v155.css?v=155'));assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v155'"));assert.ok(sw.includes("'/otlaaly-groups-experience-v155.css'"));assert.ok(registration.includes('/sw.js?v=155'));
+ assert.ok(html.includes('name="app-version" content="156"'));assert.ok(html.includes('/scripts/live-data-v90.js?v=155'));assert.ok(html.includes('/otlaaly-groups-hub-v99.js?v=156'));
+ assert.ok(html.includes('/otlaaly-groups-experience-v155.css?v=155'));assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v156'"));assert.ok(sw.includes("'/otlaaly-groups-experience-v155.css'"));assert.ok(registration.includes('/sw.js?v=156'));
  assert.ok(live.includes(".eq('group_kind','community')"));assert.ok(live.includes("conversation.groupRow?.group_kind!=='community'"));assert.ok(live.includes("g.group_kind==='community'"));assert.ok(live.includes("if(kind!=='cover')"));
  assert.ok(live.includes("appendCommunityCover(card,group.cover_path"));assert.ok(live.includes("appendCommunityCover(summary,group.cover_path"));assert.ok(!live.includes("window.rimPickGroupMedia?.(group.id,'avatar')"));
- assert.ok(hub.includes("out[0].data.group_kind!=='community'"));assert.ok(hub.includes("gh-community-cover-v155"));assert.ok(!hub.includes("gh-community-avatar-v154"));assert.ok(!hub.includes("window.rimPickGroupMedia?.(cur.id,'avatar')"));
- assert.ok(hub.includes("window.rimPickGroupMedia?.(cur.id,'cover')"));assert.ok(hub.includes("sb.from('saved_posts').select('post_id')"));assert.ok(hub.includes("actions.append(like,comment,share,save)"));
+ assert.ok(hub.includes("group.group_kind!=='community'"));assert.ok(hub.includes("gh-community-cover-v155"));assert.ok(!hub.includes("gh-community-avatar-v154"));assert.ok(!hub.includes("window.rimPickGroupMedia?.(cur.id,'avatar')"));
+ assert.ok(hub.includes("window.rimPickGroupMedia?.(cur.id,'cover')"));assert.ok(hub.includes("sb.from('saved_posts').select('post_id')"));assert.ok(hub.includes("window.rimRenderPostCard(p,{saved:savedIds.has(p.id),group:cur"));
  assert.ok(access.includes(".eq('group_kind','community')"));assert.ok(!peer.includes('rim-peer-cover'));assert.ok(peer.includes("window.rimPickConversationAvatar?.(chat.id)"));
  assert.ok(css.includes('.rim-community-info-cover-v155'));assert.ok(css.includes('border-radius:50%!important'));assert.ok(!html.includes('id="groupCoverInput"'));
  const kind=read('supabase/migrations/20261230153650_community_chat_group_profiles_v154.sql'),guard=read('supabase/migrations/20261230154420_v154_block_posts_in_chat_only_groups.sql');

@@ -14,25 +14,27 @@ test('the composer offers the three audiences the database supports and sends on
   assert.ok(read('otlaaly-identity-v94.js').includes('rim_post_visibility'));
 });
 
-test('the main feed shows public, friends and own-only posts but never group posts; RLS decides who sees what', () => {
-  const feed = read('scripts/community-features-v90.js');
-  assert.ok(feed.includes(".in('visibility',['public','friends','friends_except','specific_friends','only_me'])"));
-  assert.ok(!/in\('visibility',\[[^\]]*'group'/.test(feed), 'group posts never appear in the main feed');
-  assert.ok(!feed.includes(".eq('visibility','public').order('created_at',{ascending:false}).limit(60)"));
-  assert.ok(feed.includes("p.visibility==='friends'?'للأصدقاء · '") && feed.includes("p.visibility==='only_me'?'أنا فقط · '"));
+test('Home feed includes public community posts and relies on RLS to hide private community posts from nonmembers',()=>{
+ const feed=read('scripts/community-features-v90.js'),migration=read('supabase/migrations/20261230180000_v156_public_community_posts_feed.sql');
+ assert.ok(feed.includes("groups!posts_group_id_fkey(id,name,visibility,group_kind)"));
+ assert.ok(feed.includes(".eq('status','published')"));
+ assert.ok(!feed.includes(".in('visibility',['public','friends','friends_except','specific_friends','only_me'])"));
+ assert.ok(migration.includes("g.group_kind = 'community'"));
+ assert.ok(migration.includes("g.visibility = 'public' OR private.is_group_member(g.id)"));
+ assert.ok(feed.includes("p.visibility==='friends'?'للأصدقاء · '") && feed.includes("p.visibility==='only_me'?'أنا فقط · '"));
 });
 
-test('the group wall posts with visibility group, is the first tab, and only the author can delete', () => {
-  const js = read('otlaaly-groups-hub-v99.js');
-  const bootstrap = read('scripts/supabase-bootstrap-v90.js');
-  assert.ok(js.includes("tab=['posts','announcements','polls','events','about']") && js.includes("[['posts','المنشورات'],['announcements'"));
-  assert.ok(js.includes("audience.value='group'") && js.includes("select.value=id"));
-  assert.ok(bootstrap.includes('group_id:groupId') && bootstrap.includes("(groupId?'group':"));
-  assert.ok(js.includes("mine:p.author_id===uid"), 'the shared post menu receives author ownership');
-  const menu=read('otlaaly-post-menu-v108.js');
-  assert.ok(menu.includes("if(o.mine){") && menu.includes("حذف المنشور نهائياً"), 'only an author can delete through the common menu');
-  assert.ok(js.includes("eq('group_id',cur.id).eq('status','published')"));
-  assert.ok(!js.includes('innerHTML'));
+test('group wall posts remain scoped to communities and use the shared post renderer',()=>{
+ const js=read('otlaaly-groups-hub-v99.js'),feed=read('scripts/community-features-v90.js'),bootstrap=read('scripts/supabase-bootstrap-v90.js');
+ assert.ok(js.includes("cur.role?[['posts','المنشورات']"));
+ assert.ok(js.includes("audience.value='group'") && js.includes("select.value=id"));
+ assert.ok(bootstrap.includes('group_id:groupId') && bootstrap.includes("(groupId?'group':"));
+ assert.ok(feed.includes("mine:p.author_id===user.id"),'the shared post menu receives author ownership');
+ const menu=read('otlaaly-post-menu-v108.js');
+ assert.ok(menu.includes("if(o.mine){") && menu.includes("حذف المنشور نهائياً"),'only an author can delete through the common menu');
+ assert.ok(js.includes("eq('group_id',cur.id).eq('status','published')"));
+ assert.ok(js.includes('window.rimRenderPostCard(p,{saved:savedIds.has(p.id),group:cur'));
+ assert.ok(!js.includes('innerHTML'));
 });
 
 test('conversation preferences use the existing table, upsert on its key, and whitelist the colour keys', () => {

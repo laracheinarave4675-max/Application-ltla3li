@@ -58,7 +58,7 @@ test('the composer uses personal audiences while group posts are scoped by the G
 
 test('the home feed selects visible Page identity and integrates repost feed entries', () => {
   assert.ok(feed.includes('pages!posts_page_id_fkey'));
-  assert.ok(feed.includes('page_id,visibility'));
+  assert.ok(feed.includes('page_id,visibility,group_id'));
   assert.ok(feed.includes('window.rimRepostFeedV119'));
   assert.ok(feed.includes("p.pages?'صفحة @'+p.pages.handle"));
   assert.ok(repost.includes("from('post_reposts').insert"));
