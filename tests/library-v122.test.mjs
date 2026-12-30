@@ -180,7 +180,7 @@ test('v153 library discovery builds curated shelves and enforces the exact selec
  assert.ok(discovery.includes('startBrowse()'));
  assert.ok(discovery.includes('new IntersectionObserver'));
  assert.ok(discovery.includes('rl148AllSentinel'));
- assert.ok(html.includes('app-version\" content=\"154\"'));
+ assert.ok(html.includes('app-version\" content=\"155\"'));
  assert.ok(html.includes('/scripts/otlaaly-library-discovery-v153.js?v=153'));
  assert.ok(html.includes('/otlaaly-library-discovery-v151.css?v=151'));
  assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v155'"));
