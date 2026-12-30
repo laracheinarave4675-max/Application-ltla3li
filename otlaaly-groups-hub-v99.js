@@ -62,6 +62,14 @@ window.rimOpenGroupHubV99=async function(groupId,initialTab){
  return true;
 };
 function closeHub(){cur=null;section.classList.remove('gh-open');hub.hidden=true;hub.replaceChildren()}
+window.rimRefreshGroupHubV154=async function(groupId){
+ if(!cur||cur.id!==groupId)return false;
+ const result=await sb.from('groups').select('id,name,description,city,category,group_kind,visibility,created_by,created_at,cover_path,avatar_path').eq('id',groupId).eq('group_kind','community').maybeSingle();
+ if(result.error||!result.data)return false;
+ cur={...result.data,role:cur.role};
+ shell();
+ return true;
+};
 function shell(){
  hub.replaceChildren();
  hub.append(btn('ghost gh-back','→ كل المجتمعات',closeHub));
