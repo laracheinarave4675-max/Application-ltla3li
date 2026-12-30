@@ -71,3 +71,40 @@ test('the current notification route still opens the invitations panel for invit
   assert.ok(community.includes("new Event('rim:open-group-access')"));
   assert.ok(access.includes("window.addEventListener('rim:open-group-access'"));
 });
+
+
+test('v154 separates posting communities from chat-only groups and protects both image types',()=>{
+ const html=read('index.html'),live=read('scripts/live-data-v90.js'),hub=read('otlaaly-groups-hub-v99.js'),access=read('otlaaly-group-access-v117.js'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js'),css=read('otlaaly-groups-experience-v154.css');
+ const kind=read('supabase/migrations/20261230160000_community_chat_group_profiles_v154.sql');
+ const postGuard=read('supabase/migrations/20261230170000_v154_block_posts_in_chat_only_groups.sql');
+ for(const [source,name] of [[live,'live-data'],[hub,'groups hub'],[access,'group access']])assert.doesNotThrow(()=>new Script(source,{filename:name}));
+ assert.ok(html.includes('name="app-version" content="154"'));
+ assert.ok(html.includes('/scripts/live-data-v90.js?v=154'));
+ assert.ok(html.includes('/otlaaly-groups-hub-v99.js?v=154'));
+ assert.ok(html.includes('/otlaaly-group-access-v117.js?v=154'));
+ assert.ok(html.includes('/otlaaly-groups-experience-v154.css?v=154'));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v154'"));
+ assert.ok(sw.includes("'/otlaaly-groups-experience-v154.css'"));
+ assert.ok(registration.includes("register('/sw.js?v=154'"));
+ assert.ok(live.includes(".eq('group_kind','community')"));
+ assert.ok(live.includes("group_kind:'community'"));
+ assert.ok(live.includes("g.avatar_path"));
+ assert.ok(live.includes("window.rimPickGroupMedia=function(groupId,kind)"));
+ assert.ok(live.includes("sb.storage.from('rim-group-media').upload"));
+ assert.ok(live.includes("sb.rpc('rim_update_conversation_avatar_v154'"));
+ assert.ok(live.includes("sb.storage.from('rim-chat').upload"));
+ assert.ok(live.includes("createSignedUrlMap('rim-chat'"));
+ assert.ok(live.includes("groups!conversations_group_id_fkey(group_kind,avatar_path)"));
+ assert.ok(hub.includes("group_kind:'community'")||hub.includes("group_kind,visibility"));
+ assert.ok(hub.includes("out[0].data.group_kind!=='community'"));
+ assert.ok(hub.includes("window.rimPickGroupMedia?.(cur.id,'avatar')"));
+ assert.ok(hub.includes("window.rimPickGroupMedia?.(cur.id,'cover')"));
+ assert.ok(access.includes(".eq('group_kind','community')"));
+ assert.ok(kind.includes("SET group_kind = 'chat'"));
+ assert.ok(kind.includes("ADD COLUMN IF NOT EXISTS avatar_path text"));
+ assert.ok(kind.includes("REVOKE ALL ON FUNCTION public.rim_update_conversation_avatar_v154"));
+ assert.ok(kind.includes("GRANT EXECUTE ON FUNCTION public.rim_update_conversation_avatar_v154"));
+ assert.ok(postGuard.includes("g.group_kind = 'community'"));
+ assert.ok(postGuard.includes("Group posts require membership in a posting community"));
+ assert.ok(css.includes('.rim-community-avatar-v154')&&css.includes('.gh-community-media-actions-v154')&&css.includes('.rim-chat-group-image-v154'));
+});
