@@ -2296,9 +2296,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
           content.append(changeAvatar,changeCover);
         }
       }else if(conversation.created_by===user.id){
-        const changeAvatar=document.createElement('button');changeAvatar.type='button';changeAvatar.className='primary rim-group-info-primary-v139';changeAvatar.textContent='تغيير صورة المجموعة';
-        changeAvatar.addEventListener('click',()=>window.rimPickConversationAvatar?.(conversationId));
-        content.append(changeAvatar);
+        const changeChatAvatar=document.createElement('button');changeChatAvatar.type='button';changeChatAvatar.className='primary rim-group-info-primary-v139';changeChatAvatar.textContent='تغيير صورة المجموعة';
+        changeChatAvatar.addEventListener('click',()=>window.rimPickConversationAvatar?.(conversationId));
+        content.append(changeChatAvatar);
       }
       return true;
     }
