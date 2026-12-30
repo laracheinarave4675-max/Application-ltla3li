@@ -144,10 +144,13 @@ function applyChatFilters(){
 }
 window.rimApplyChatFilters=applyChatFilters;
 async function createSignedUrlMap(bucket,paths){
- const unique=[...new Set((paths||[]).filter(Boolean))];if(!unique.length)return new Map();
- const signed=await sb.storage.from(bucket).createSignedUrls(unique,3600);
- if(signed.error){console.warn('[chat avatars] signing failed',signed.error.message);return new Map()}
- return new Map((signed.data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]));
+ const unique=[...new Set((paths||[]).filter(Boolean))],result=new Map();
+ for(let i=0;i<unique.length;i+=50){
+  const signed=await sb.storage.from(bucket).createSignedUrls(unique.slice(i,i+50),3600);
+  if(signed.error){console.warn('[chat avatars] signing failed',signed.error.message);continue}
+  (signed.data||[]).forEach(x=>{if(x.path&&x.signedUrl)result.set(x.path,x.signedUrl)});
+ }
+ return result;
 }
 function paintSignedAvatar(target,url,label){
  if(!target)return;
@@ -537,12 +540,8 @@ async function loadGroups(){
  joinedGroups=new Map((members.data||[]).map(m=>[m.group_id,m.role]));
  groupRows=(groups.data||[]).map(g=>({...g,member_count:Array.isArray(g.group_members)?g.group_members.length:0,cover_url:'',avatar_url:''}));
  const paths=[...new Set(groupRows.flatMap(g=>[g.cover_path,g.avatar_path]).filter(Boolean))];
- if(paths.length){
-  const signed=await sb.storage.from('rim-group-media').createSignedUrls(paths,3600);
-  if(signed.error)console.warn('[groups] image signing failed',signed.error.message);
-  const signedByPath=new Map((signed.data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]));
-  groupRows=groupRows.map(g=>({...g,cover_url:signedByPath.get(g.cover_path)||'',avatar_url:signedByPath.get(g.avatar_path)||''}));
- }
+ const signedByPath=await createSignedUrlMap('rim-group-media',paths);
+ groupRows=groupRows.map(g=>({...g,cover_url:signedByPath.get(g.cover_path)||'',avatar_url:signedByPath.get(g.avatar_path)||''}));
  renderGroups();
 }
 let groupCreationSource='groups';
