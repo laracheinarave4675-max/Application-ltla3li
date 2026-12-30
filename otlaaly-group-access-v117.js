@@ -83,7 +83,7 @@ async function refreshPanel(){
   await loadRoles(me);
   var inv=await sb.from('group_invites').select('id,group_id,inviter_id,created_at').eq('invited_user_id',me).eq('status','pending').order('created_at',{ascending:false}).limit(20);
   var req=await sb.from('group_join_requests').select('id,group_id,created_at').eq('user_id',me).eq('status','pending').order('created_at',{ascending:false}).limit(20);
-  var dir=await sb.from('groups').select('id,name,description,city,category').eq('visibility','private').order('created_at',{ascending:false}).limit(40);
+  var dir=await sb.from('groups').select('id,name,description,city,category').eq('visibility','private').eq('group_kind','community').order('created_at',{ascending:false}).limit(40);
   var invites=inv.data||[],mine=req.data||[];
   var pendingIds=new Set(mine.map(function(x){return x.group_id}));
   var directory=(dir.data||[]).filter(function(g){return !state.roles.has(g.id)&&!pendingIds.has(g.id)});
