@@ -135,7 +135,7 @@ async function tabPosts(body,my){
  if(!(r.data||[]).length){body.append(el('div','empty','لا توجد منشورات في هذا المجتمع بعد. ابدأ النقاش أو شارك صورة أو فيديو.'));return}
  r.data.forEach(function(p){
   var profile=p.profiles||{},name=profile.display_name||'عضو اطلعلي',likes=Array.isArray(p.post_likes)?p.post_likes:[],comments=Array.isArray(p.comments)?p.comments:[];
-  var ownLike=likes.some(function(x){return x.user_id===uid&&!x.actor_page_id}),isSaved=savedIds.has(p.id),card=el('article','post');card.dataset.postId=p.id;
+  var ownLike=likes.some(function(x){return x.user_id===uid&&!x.actor_page_id}),isSaved=savedIds.has(p.id),card=el('article','post gh-post-card');card.dataset.postId=p.id;
   var top=el('div','posttop'),author=el('div','rim-post-author'),avatar=el('div','avatar');avatar.dataset.rimProfileId=p.author_id;avatar.tabIndex=0;avatar.setAttribute('role','button');
   if(profile.avatar_path){var avImg=el('img','rim-avatar-photo');avImg.alt='';avImg.loading='lazy';avImg.src=sb.storage.from('rim-avatars').getPublicUrl(profile.avatar_path).data.publicUrl;avImg.onerror=function(){avatar.replaceChildren();avatar.textContent=name.slice(0,1)};avatar.append(avImg)}else avatar.textContent=name.slice(0,1);
   var meta=el('div','postmeta');meta.dataset.rimProfileId=p.author_id;meta.tabIndex=0;meta.setAttribute('role','button');meta.append(el('b','',name),el('small','',(profile.city||'موريتانيا')+' · '+when(p.created_at)));author.append(avatar,meta);
