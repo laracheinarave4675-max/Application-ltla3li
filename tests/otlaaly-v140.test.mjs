@@ -68,7 +68,7 @@ test('v140 chat peer sheet asks first and then offers the profile, group info, c
   assert.ok(js.includes('rimOpenPublicProfile') && js.includes('rimOpenChatGroupDetailsV139'));
   assert.ok(js.includes("update({description:text})") && js.includes('rimPickConversationAvatar') && !js.includes('rim-peer-cover'));
   assert.ok(read('scripts/live-data-v90.js').includes('window.rimActiveChatV140='));
-  assert.ok(read('index.html').includes('/scripts/chat-peer-sheet-v140.js?v=140'));
+  assert.ok(read('index.html').includes('/scripts/chat-peer-sheet-v140.js?v=155'));
   assert.ok(read('sw.js').includes("'/scripts/chat-peer-sheet-v140.js'"));
 });
 
