@@ -128,3 +128,14 @@ test('v154 chat-avatar RPC is a guarded private definer behind a public invoker 
  assert.ok(migration.includes('REVOKE ALL ON FUNCTION private.rim_update_conversation_avatar_v154'));
  assert.ok(migration.includes('GRANT EXECUTE ON FUNCTION public.rim_update_conversation_avatar_v154'));
 });
+
+test('v154 group detail page displays the right avatar controls for community and chat groups',()=>{
+ const live=read('scripts/live-data-v90.js');
+ assert.ok(live.includes("const changeChatAvatar=document.createElement('button')"));
+ assert.ok(live.includes("changeChatAvatar.textContent='تغيير صورة المجموعة'"));
+ assert.ok(live.includes("window.rimPickConversationAvatar?.(conversationId)"));
+ assert.ok(live.includes("changeCommunityAvatar.textContent='تغيير صورة المجتمع'"));
+ assert.ok(live.includes("changeCommunityCover.textContent='تغيير غلاف المجتمع'"));
+ assert.ok(live.includes("window.rimOpenChatGroupDetailsV139==='function')await window.rimOpenChatGroupDetailsV139()"));
+ assert.ok(live.includes("const isCommunity=group.group_kind==='community'"));
+});
