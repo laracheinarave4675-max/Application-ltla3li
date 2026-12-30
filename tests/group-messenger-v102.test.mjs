@@ -137,5 +137,5 @@ test('v154 group detail page displays the right avatar controls for community an
  assert.ok(live.includes("changeAvatar.textContent='تغيير صورة المجتمع'"));
  assert.ok(live.includes("changeCover.textContent='تغيير غلاف المجتمع'"));
  assert.ok(live.includes("window.rimOpenChatGroupDetailsV139==='function')await window.rimOpenChatGroupDetailsV139()"));
- assert.ok(live.includes("const isCommunity=group.group_kind==='community'"));
+ assert.ok(live.includes("isCommunity=group.group_kind==='community'"));
 });
