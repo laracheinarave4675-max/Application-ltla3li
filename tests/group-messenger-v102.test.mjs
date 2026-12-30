@@ -108,3 +108,13 @@ test('v154 separates posting communities from chat-only groups and protects both
  assert.ok(postGuard.includes("Group posts require membership in a posting community"));
  assert.ok(css.includes('.rim-community-avatar-v154')&&css.includes('.gh-community-media-actions-v154')&&css.includes('.rim-chat-group-image-v154'));
 });
+
+
+test('v154 image editing refreshes the open community hub and signs media in bounded batches',()=>{
+ const live=read('scripts/live-data-v90.js'),hub=read('otlaaly-groups-hub-v99.js');
+ assert.ok(live.includes('createSignedUrls(unique.slice(i,i+50),3600)'));
+ assert.ok(live.includes("createSignedUrlMap('rim-group-media',paths)"));
+ assert.ok(live.includes("window.rimRefreshGroupHubV154"));
+ assert.ok(hub.includes("window.rimRefreshGroupHubV154=async function(groupId)"));
+ assert.ok(hub.includes('cur={...result.data,role:cur.role}'));
+});
