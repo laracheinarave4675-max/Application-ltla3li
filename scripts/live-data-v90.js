@@ -752,14 +752,16 @@ async function showChatInfo(){
  const isConversationGroup=!!(conversation.is_group||conversation.group_id);
  dialog.querySelector('.modalhead b').textContent=isConversationGroup?'معلومات المجموعة':'معلومات المحادثة';
  if(conversation.group_id){
-  const [groupResult,membersResult]=await Promise.all([
+  const [groupResult,membersResult,chatMembersResult]=await Promise.all([
    sb.from('groups').select('id,name,description,city,category,visibility,group_kind,created_by,created_at,avatar_path,cover_path').eq('id',conversation.group_id).maybeSingle(),
-   sb.from('group_members').select('user_id,role,joined_at,profiles(display_name,city,avatar_path)').eq('group_id',conversation.group_id).order('joined_at',{ascending:true})
+   sb.from('group_members').select('user_id,role,joined_at,profiles(display_name,city,avatar_path)').eq('group_id',conversation.group_id).order('joined_at',{ascending:true}),
+   sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',conversationId).order('joined_at',{ascending:true})
   ]);
   if(groupResult.error||!groupResult.data){host.textContent='تعذر تحميل بيانات المجموعة: '+(groupResult.error?.message||'المجموعة غير متاحة.');return}
   const group=groupResult.data,isCommunity=group.group_kind==='community';
-  if(membersResult.error&&isCommunity){host.textContent='تعذر تحميل الأعضاء: '+membersResult.error.message;return}
-  const memberRows=membersResult.data||[];
+  if(isCommunity&&membersResult.error){host.textContent='تعذر تحميل أعضاء المجتمع: '+membersResult.error.message;return}
+  if(!isCommunity&&chatMembersResult.error){host.textContent='تعذر تحميل أعضاء مجموعة المحادثة: '+chatMembersResult.error.message;return}
+  const memberRows=isCommunity?(membersResult.data||[]):(chatMembersResult.data||[]);
   const card=document.createElement('div');card.className='rim-chat-info-summary';
   if(isCommunity)await appendSignedImage(card,'rim-group-media',group.avatar_path,'صورة '+group.name,group.name?.slice(0,1)||'م');
   else if(conversation.avatar_path)await appendSignedImage(card,'rim-chat',conversation.avatar_path,'صورة مجموعة '+group.name,group.name?.slice(0,1)||'م');
@@ -776,10 +778,8 @@ async function showChatInfo(){
    if(conversation.created_by===user.id){
     actions.append(Object.assign(document.createElement('button'),{type:'button',className:'primary',textContent:'تغيير صورة المجموعة',onclick:()=>window.rimPickConversationAvatar?.(conversationId)}));
    }
-   const chatMembers=await sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',conversationId).order('joined_at',{ascending:true});
-   if(chatMembers.error){host.textContent='تعذر تحميل أعضاء المجموعة: '+chatMembers.error.message;return}
    if(conversation.created_by===user.id)actions.append(Object.assign(document.createElement('button'),{type:'button',className:'ghost',textContent:'＋ إضافة أعضاء',onclick:()=>window.rimOpenChatGroupAddMembers?.(conversationId)}));
-   renderChatInfoPeople(host,chatMembers.data||[],false);
+   renderChatInfoPeople(host,memberRows,false);
   }
  }else if(conversation.is_group){
   const membersResult=await sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',conversationId).order('joined_at',{ascending:true});
