@@ -53,10 +53,11 @@ window.rimOpenGroupHubV99=async function(groupId,initialTab){
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(groupId||'')))return false;
  var me=await session();if(!me)return false;
  var out=await Promise.all([
-  sb.from('groups').select('id,name,description,city,category,visibility,created_by,created_at,cover_path,avatar_path').eq('id',groupId).maybeSingle(),
+  sb.from('groups').select('id,name,description,city,category,group_kind,visibility,created_by,created_at,cover_path,avatar_path').eq('id',groupId).eq('group_kind','community').maybeSingle(),
   sb.from('group_members').select('role').eq('group_id',groupId).eq('user_id',me).maybeSingle()
  ]);
  if(out[0].error||!out[0].data||out[1].error||!out[1].data)return false;
+ if(out[0].data.group_kind!=='community')return false;
  openHub({...out[0].data,role:out[1].data.role},initialTab);
  return true;
 };
@@ -66,8 +67,7 @@ function shell(){
  hub.append(btn('ghost gh-back','→ كل المجتمعات',closeHub));
  var hero=el('section','gh-community-hero');
  var cover=el('div','gh-community-cover');
- var coverFallback=el('div','gh-community-cover-fallback','👥');
- cover.append(coverFallback);
+ cover.append(el('div','gh-community-cover-fallback','👥'));
  if(cur.cover_path){
   var image=el('img','');image.alt='غلاف '+(cur.name||'المجتمع');image.loading='eager';cover.append(image);
   sb.storage.from('rim-group-media').createSignedUrl(cur.cover_path,3600).then(function(result){
@@ -77,13 +77,26 @@ function shell(){
  }
  hero.dataset.groupId=cur.id;
  var identity=el('div','gh-community-identity');
- var avatar=el('span','gh-community-avatar',(cur.name||'م').trim().slice(0,1)||'م');
+ var avatar=el('span','gh-community-avatar gh-community-avatar-v154',(cur.name||'م').trim().slice(0,1)||'م');
+ if(cur.avatar_path){
+  var avatarImage=el('img','');avatarImage.alt='صورة '+(cur.name||'المجتمع');avatarImage.loading='eager';avatar.append(avatarImage);
+  sb.storage.from('rim-group-media').createSignedUrl(cur.avatar_path,3600).then(function(result){
+   if(cur&&cur.id===hero.dataset.groupId&&result.data&&result.data.signedUrl)avatarImage.src=result.data.signedUrl;
+   else if(result.error)avatarImage.remove();
+  }).catch(function(){avatarImage.remove()});
+ }
  var details=el('div','gh-community-details');
  details.append(el('h2','gh-community-title',cur.name||'مجتمع اطلعلي'));
  details.append(el('p','gh-community-description',cur.description||'مساحة للنقاش ومشاركة المنشورات مع أعضاء المجتمع.'));
  var meta=el('div','gh-community-meta');
  [cur.city||'موريتانيا',cur.category||'عام',cur.visibility==='private'?'مجتمع خاص':'مجتمع عام'].forEach(function(value){meta.append(el('span','',value))});
  details.append(meta);identity.append(avatar,details);hero.append(cover,identity);hub.append(hero);
+ if(cur.created_by===uid){
+  var mediaActions=el('div','gh-community-media-actions-v154');
+  mediaActions.append(btn('ghost','تغيير صورة المجتمع',function(){window.rimPickGroupMedia?.(cur.id,'avatar')}));
+  mediaActions.append(btn('ghost','تغيير الغلاف',function(){window.rimPickGroupMedia?.(cur.id,'cover')}));
+  hub.append(mediaActions);
+ }
  var tabs=el('div','rim-explore-tabs gh-community-tabs');tabs.setAttribute('role','tablist');
  [['posts','المنشورات'],['announcements','الإعلانات'],['polls','الاستطلاعات'],['events','الفعاليات'],['about','حول والأعضاء']].forEach(function(t){
   var b=btn(t[0]===tab?'active':'',t[1],function(){tab=t[0];Array.prototype.forEach.call(tabs.children,function(x){x.classList.toggle('active',x===b);x.setAttribute('aria-selected',x===b?'true':'false')});loadTab()});
@@ -236,13 +249,16 @@ async function tabAbout(body,my){
  var group=out[0].data,members=out[1].data||[];
  body.replaceChildren();
  var hero=el('section','gh-about-card'),cover=el('div','gh-about-cover'),name=el('h3','gh-title',group.name),desc=el('p','posttext',group.description||'لم يضف منشئ المجتمع وصفاً بعد.');
+ var avatar=el('div','gh-about-avatar-v154',(group.name||'م').slice(0,1));
+ if(group.avatar_path){var avatarImage=el('img','');avatarImage.alt='صورة '+group.name;avatarImage.loading='lazy';avatar.append(avatarImage);var signedAvatar=await sb.storage.from('rim-group-media').createSignedUrl(group.avatar_path,3600);if(my!==seq)return;if(!signedAvatar.error&&signedAvatar.data?.signedUrl)avatarImage.src=signedAvatar.data.signedUrl;}
+ if(group.created_by===uid){hero.append(btn('ghost','تغيير صورة المجتمع',function(){window.rimPickGroupMedia?.(group.id,'avatar')}),btn('ghost','تغيير الغلاف',function(){window.rimPickGroupMedia?.(group.id,'cover')}));}
  if(group.cover_path){
   var coverImage=el('img','');coverImage.alt='غلاف '+group.name;coverImage.loading='lazy';cover.append(coverImage);
   var signedCover=await sb.storage.from('rim-group-media').createSignedUrl(group.cover_path,3600);
   if(my!==seq)return;
   if(!signedCover.error&&signedCover.data?.signedUrl)coverImage.src=signedCover.data.signedUrl;else cover.replaceChildren(el('div','gh-about-cover-fallback','👥'));
  }else cover.append(el('div','gh-about-cover-fallback','👥'));
- hero.append(cover,name,desc);
+ hero.append(cover,avatar,name,desc);
  var meta=el('div','gh-about-meta');
  [group.category||'عام',group.city||'موريتانيا',group.visibility==='private'?'مجتمع خاص':'مجتمع عام',members.length.toLocaleString('ar-MR')+' أعضاء'].forEach(function(x){meta.append(el('span','',x))});
  hero.append(meta);body.append(hero);
