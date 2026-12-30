@@ -35,10 +35,6 @@
   if(src){a.innerHTML='';Array.prototype.forEach.call(src.childNodes,function(n){a.append(n.cloneNode(true))})}
   return a;
  }
- async function signed(path){
-  var sb=client();if(!path||!sb)return '';
-  try{var r=await sb.storage.from('rim-group-media').createSignedUrl(path,3600);return r&&r.data&&r.data.signedUrl||''}catch(e){return ''}
- }
  async function open(){
   if(busy)return;busy=true;
   try{
@@ -46,9 +42,7 @@
    if(!chat||!chat.id)return;
    var d=ensure();d.replaceChildren();
    var title=($('chatName')&&$('chatName').textContent)||chat.title||'محادثة';
-   var sub=($('chatMeta')&&$('chatMeta').textContent)||(chat.isGroup?'مجموعة':'');
    var head=el('div','rim-peer-head');
-   var cover=el('div','rim-peer-cover');head.append(cover);
    var who=el('div','rim-peer-who');who.append(avatarClone());
    var copy=el('div','rim-peer-copy');copy.append(el('b','',title));
    var smallEl=el('small','',chat.isGroup?'مجموعة':'محادثة خاصة');copy.append(smallEl);who.append(copy);head.append(who);
@@ -71,14 +65,11 @@
    var sb=client();
    if(chat.groupId&&sb){
     try{
-     var r=await sb.from('groups').select('id,name,description,cover_path,created_by').eq('id',chat.groupId).maybeSingle();
+     var r=await sb.from('groups').select('id,name,description,created_by').eq('id',chat.groupId).maybeSingle();
      group=r&&r.data||null;
     }catch(e){group=null}
     isOwner=!!(group&&chat.userId&&group.created_by===chat.userId);
-    if(group){
-     if(group.description){desc.textContent=group.description;desc.hidden=false}
-     signed(group.cover_path).then(function(u){if(u){cover.style.backgroundImage='url("'+u+'")';cover.classList.add('has-cover')}});
-    }
+    if(group&&group.description){desc.textContent=group.description;desc.hidden=false}
    }
    list.append(
     option('ℹ️','معلومات وأعضاء المجموعة','عرض الأعضاء ودور كل عضو',function(){close();if(typeof window.rimOpenChatGroupDetailsV139==='function')window.rimOpenChatGroupDetailsV139()}),
@@ -86,7 +77,7 @@
    );
    if(isOwner){
     list.append(
-     option('🖼️','تغيير الغلاف','صورة JPG أو PNG أو WebP',function(){var input=$('groupCoverInput');if(!input)return;input.dataset.groupId=chat.groupId;close();input.click()}),
+     option('🖼️','تغيير صورة المجموعة','صورة دائرية تظهر في قائمة الدردشات',function(){close();window.rimPickConversationAvatar?.(chat.id)}),
      option('✏️',group.description?'تعديل الوصف':'كتابة وصف للمجموعة','حتى 500 حرف',function(){editDescription(d,list,desc,group)})
     );
    }
