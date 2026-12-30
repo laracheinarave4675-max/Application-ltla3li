@@ -501,10 +501,11 @@ async function uploadGroupMedia(groupId,file,kind){
   path=groupId+'/'+(isAvatar?'avatar':'cover')+'/'+crypto.randomUUID()+'.'+ext;
   const upload=await sb.storage.from('rim-group-media').upload(path,optimized,{upsert:false,contentType:optimized.type});
   if(upload.error)throw upload.error;
-  const update=await sb.from('groups').update({[field]:path,edited_at:new Date().toISOString()}).eq('id',groupId).eq('created_by',user.id).select('id').maybeSingle();
+  const newPath=path;
+  const update=await sb.from('groups').update({[field]:newPath,edited_at:new Date().toISOString()}).eq('id',groupId).eq('created_by',user.id).select('id').maybeSingle();
   if(update.error||!update.data)throw update.error||new Error('لم يتم تأكيد حفظ الصورة.');
   path=null;
-  if(oldPath&&oldPath!==current.data[field]&&oldPath.startsWith(groupId+'/')){
+  if(oldPath&&oldPath!==newPath&&oldPath.startsWith(groupId+'/')){
    const removed=await sb.storage.from('rim-group-media').remove([oldPath]);
    if(removed.error)console.warn('[groups] previous image cleanup failed',removed.error.message);
   }
@@ -629,7 +630,7 @@ $('submitGroup').addEventListener('click',async()=>{
  const id=crypto.randomUUID();
  const cleanup=async()=>{const removal=await sb.from('groups').delete().eq('id',id);if(removal.error){console.warn('[groups] rollback failed',removal.error.message);return false}return true};
  try{
-  const made=await sb.from('groups').insert({id,name,description,city,category,created_by:user.id,visibility});
+  const made=await sb.from('groups').insert({id,name,description,city,category,created_by:user.id,visibility,group_kind:'community'});
   if(made.error)throw made.error;
   const member=await sb.from('group_members').insert({group_id:id,user_id:user.id,role:'owner'});
   if(member.error)throw member.error;
