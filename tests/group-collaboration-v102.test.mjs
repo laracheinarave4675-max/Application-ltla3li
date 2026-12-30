@@ -81,7 +81,7 @@ test('the active Groups hub uses the shared composer for group posts and retains
 
 
 test('v154 posting community chooser excludes chat-only groups',()=>{
- const hub=read('../otlaaly-groups-hub-v99.js'),live=read('../scripts/live-data-v90.js');
+ const hub=read('otlaaly-groups-hub-v99.js'),live=read('scripts/live-data-v90.js');
  assert.ok(hub.includes("groups!group_members_group_id_fkey(name,group_kind)"));
  assert.ok(hub.includes("item.groups.group_kind==='community'"));
  assert.ok(live.includes(".eq('group_kind','community')"));
