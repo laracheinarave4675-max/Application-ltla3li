@@ -1,0 +1,17 @@
+/* v156 — common post card context for community posts in Home and community pages. */
+.rim-post-group-context{display:flex;align-items:center;gap:10px;min-width:0;margin:0 0 12px;padding:9px 11px;border:1px solid var(--line,#dfe9e2);border-radius:14px;background:var(--surface-soft,#f4f8f5)}
+.rim-post-group-mark{display:grid;place-items:center;flex:0 0 34px;width:34px;height:34px;border-radius:11px;background:linear-gradient(145deg,#087653,#064b3b);color:#fff;font-size:17px}
+.rim-post-group-details{display:flex;flex:1;flex-direction:column;align-items:flex-start;min-width:0;gap:1px}
+.rim-post-group-name{max-width:100%;padding:0;border:0;background:transparent;color:var(--ink,#21392d);font-size:12px;font-weight:900;text-align:start;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rim-post-group-name:hover{color:var(--g,#087653);text-decoration:underline}
+.rim-post-group-subtitle{font-size:10px;color:var(--muted,#7c8c83);line-height:1.4}
+.rim-post-group-badge{flex:none;margin-inline-start:auto;padding:4px 8px;border:1px solid var(--line,#dfe9e2);border-radius:20px;background:var(--surface,#fff);color:var(--muted,#718178);font-size:9px;font-weight:800}
+#ghHub .gh-body article.post{box-sizing:border-box;width:100%;margin:0}
+#ghHub .gh-body .rim-post-group-context{margin-bottom:12px}
+.gh-join-community-v156{width:100%;min-height:42px;margin:10px 0 14px;border-radius:13px;font-weight:800}
+html[data-theme="dark"] .rim-post-group-context{background:#202925;border-color:#37463d}
+html[data-theme="dark"] .rim-post-group-name{color:#edf6f0}
+html[data-theme="dark"] .rim-post-group-badge{background:#171d19;border-color:#3a4a40;color:#c1d1c7}
+html[data-theme="light"] .rim-post-group-context{background:#f4f8f5;border-color:#dfe9e2}
+html[data-theme="light"] .rim-post-group-name{color:#203a2e}
+@media(max-width:520px){.rim-post-group-context{gap:8px;padding:8px 9px}.rim-post-group-mark{flex-basis:31px;width:31px;height:31px}.rim-post-group-name{font-size:11px}.rim-post-group-subtitle{font-size:9px}}

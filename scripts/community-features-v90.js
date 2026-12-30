@@ -21,13 +21,15 @@ async function loadProfile(){if(!user)return;const {data,error}=await sb.from('p
 async function loadSavedIds(){const {data,error}=await sb.from('saved_posts').select('post_id').eq('user_id',user.id);if(error){toast('تعذر تحميل المحفوظات: '+error.message);return false}savedIds=new Set((data||[]).map(x=>x.post_id));return true}
 function appendEmpty(message,actionLabel,action){const host=$('feed');host.innerHTML='';const box=document.createElement('div');box.className='rim-empty-action';box.textContent=message;if(actionLabel){const b=document.createElement('button');b.className='primary';b.type='button';b.textContent=actionLabel;b.onclick=action;box.append(b)}host.append(box)}
 function renderPostAttachments(post,host){
- const items=Array.isArray(post.post_media)?[...post.post_media].sort((a,b)=>(a.position||0)-(b.position||0)):[];
+ let items=Array.isArray(post.post_media)?[...post.post_media].sort((a,b)=>(a.position||0)-(b.position||0)):[];
  if(!items.length){
-  if(post.image_path){const img=document.createElement('img');img.className='postpic';img.loading='lazy';window.rimSetPostMedia(img,post.image_path);img.alt='صورة منشور';img.tabIndex=0;img.addEventListener('click',()=>window.rimOpenImage?.(img.currentSrc||img.src,'صورة منشور'));img.onerror=()=>img.remove();host.append(img)}
-  return;
+  const fallbackPath=post.primary_media_path||post.image_path;
+  if(fallbackPath)items=[{media_path:fallbackPath,media_type:post.primary_media_type||'image',position:0}];
  }
+ if(!items.length)return;
  const gallery=document.createElement('div');gallery.className='rim-post-media-grid';
  items.forEach((item,index)=>{
+  if(!item||!item.media_path)return;
   const wrap=document.createElement('div');wrap.className='rim-post-media-item';
   if(item.media_type==='video'){
    const video=document.createElement('video');video.className='rim-post-video';window.rimSetPostMedia(video,item.media_path);video.controls=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-label','فيديو المنشور '+(index+1));wrap.append(video);
@@ -37,42 +39,84 @@ function renderPostAttachments(post,host){
   }
   gallery.append(wrap);
  });
- host.append(gallery);
+ if(gallery.childElementCount)host.append(gallery);
 }
+function renderPostCard(p,options={}){
+ const likes=Array.isArray(p.post_likes)?p.post_likes:[],comments=Array.isArray(p.comments)?p.comments:[];
+ const liked=likes.some(x=>x.user_id===user.id&&!x.actor_page_id);
+ const isSaved=!!options.saved;
+ const page=Array.isArray(p.pages)?p.pages[0]:p.pages||null;
+ const relGroup=Array.isArray(p.groups)?p.groups[0]:p.groups||null;
+ const group=relGroup||options.group||null;
+ const card=document.createElement('article');card.className='post';card.dataset.postId=p.id;
+ if(p.group_id||group?.id)card.dataset.groupPost='1';
+ if(p._repost&&window.rimRepostHeaderV119)card.append(window.rimRepostHeaderV119(p._repost));
+ if(group&&group.group_kind==='community'){
+  const context=document.createElement('div');context.className='rim-post-group-context';
+  const mark=document.createElement('span');mark.className='rim-post-group-mark';mark.setAttribute('aria-hidden','true');mark.textContent='👥';
+  const details=document.createElement('div');details.className='rim-post-group-details';
+  const groupName=document.createElement('button');groupName.type='button';groupName.className='rim-post-group-name';groupName.textContent=group.name||'مجتمع اطلعلي';groupName.setAttribute('aria-label','فتح مجتمع '+(group.name||'اطلعلي'));
+  groupName.addEventListener('click',()=>{if(group.id&&typeof window.rimOpenGroupHubV99==='function')void window.rimOpenGroupHubV99(group.id,'posts')});
+  const groupInfo=document.createElement('small');groupInfo.className='rim-post-group-subtitle';groupInfo.textContent='منشور داخل مجتمع '+(group.visibility==='private'?'خاص':'عام');
+  details.append(groupName,groupInfo);
+  const badge=document.createElement('span');badge.className='rim-post-group-badge';badge.textContent=group.visibility==='private'?'خاص':'عام';
+  context.append(mark,details,badge);card.append(context);
+ }
+ const top=document.createElement('div');top.className='posttop';
+ const authorWrap=document.createElement('div');authorWrap.className='rim-post-author';
+ const av=document.createElement('div');av.className='avatar';
+ if(!page){av.dataset.rimProfileId=p.author_id;av.tabIndex=0;av.setAttribute('role','button')}
+ paintProfileAvatar(av,page?null:p.profiles?.avatar_path,(page?.name||p.profiles?.display_name||'عضو').slice(0,1));
+ const authorMeta=document.createElement('div');authorMeta.className='postmeta';
+ if(!page){authorMeta.dataset.rimProfileId=p.author_id;authorMeta.tabIndex=0;authorMeta.setAttribute('role','button')}
+ const authorName=document.createElement('b');authorName.textContent=page?.name||p.profiles?.display_name||'عضو اطلعلي';
+ const stamp=document.createElement('small');
+ const city=p.profiles?.city||p.city||'موريتانيا';
+ stamp.textContent=(p.visibility==='friends'?'للأصدقاء · ':p.visibility==='only_me'?'أنا فقط · ':'')+(page?'صفحة @'+page.handle:city)+' · '+fmt(p.created_at);
+ authorMeta.append(authorName,stamp);authorWrap.append(av,authorMeta);
+ const menu=document.createElement('button');menu.className='rim-post-menu';menu.type='button';menu.textContent='⋯';menu.title='خيارات المنشور';menu.setAttribute('aria-label','خيارات المنشور');
+ const refresh=typeof options.onChange==='function'?options.onChange:loadFeed;
+ menu.onclick=async()=>{
+  if(window.rimOpenPostMenu){
+   window.rimOpenPostMenu({id:p.id,body:p.body||'',visibility:p.visibility||'public',mine:p.author_id===user.id,onChange:refresh,onReport:()=>{reportPostId=p.id;$('reportReason').value='محتوى مزعج أو غير مرغوب';openDialog('reportDialog')}});
+   return;
+  }
+  if(p.author_id===user.id){
+   if(!(window.rimConfirm?await window.rimConfirm('هل تريد إخفاء هذا المنشور من المجتمع؟','إخفاء'):window.confirm('هل تريد إخفاء هذا المنشور من المجتمع؟')))return;
+   menu.disabled=true;const result=await sb.from('posts').update({status:'hidden'}).eq('id',p.id);
+   if(result.error){toast('تعذر إخفاء المنشور: '+result.error.message);menu.disabled=false;return}
+   toast('أُخفي المنشور من المجتمع');await refresh();
+  }else{reportPostId=p.id;$('reportReason').value='محتوى مزعج أو غير مرغوب';openDialog('reportDialog')}
+ };
+ top.append(authorWrap,menu);card.append(top);
+ const body=document.createElement('p');body.className='posttext';body.textContent=p.body||'';card.append(body);
+ renderPostAttachments(p,card);
+ const stats=document.createElement('div');stats.className='poststats';
+ const likeCount=document.createElement('span');likeCount.textContent=likes.length.toLocaleString('ar-MR')+' إعجاب';
+ const commentCount=document.createElement('span');commentCount.textContent=comments.length.toLocaleString('ar-MR')+' تعليق';
+ stats.append(likeCount,commentCount);card.append(stats);
+ const actions=document.createElement('div');actions.className='actions';
+ const like=document.createElement('button');like.className=liked?'liked':'';like.textContent=liked?'♥ أعجبك':'♡ إعجاب';
+ like.onclick=async()=>{like.disabled=true;const result=liked?await sb.from('post_likes').delete().eq('post_id',p.id).eq('user_id',user.id).is('actor_page_id',null):await sb.from('post_likes').insert({post_id:p.id,user_id:user.id});if(result.error){toast('تعذر تسجيل التفاعل: '+result.error.message);like.disabled=false;return}await refresh()};
+ const comment=document.createElement('button');comment.textContent='◯ تعليق';comment.onclick=async()=>{activePostId=p.id;await loadComments(p.id);openDialog('commentDialog')};
+ const share=document.createElement('button');share.textContent='↗ مشاركة';share.onclick=async()=>{const shareText='من اطلعلي: '+(p.body||''),shareUrl=window.rimPostUrl?window.rimPostUrl(p.id):'';if(navigator.share){try{await navigator.share(shareUrl?{text:shareText,url:shareUrl}:{text:shareText})}catch(e){}}else if(navigator.clipboard){try{await navigator.clipboard.writeText(shareText+(shareUrl?' '+shareUrl:''));toast(shareUrl?'نُسخ رابط المنشور':'نُسخ نص المنشور')}catch(e){toast('تعذّر النسخ في هذا المتصفح')}}else toast(shareUrl||shareText)};
+ const save=document.createElement('button');save.className=isSaved?'saved':'';save.textContent=isSaved?'★ محفوظ':'☆ حفظ';
+ save.onclick=async()=>{save.disabled=true;const result=isSaved?await sb.from('saved_posts').delete().eq('post_id',p.id).eq('user_id',user.id):await sb.from('saved_posts').insert({post_id:p.id,user_id:user.id});if(result.error){toast('تعذر تحديث المحفوظات: '+result.error.message);save.disabled=false;return}await refresh()};
+ actions.append(like,comment,share,save);card.append(actions);
+ return card;
+}
+window.rimRenderPostCard=renderPostCard;
 function renderFeed(){
  const host=$('feed');if(!host)return;host.innerHTML='';
  if(savedMode){const bar=document.createElement('div');bar.className='rim-empty-action';const label=document.createElement('span');label.textContent='المنشورات التي حفظتها';const exit=document.createElement('button');exit.className='ghost';exit.textContent='العودة للمنشورات';exit.onclick=()=>{savedMode=false;feedMode='all';document.querySelectorAll('#rimFeedFilters button').forEach(x=>x.classList.toggle('active',x.dataset.filter==='all'));loadFeed()};bar.append(label,exit);host.append(bar)}
- if(!feedRows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=savedMode?'لا توجد منشورات محفوظة بعد.':feedMode==='following'?'لا توجد منشورات من اشتراكاتك بعد. تابع أعضاء وصفحات لتظهر منشوراتهم هنا.':'لا توجد منشورات عامة بعد. كن أول من يشارك المجتمع لحظة أو فكرة.';host.append(empty);text($('postCount'),'0 منشورات');return}
+ if(!feedRows.length){const empty=document.createElement('div');empty.className='empty';empty.textContent=savedMode?'لا توجد منشورات محفوظة بعد.':feedMode==='following'?'لا توجد منشورات من اشتراكاتك بعد. تابع أعضاء وصفحات ومجتمعات لتظهر منشوراتهم هنا.':'لا توجد منشورات بعد. كن أول من يشارك المجتمع لحظة أو فكرة.';host.append(empty);text($('postCount'),'0 منشورات');return}
  feedRows.forEach(p=>{
-  try{
-  const author=p.pages?.name||p.profiles?.display_name||'عضو اطلعلي',city=p.profiles?.city||p.city||'موريتانيا',likes=p.post_likes||[],comments=p.comments||[],liked=likes.some(x=>x.user_id===user.id),isSaved=savedIds.has(p.id);
-  const card=document.createElement('article');card.className='post';card.dataset.postId=p.id;
-  const top=document.createElement('div');top.className='posttop';
-  const authorWrap=document.createElement('div');authorWrap.className='rim-post-author';const av=document.createElement('div');av.className='avatar';if(!p.pages){av.dataset.rimProfileId=p.author_id;av.tabIndex=0;av.setAttribute('role','button')}paintProfileAvatar(av,p.pages?null:p.profiles?.avatar_path,author.slice(0,1));
-  const meta=document.createElement('div');meta.className='postmeta';if(!p.pages){meta.dataset.rimProfileId=p.author_id;meta.tabIndex=0;meta.setAttribute('role','button')}const name=document.createElement('b');name.textContent=author;const stamp=document.createElement('small');stamp.textContent=(p.visibility==='friends'?'للأصدقاء · ':p.visibility==='only_me'?'أنا فقط · ':'')+(p.pages?'صفحة @'+p.pages.handle:city)+' · '+fmt(p.created_at);meta.append(name,stamp);authorWrap.append(av,meta);
-  const menu=document.createElement('button');menu.className='rim-post-menu';menu.type='button';menu.textContent='⋯';menu.title='خيارات المنشور';
-  menu.onclick=async()=>{if(window.rimOpenPostMenu){window.rimOpenPostMenu({id:p.id,body:p.body||'',visibility:p.visibility||'public',mine:p.author_id===user.id,onChange:loadFeed,onReport:()=>{reportPostId=p.id;$('reportReason').value='محتوى مزعج أو غير مرغوب';openDialog('reportDialog')}});return}if(p.author_id===user.id){if(!(window.rimConfirm?await window.rimConfirm('هل تريد إخفاء هذا المنشور من المجتمع؟','إخفاء'):window.confirm('هل تريد إخفاء هذا المنشور من المجتمع؟')))return;menu.disabled=true;const r=await sb.from('posts').update({status:'hidden'}).eq('id',p.id);if(r.error){toast('تعذر إخفاء المنشور: '+r.error.message);menu.disabled=false;return}toast('أُخفي المنشور من المجتمع');await loadFeed()}else{reportPostId=p.id;$('reportReason').value='محتوى مزعج أو غير مرغوب';openDialog('reportDialog')}};
-  if(p._repost&&window.rimRepostHeaderV119)card.append(window.rimRepostHeaderV119(p._repost));top.append(authorWrap,menu);card.append(top);
-  const body=document.createElement('p');body.className='posttext';body.textContent=p.body||'';card.append(body);
-  renderPostAttachments(p,card);
-  const stats=document.createElement('div');stats.className='poststats';const likeCount=document.createElement('span');likeCount.textContent=likes.length.toLocaleString('ar-MR')+' إعجاب';const commentCount=document.createElement('span');commentCount.textContent=comments.length.toLocaleString('ar-MR')+' تعليق';stats.append(likeCount,commentCount);card.append(stats);
-  const actions=document.createElement('div');actions.className='actions';
-  const like=document.createElement('button');like.className=liked?'liked':'';like.textContent=liked?'♥ أعجبك':'♡ إعجاب';
-  like.onclick=async()=>{like.disabled=true;const r=liked?await sb.from('post_likes').delete().eq('post_id',p.id).eq('user_id',user.id):await sb.from('post_likes').insert({post_id:p.id,user_id:user.id});if(r.error){toast('تعذر تسجيل الإعجاب: '+r.error.message);like.disabled=false;return}await loadFeed()};
-  const comment=document.createElement('button');comment.textContent='◯ تعليق';comment.onclick=async()=>{activePostId=p.id;await loadComments(p.id);openDialog('commentDialog')};
-  const share=document.createElement('button');share.textContent='↗ مشاركة';share.onclick=async()=>{const shareText='من اطلعلي: '+(p.body||'');const shareUrl=window.rimPostUrl?window.rimPostUrl(p.id):'';if(navigator.share){try{await navigator.share(shareUrl?{text:shareText,url:shareUrl}:{text:shareText})}catch(e){}}else if(navigator.clipboard){try{await navigator.clipboard.writeText(shareText+(shareUrl?' '+shareUrl:''));toast(shareUrl?'نُسخ رابط المنشور':'نُسخ نص المنشور')}catch(e){toast('تعذّر النسخ في هذا المتصفح')}}else toast(shareUrl||shareText)};
-  const save=document.createElement('button');save.className=isSaved?'saved':'';save.textContent=isSaved?'★ محفوظ':'☆ حفظ';
-  save.onclick=async()=>{save.disabled=true;const r=isSaved?await sb.from('saved_posts').delete().eq('post_id',p.id).eq('user_id',user.id):await sb.from('saved_posts').insert({post_id:p.id,user_id:user.id});if(r.error){toast('تعذر تحديث المحفوظات: '+r.error.message);save.disabled=false;return}await loadFeed()};
-  actions.append(like,comment,share,save);card.append(actions);host.append(card);
-  }catch(error){
-   console.error('[community] post rendering failed',p?.id,error);
-   const fallback=document.createElement('article');fallback.className='post rim-post-render-fallback';fallback.dataset.postId=p?.id||'';
-   const note=document.createElement('p');note.className='posttext';note.textContent='تعذر عرض جزء من هذا المنشور، لكن بقية المنشورات ستظل ظاهرة.';fallback.append(note);host.append(fallback);
-  }
+  try{const card=renderPostCard(p,{saved:savedIds.has(p.id),onChange:loadFeed});if(card)host.append(card)}
+  catch(error){console.error('[community] post rendering failed',p?.id,error);const fallback=document.createElement('article');fallback.className='post rim-post-render-fallback';fallback.dataset.postId=p?.id||'';const note=document.createElement('p');note.className='posttext';note.textContent='تعذر عرض جزء من هذا المنشور، لكن بقية المنشورات ستظل ظاهرة.';fallback.append(note);host.append(fallback)}
  });
  text($('postCount'),feedRows.length.toLocaleString('ar-MR')+(savedMode?' منشورات محفوظة':' منشورات'));
 }
-const FEED_SELECT='id,author_id,body,image_path,city,created_at,page_id,visibility,pages!posts_page_id_fkey(name,handle),profiles!posts_author_id_fkey(display_name,city,avatar_path,cover_path,username),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id),comments(id)';
+const FEED_SELECT='id,author_id,body,image_path,primary_media_path,primary_media_type,city,created_at,page_id,group_id,visibility,pages!posts_page_id_fkey(name,handle),groups!posts_group_id_fkey(id,name,visibility,group_kind),profiles!posts_author_id_fkey(display_name,city,avatar_path,cover_path,username),post_media(id,media_path,media_type,mime_type,position),post_likes(user_id,actor_page_id),comments(id)';
 async function loadFeed(options={}){
  const host=$('feed');
  if(!user){appendEmpty('سجّل الدخول لرؤية المنشورات المشتركة والمشاركة مع المجتمع.','تسجيل الدخول',openAuth);return false}
@@ -83,7 +127,7 @@ async function loadFeed(options={}){
   document.querySelectorAll('#rimFeedFilters button').forEach(node=>node.classList.toggle('active',node.dataset.filter==='all'));
  }
  if(savedMode){const ok=await loadSavedIds();if(requestId!==feedLoadSequence)return postIsRendered();if(!ok)return false;if(!savedIds.size){feedRows=[];renderFeed();return true}}
- let query=sb.from('posts').select(FEED_SELECT).eq('status','published').in('visibility',['public','friends','friends_except','specific_friends','only_me']).order('created_at',{ascending:false}).limit(60);
+ let query=sb.from('posts').select(FEED_SELECT).eq('status','published').order('created_at',{ascending:false}).limit(60);
  const cityFilter=options.afterPublish?'':(window.rimFeedCity||'');if(cityFilter&&!savedMode&&feedMode!=='mine')query=query.eq('city',cityFilter);
  if(savedMode)query=query.in('id',Array.from(savedIds));
  else if(feedMode==='mine')query=query.eq('author_id',user.id);

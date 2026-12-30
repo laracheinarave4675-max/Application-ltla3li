@@ -104,9 +104,16 @@ test('v155 cover editing refreshes the community directory and open hub',()=>{
  assert.ok(hub.includes("window.rimRefreshGroupHubV154=async function(groupId)"));assert.ok(hub.includes("window.rimPickGroupMedia?.(cur.id,'cover')"));
 });
 
-test('v155 community and global feed posts share the same card class, stats and four actions',()=>{
+test('v156 community and Home posts share one renderer and group feed visibility is RLS-backed',()=>{
  const feed=read('scripts/community-features-v90.js'),hub=read('otlaaly-groups-hub-v99.js');
- assert.ok(feed.includes("card.className='post'"));assert.ok(feed.includes("const actions=document.createElement('div');actions.className='actions'"));assert.ok(feed.includes('actions.append(like,comment,share,save)'));
- assert.ok(hub.includes("card=el('article','post gh-post-card')"));assert.ok(hub.includes("var stats=el('div','poststats')"));assert.ok(hub.includes("var actions=el('div','actions')"));assert.ok(hub.includes('actions.append(like,comment,share,save)'));
- assert.ok(hub.includes("var like=btn(ownLike?'liked':'',ownLike?'♥ أعجبك':'♡ إعجاب'"));assert.ok(hub.includes("var comment=btn('','◯ تعليق'"));assert.ok(hub.includes("var share=btn('','↗ مشاركة'"));assert.ok(hub.includes("var save=btn(isSaved?'saved':'',isSaved?'★ محفوظ':'☆ حفظ'"));
+ assert.ok(feed.includes('function renderPostCard(p,options={})'));
+ assert.ok(feed.includes('window.rimRenderPostCard=renderPostCard'));
+ assert.ok(feed.includes('groups!posts_group_id_fkey(id,name,visibility,group_kind)'));
+ assert.ok(!feed.includes(".in('visibility',['public','friends','friends_except','specific_friends','only_me'])"));
+ assert.ok(hub.includes('window.rimRenderPostCard(p,{saved:savedIds.has(p.id),group:cur'));
+ assert.ok(!hub.includes("card=el('article','post gh-post-card')"));
+ assert.ok(hub.includes("group.visibility!=='public'"));
+ const migration=read('supabase/migrations/20261230180000_v156_public_community_posts_feed.sql');
+ assert.ok(migration.includes("g.group_kind = 'community'"));
+ assert.ok(migration.includes("g.visibility = 'public' OR private.is_group_member(g.id)"));
 });

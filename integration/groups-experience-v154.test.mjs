@@ -5,6 +5,8 @@ import { chromium } from 'playwright';
 
 const live=readFileSync(new URL('../scripts/live-data-v90.js',import.meta.url),'utf8');
 const hub=readFileSync(new URL('../otlaaly-groups-hub-v99.js',import.meta.url),'utf8');
+const feed=readFileSync(new URL('../scripts/community-features-v90.js',import.meta.url),'utf8');
+const postCss=readFileSync(new URL('../otlaaly-post-feed-v156.css',import.meta.url),'utf8');
 const css=readFileSync(new URL('../otlaaly-groups-experience-v155.css',import.meta.url),'utf8');
 
 test('v155 renders community cover cards only, never chat groups or a second community logo',async()=>{
@@ -33,10 +35,43 @@ test('v155 renders community cover cards only, never chat groups or a second com
  }finally{await browser.close()}
 });
 
-test('v155 community posts expose the same four actions and card structure as the global feed',()=>{
- const start=hub.indexOf('async function tabPosts(body,my){'),end=hub.indexOf('async function tabAbout(body,my){',start);assert.ok(start>=0&&end>start);const source=hub.slice(start,end);
- for(const token of ["card=el('article','post gh-post-card')","var stats=el('div','poststats')","var actions=el('div','actions')","actions.append(like,comment,share,save)","sb.from('saved_posts').select('post_id')"])assert.ok(source.includes(token),token);
- const peer=readFileSync(new URL('../scripts/chat-peer-sheet-v140.js',import.meta.url),'utf8');assert.ok(!peer.includes('rim-peer-cover'));assert.ok(peer.includes('window.rimPickConversationAvatar?.(chat.id)'));assert.ok(css.includes('#chatList .avatar'));
+test('v156 Home and community pages use the same post-card renderer and show Facebook-style group context',async()=>{
+ const start=feed.indexOf('function renderPostCard('),end=feed.indexOf('window.rimRenderPostCard=renderPostCard;',start);
+ assert.ok(start>=0&&end>start,'shared renderer exists');const source=feed.slice(start,end)+'window.rimRenderPostCard=renderPostCard;';
+ assert.ok(feed.includes('groups!posts_group_id_fkey(id,name,visibility,group_kind)'));
+ assert.ok(!feed.includes(".in('visibility',['public','friends','friends_except','specific_friends','only_me'])"));
+ assert.ok(hub.includes('window.rimRenderPostCard(p,{saved:savedIds.has(p.id),group:cur'));
+ assert.ok(!hub.includes("card=el('article','post gh-post-card')"));
+ assert.ok(hub.includes("group.visibility!=='public'"));
+ assert.ok(postCss.includes('.rim-post-group-context'));
+ const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+  await page.setContent('<!doctype html><html lang="ar" dir="rtl"><body></body></html>');await page.addStyleTag({content:postCss});
+  const result=await page.evaluate(({source})=>{
+   const sb={from:()=>({})},user={id:'11111111-1111-4111-8111-111111111111'};
+   const paintProfileAvatar=(node,_path,fallback)=>{node.textContent=fallback||'ع'};
+   const renderPostAttachments=()=>{},fmt=()=> 'قبل قليل',toast=()=>{},openDialog=()=>{},loadComments=async()=>{},loadFeed=async()=>{};
+   const render=new Function('sb','user','paintProfileAvatar','renderPostAttachments','fmt','toast','openDialog','loadComments','loadFeed','activePostId','reportPostId',source+';return renderPostCard;')(sb,user,paintProfileAvatar,renderPostAttachments,fmt,toast,openDialog,loadComments,loadFeed,null,null);
+   const base={id:'22222222-2222-4222-8222-222222222222',author_id:user.id,body:'اختبار شكل المنشور',created_at:new Date().toISOString(),visibility:'public',profiles:{display_name:'عضو الاختبار',city:'نواكشوط'},post_likes:[],comments:[]};
+   const home=render(base,{saved:false});
+   const group=render({...base,id:'33333333-3333-4333-8333-333333333333',group_id:'44444444-4444-4444-8444-444444444444',visibility:'group'},{saved:false,group:{id:'44444444-4444-4444-8444-444444444444',name:'مجتمع الاختبار',visibility:'public',group_kind:'community'}});
+   document.body.append(home,group);
+   const strip=group.querySelector('.rim-post-group-context');
+   const children=card=>Array.from(card.children).filter(n=>!n.classList.contains('rim-post-group-context')).map(n=>n.className);
+   return {
+    homeClass:home.className,groupClass:group.className,
+    homeChildren:children(home),groupChildren:children(group),
+    actions:group.querySelectorAll('.actions button').length,
+    contextFirst:!!strip&&group.children[0]===strip,
+    contextName:strip?.querySelector('.rim-post-group-name')?.textContent,
+    contextText:strip?.querySelector('.rim-post-group-subtitle')?.textContent
+   };
+  },{source});
+  assert.equal(result.homeClass,'post');assert.equal(result.groupClass,'post');
+  assert.deepEqual(result.groupChildren,result.homeChildren,'the card DOM is identical apart from its community identity line');
+  assert.equal(result.actions,4);assert.equal(result.contextFirst,true);
+  assert.equal(result.contextName,'مجتمع الاختبار');assert.match(result.contextText,/مجتمع عام/);
+ }finally{await browser.close()}
 });
 
 test('v155 private chat-group avatar stays circular and updates through private chat storage without a cover',async()=>{
