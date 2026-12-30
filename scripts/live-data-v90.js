@@ -2193,18 +2193,21 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
     groupInfoPage.hidden=false;
     actions.dataset.page='group-info';
     groupInfoPage.replaceChildren();
+
     const head=document.createElement('div');head.className='rim-group-info-head-v139';
     const back=document.createElement('button');back.type='button';back.className='rim-group-info-back-v139';back.textContent='‹ خيارات المحادثة';
     back.addEventListener('click',showActionsMenu);
     head.append(back);
     const title=document.createElement('b');title.textContent='معلومات وأعضاء المجموعة';head.append(title);
     groupInfoPage.append(head);
+
     const summary=document.createElement('div');summary.className='rim-group-info-summary-v139';
     summary.textContent='جارٍ تحميل معلومات المجموعة...';groupInfoPage.append(summary);
     const content=document.createElement('div');content.className='rim-group-info-body-v139';
     content.append(Object.assign(document.createElement('div'),{className:'empty',textContent:'جارٍ تحميل الأعضاء...'}));
     groupInfoPage.append(content);
     const feedback=document.createElement('p');feedback.className='rim-group-info-status-v139';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');groupInfoPage.append(feedback);
+
     const conversationResult=await sb.from('conversations').select('id,title,is_group,group_id,created_by,created_at,avatar_path').eq('id',conversationId).maybeSingle();
     if(conversationResult.error||!conversationResult.data){
       summary.textContent='تعذر تحميل معلومات المجموعة.';
@@ -2217,6 +2220,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
       content.replaceChildren(Object.assign(document.createElement('div'),{className:'empty',textContent:'افتح محادثة جماعية لعرض قائمة الأعضاء.'}));
       return false;
     }
+
     const renderPeople=(rows,linkedCommunity)=>{
       content.replaceChildren();
       const heading=document.createElement('div');heading.className='rim-group-info-section-title-v139';
@@ -2235,7 +2239,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         role.textContent=linkedCommunity?(({owner:'منشئ المجتمع',admin:'مسؤول',moderator:'مشرف',member:'عضو'}[member.role])||'عضو'):(member.user_id===conversation.created_by?'منشئ المجموعة':member.user_id===user.id?'أنت':'عضو');
         if(profile.city)role.textContent+=' · '+profile.city;
         copy.append(name,role);row.append(avatar,copy);content.append(row);
-         if(conversation.group_id){
+      });
+    };
+
+    if(conversation.group_id){
       const [groupResult,communityMembersResult,chatMembersResult]=await Promise.all([
         sb.from('groups').select('id,name,description,city,category,group_kind,visibility,created_by,avatar_path,cover_path').eq('id',conversation.group_id).maybeSingle(),
         sb.from('group_members').select('user_id,role,joined_at,profiles(display_name,city,avatar_path)').eq('group_id',conversation.group_id).order('joined_at',{ascending:true}).limit(500),
@@ -2276,33 +2283,33 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         Object.assign(document.createElement('small'),{textContent:[isCommunity?(group.visibility==='private'?'مجتمع خاص':'مجتمع عام'):'مجموعة محادثة خاصة',group.city||'موريتانيا',rows.length.toLocaleString('ar-MR')+' أعضاء'].join(' · ')})
       );
       renderPeople(rows,isCommunity);
+
       if(isCommunity){
         const openCommunity=document.createElement('button');openCommunity.type='button';openCommunity.className='primary rim-group-info-primary-v139';openCommunity.textContent='إدارة المجتمع والأعضاء';
         openCommunity.addEventListener('click',()=>{closeMoreActions();void window.rimOpenGroupHubV99?.(group.id,'about')});
         content.append(openCommunity);
         if(group.created_by===user.id){
-          const changeCommunityAvatar=document.createElement('button');changeCommunityAvatar.type='button';changeCommunityAvatar.className='ghost rim-group-info-primary-v139';changeCommunityAvatar.textContent='تغيير صورة المجتمع';
-          changeCommunityAvatar.addEventListener('click',()=>window.rimPickGroupMedia?.(group.id,'avatar'));
-          const changeCommunityCover=document.createElement('button');changeCommunityCover.type='button';changeCommunityCover.className='ghost rim-group-info-primary-v139';changeCommunityCover.textContent='تغيير غلاف المجتمع';
-          changeCommunityCover.addEventListener('click',()=>window.rimPickGroupMedia?.(group.id,'cover'));
-          content.append(changeCommunityAvatar,changeCommunityCover);
+          const changeAvatar=document.createElement('button');changeAvatar.type='button';changeAvatar.className='ghost rim-group-info-primary-v139';changeAvatar.textContent='تغيير صورة المجتمع';
+          changeAvatar.addEventListener('click',()=>window.rimPickGroupMedia?.(group.id,'avatar'));
+          const changeCover=document.createElement('button');changeCover.type='button';changeCover.className='ghost rim-group-info-primary-v139';changeCover.textContent='تغيير غلاف المجتمع';
+          changeCover.addEventListener('click',()=>window.rimPickGroupMedia?.(group.id,'cover'));
+          content.append(changeAvatar,changeCover);
         }
       }else if(conversation.created_by===user.id){
-        const changeChatAvatar=document.createElement('button');changeChatAvatar.type='button';changeChatAvatar.className='primary rim-group-info-primary-v139';changeChatAvatar.textContent='تغيير صورة المجموعة';
-        changeChatAvatar.addEventListener('click',()=>window.rimPickConversationAvatar?.(conversationId));
-        content.append(changeChatAvatar);
+        const changeAvatar=document.createElement('button');changeAvatar.type='button';changeAvatar.className='primary rim-group-info-primary-v139';changeAvatar.textContent='تغيير صورة المجموعة';
+        changeAvatar.addEventListener('click',()=>window.rimPickConversationAvatar?.(conversationId));
+        content.append(changeAvatar);
       }
       return true;
     }
-true;
-    }
+
     const membersResult=await sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',conversationId).order('joined_at',{ascending:true});
     if(membersResult.error){
       summary.textContent=conversation.title||'مجموعة محادثة';
       content.replaceChildren(Object.assign(document.createElement('div'),{className:'empty',textContent:'تعذر تحميل أعضاء المجموعة: '+membersResult.error.message}));
       return false;
     }
-    let rows=membersResult.data||[];
+    const rows=membersResult.data||[];
     const owner=rows.find(row=>row.user_id===conversation.created_by);
     const ownerProfile=owner?.profiles||{};
     summary.replaceChildren();
@@ -2313,10 +2320,12 @@ true;
       Object.assign(document.createElement('small'),{textContent:rows.length.toLocaleString('ar-MR')+' أعضاء · '+(ownerProfile.display_name||'منشئ المجموعة')+' · مجموعة خاصة'})
     );
     renderPeople(rows,false);
+
     if(conversation.created_by===user.id){
       const changeAvatar=document.createElement('button');changeAvatar.type='button';changeAvatar.className='primary rim-group-info-primary-v139';changeAvatar.textContent='تغيير صورة المجموعة';
       changeAvatar.addEventListener('click',()=>window.rimPickConversationAvatar?.(conversationId));
       content.append(changeAvatar);
+
       const add=document.createElement('button');add.type='button';add.className='ghost rim-group-info-primary-v139';add.textContent='＋ إضافة أعضاء';
       add.addEventListener('click',async()=>{
         feedback.textContent='جارٍ تحميل الأصدقاء...';
