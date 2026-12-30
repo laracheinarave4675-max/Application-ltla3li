@@ -143,17 +143,32 @@ function applyChatFilters(){
  }else if(empty)empty.remove();
 }
 window.rimApplyChatFilters=applyChatFilters;
+async function createSignedUrlMap(bucket,paths){
+ const unique=[...new Set((paths||[]).filter(Boolean))];if(!unique.length)return new Map();
+ const signed=await sb.storage.from(bucket).createSignedUrls(unique,3600);
+ if(signed.error){console.warn('[chat avatars] signing failed',signed.error.message);return new Map()}
+ return new Map((signed.data||[]).filter(x=>x.path&&x.signedUrl).map(x=>[x.path,x.signedUrl]));
+}
+function paintSignedAvatar(target,url,label){
+ if(!target)return;
+ if(!url){paintAvatar(target,null,label);return}
+ const img=document.createElement('img');img.className='rim-avatar-photo';img.alt='';img.loading='lazy';img.src=url;
+ img.onerror=()=>paintAvatar(target,null,label);
+ target.replaceChildren(img);
+}
 async function loadChats(){
  if(!user)return;const host=$('chatList');if(!host)return;if(!host.querySelector('.rim-chat-row'))host.textContent='جارٍ تحميل محادثاتك...';
- const membership=await sb.from('conversation_members').select('conversation_id,joined_at,conversations(id,title,is_group,group_id,created_at)').eq('user_id',user.id).order('joined_at',{ascending:false});
+ const membership=await sb.from('conversation_members').select('conversation_id,joined_at,conversations(id,title,is_group,group_id,avatar_path,created_at,groups!conversations_group_id_fkey(group_kind,avatar_path))').eq('user_id',user.id).order('joined_at',{ascending:false});
  if(membership.error){host.textContent='تعذر تحميل المحادثات: '+membership.error.message;return}
- const convs=(membership.data||[]).map(x=>{const c=Array.isArray(x.conversations)?x.conversations[0]:x.conversations;return c?{...c}:null}).filter(Boolean);
+ const convs=(membership.data||[]).map(x=>{const c=Array.isArray(x.conversations)?x.conversations[0]:x.conversations;if(!c)return null;const groupRow=Array.isArray(c.groups)?c.groups[0]:c.groups;return {...c,groupRow:groupRow||null}}).filter(Boolean);
  const ids=[...new Set(convs.map(x=>x.id))];plain($('chatTotal'),String(ids.length));
  if(!ids.length){host.innerHTML='<div class="empty">لا توجد محادثات بعد. ابدأ محادثة جديدة أو افتح محادثة إحدى مجموعاتك.</div>';return}
  const [readStates,members,messages]=await Promise.all([
   sb.from('conversation_read_state').select('conversation_id,last_read_at').eq('user_id',user.id).in('conversation_id',ids),
   sb.from('conversation_members').select('conversation_id,user_id,profiles(display_name,city,avatar_path)').in('conversation_id',ids).neq('user_id',user.id),
-  sb.from('messages').select('conversation_id,body,created_at,sender_id,attachment_path').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250)
+  sb.from('messages').select('conversation_id,body,created_at,sender_id,attachment_path').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250),
+  createSignedUrlMap('rim-chat',convs.map(c=>c.avatar_path)),
+  createSignedUrlMap('rim-group-media',convs.filter(c=>!c.avatar_path&&c.groupRow?.avatar_path).map(c=>c.groupRow.avatar_path))
  ]);
  const readMap=new Map((readStates.data||[]).map(x=>[x.conversation_id,x.last_read_at]));
  if(members.error){host.textContent='تعذر تحميل أطراف المحادثات: '+members.error.message;return}
@@ -173,11 +188,12 @@ async function loadChats(){
   const arr=peers.get(c.id)||[],peer=arr[0]?.profile||{},isGroupChat=!!(c.is_group||c.group_id||arr.length>1),title=isGroupChat?(c.title||'مجموعة اطلعلي'):(peer.display_name||'محادثة جديدة'),m=last.get(c.id),readAt=readMap.has(c.id)?new Date(readMap.get(c.id)).getTime():0;
   const unread=(messages.data||[]).filter(x=>x.conversation_id===c.id&&x.sender_id!==user.id&&new Date(x.created_at).getTime()>readAt).length;
   const row=document.createElement('button');row.type='button';row.className='chatrow rim-chat-row';row.style.width='100%';row.style.border='0';row.dataset.group=isGroupChat?'1':'0';row.dataset.unread=unread?'1':'0';row.dataset.peerId=isGroupChat?'':(arr[0]?.user_id||'');row.dataset.conversationId=c.id;
-  const av=document.createElement('div');av.className='avatar';if(!isGroupChat&&arr[0]?.user_id){av.dataset.rimProfileId=arr[0].user_id;av.tabIndex=0;av.setAttribute('role','button')}paintAvatar(av,isGroupChat?null:peer.avatar_path,title);
+  const avatarUrl=isGroupChat?(c.avatar_path?chatAvatarUrls.get(c.avatar_path):legacyGroupAvatarUrls.get(c.groupRow?.avatar_path)):null;
+  const av=document.createElement('div');av.className='avatar';if(!isGroupChat&&arr[0]?.user_id){av.dataset.rimProfileId=arr[0].user_id;av.tabIndex=0;av.setAttribute('role','button')}if(avatarUrl)paintSignedAvatar(av,avatarUrl,title);else paintAvatar(av,isGroupChat?null:peer.avatar_path,title);
   const info=document.createElement('div');info.className='rim-chat-row-info';if(!isGroupChat&&arr[0]?.user_id){info.dataset.rimProfileId=arr[0].user_id;info.tabIndex=0;info.setAttribute('role','button')}const name=document.createElement('b');name.textContent=title;
   const small=document.createElement('small');small.textContent=m?((m.attachment_path?'📷 ':'')+(m.body||'صورة')+' · '+displayTime(m.created_at)):(isGroupChat?'مجموعة اطلعلي':(peer.city||'محادثة جديدة'));info.append(name,small);
   const meta=document.createElement('span');meta.className='rim-chat-row-meta';meta.textContent=isGroupChat?'مجموعة':'رسالة';if(unread){const badge=document.createElement('span');badge.className='rim-unread-count';badge.textContent=unread>99?'99+':String(unread);meta.append(badge)}
-  row.append(av,info,meta);row.addEventListener('click',()=>void openConversation(c.id,title,{groupId:c.group_id,isGroup:isGroupChat,avatarPath:peer.avatar_path,peerId:isGroupChat?null:(arr[0]?.user_id||null)}));host.append(row);
+  row.append(av,info,meta);row.addEventListener('click',()=>void openConversation(c.id,title,{groupId:c.group_id,isGroup:isGroupChat,avatarPath:peer.avatar_path,avatarUrl,peerId:isGroupChat?null:(arr[0]?.user_id||null)}));host.append(row);
  });
  applyChatFilters();
 }
@@ -244,7 +260,7 @@ async function openConversation(id,title,options={}){
  $('messages')?.classList.add('active','rim-mobile-chat-open');
  const layout=document.querySelector('#messages .rim-chat-layout');layout?.setAttribute('data-chat-open','1');
  if($('chatList'))$('chatList').hidden=false;
- plain($('chatName'),activeTitle);paintAvatar($('chatAvatar'),options.avatarPath,activeTitle);
+ plain($('chatName'),activeTitle);if(options.avatarUrl)paintSignedAvatar($('chatAvatar'),options.avatarUrl,activeTitle);else paintAvatar($('chatAvatar'),options.avatarPath,activeTitle);
  $('chatView').dataset.conversationType=activeIsGroup?'group':'direct';
  $('chatView').classList.toggle('rim-group-chat-v139',activeIsGroup);
  $('chatView').classList.toggle('rim-direct-chat-v139',!activeIsGroup);
