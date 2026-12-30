@@ -24,7 +24,7 @@ test('v154 community and chat-group avatar controls upload, persist and clean up
   try {
     await page.setContent(`<!doctype html><html lang="ar" dir="rtl"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body>
       <section id="groups"><input id="groupSearch"><div id="groupList"></div></section>
-      <div id="chatAvatar"></div><div id="toast" role="status"></div>
+      <button id="chatAvatarChange" type="button">تغيير صورة مجموعة المحادثة</button><div id="chatAvatar"></div><div id="toast" role="status"></div>
     </body></html>`);
 
     const setup = `
@@ -137,8 +137,52 @@ test('v154 community and chat-group avatar controls upload, persist and clean up
     assert.ok(calls.some(x => x.kind === 'refresh-hub' && x.id === groupId));
     assert.match(await page.locator('#toast').textContent(), /تم تحديث صورة المجتمع/);
 
+    const coverChooser = page.waitForEvent('filechooser');
+    await card.getByRole('button', { name: 'تغيير الغلاف' }).click();
+    await (await coverChooser).setFiles({
+      name: 'community-cover.webp',
+      mimeType: 'image/webp',
+      buffer: Buffer.from('mock-cover-image')
+    });
+    await page.waitForFunction(() => window.__calls.filter(x => x.kind === 'group-update').length >= 2);
+    calls = await page.evaluate(() => window.__calls);
+    const coverUpload = calls.filter(x => x.kind === 'upload' && x.bucket === 'rim-group-media').at(-1);
+    const coverUpdate = calls.filter(x => x.kind === 'group-update').at(-1);
+    assert.match(coverUpload.path, new RegExp('^' + groupId + '/cover/[0-9a-f-]{36}\\.webp.evaluate((node, id) => {
+      node.addEventListener('click', () => window.rimPickConversationAvatar(id));
+    }, conversationId);
     const chatChooser = page.waitForEvent('filechooser');
-    await page.evaluate(() => window.rimPickConversationAvatar('${conversationId}'));
+    await page.locator('#chatAvatarChange').click();
+    await (await chatChooser).setFiles({
+      name: 'chat-avatar.webp',
+      mimeType: 'image/webp',
+      buffer: Buffer.from('mock-webp-image')
+    });
+    await page.waitForFunction(() => window.__calls.some(x => x.kind === 'rpc' && x.name === 'rim_update_conversation_avatar_v154'));
+    calls = await page.evaluate(() => window.__calls);
+    const chatUpload = calls.find(x => x.kind === 'upload' && x.bucket === 'rim-chat');
+    const avatarRpc = calls.find(x => x.kind === 'rpc' && x.name === 'rim_update_conversation_avatar_v154');
+    assert.match(chatUpload.path, new RegExp('^' + conversationId + '/' + userId + '/avatars/[0-9a-f-]{36}\\.webp$'));
+    assert.equal(avatarRpc.args.p_conversation_id, conversationId);
+    assert.equal(avatarRpc.args.p_avatar_path, chatUpload.path);
+    assert.ok(calls.some(x => x.kind === 'remove' && x.bucket === 'rim-chat' && x.paths.includes(conversationId + '/' + userId + '/avatars/old-chat-avatar.png')));
+    assert.ok(calls.some(x => x.kind === 'signed-url' && x.bucket === 'rim-chat' && x.path === chatUpload.path));
+    assert.ok(calls.some(x => x.kind === 'reload-chats'));
+    assert.match(await page.locator('#toast').textContent(), /تم تحديث صورة مجموعة المحادثة/);
+    assert.equal(await page.locator('#chatAvatar img').count(), 1);
+  } finally {
+    await browser.close();
+  }
+});
+));
+    assert.equal(coverUpdate.value.cover_path, coverUpload.path);
+    assert.ok(calls.some(x => x.kind === 'remove' && x.bucket === 'rim-group-media' && x.paths.includes(groupId + '/cover/old-cover.png')));
+
+    await page.locator('#chatAvatarChange').evaluate((node, id) => {
+      node.addEventListener('click', () => window.rimPickConversationAvatar(id));
+    }, conversationId);
+    const chatChooser = page.waitForEvent('filechooser');
+    await page.locator('#chatAvatarChange').click();
     await (await chatChooser).setFiles({
       name: 'chat-avatar.webp',
       mimeType: 'image/webp',
