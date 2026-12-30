@@ -113,7 +113,7 @@ test('v156 community and Home posts share one renderer and group feed visibility
  assert.ok(hub.includes('window.rimRenderPostCard(p,{saved:savedIds.has(p.id),group:cur'));
  assert.ok(!hub.includes("card=el('article','post gh-post-card')"));
  assert.ok(hub.includes("group.visibility!=='public'"));
- const migration=read('supabase/migrations/20261230180000_v156_public_community_posts_feed.sql');
+ const migration=read('supabase/migrations/20261230175710_v156_public_community_posts_feed.sql');
  assert.ok(migration.includes("g.group_kind = 'community'"));
  assert.ok(migration.includes("g.visibility = 'public' OR private.is_group_member(g.id)"));
 });

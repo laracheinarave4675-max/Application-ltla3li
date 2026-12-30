@@ -15,7 +15,7 @@ test('the composer offers the three audiences the database supports and sends on
 });
 
 test('Home feed includes public community posts and relies on RLS to hide private community posts from nonmembers',()=>{
- const feed=read('scripts/community-features-v90.js'),migration=read('supabase/migrations/20261230180000_v156_public_community_posts_feed.sql');
+ const feed=read('scripts/community-features-v90.js'),migration=read('supabase/migrations/20261230175710_v156_public_community_posts_feed.sql');
  assert.ok(feed.includes("groups!posts_group_id_fkey(id,name,visibility,group_kind)"));
  assert.ok(feed.includes(".eq('status','published')"));
  assert.ok(!feed.includes(".in('visibility',['public','friends','friends_except','specific_friends','only_me'])"));
