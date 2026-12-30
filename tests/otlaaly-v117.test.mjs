@@ -6,7 +6,7 @@ import { assertCurrentShellVersion } from './helpers/assert-shell-version.mjs';
 const read = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 test('v117 shell links and caches the group access module', () => {
-  assert.ok(read('index.html').includes('src="/otlaaly-group-access-v117.js?v=121"'));
+  assert.ok(read('index.html').includes('src="/otlaaly-group-access-v117.js?v=154"'));
   assert.ok(read('sw.js').includes("'/otlaaly-group-access-v117.js'"));
   assertCurrentShellVersion(read('index.html'), read('sw.js'));
 });
