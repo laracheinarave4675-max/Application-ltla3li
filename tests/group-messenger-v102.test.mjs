@@ -75,8 +75,8 @@ test('the current notification route still opens the invitations panel for invit
 
 test('v154 separates posting communities from chat-only groups and protects both image types',()=>{
  const html=read('index.html'),live=read('scripts/live-data-v90.js'),hub=read('otlaaly-groups-hub-v99.js'),access=read('otlaaly-group-access-v117.js'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js'),css=read('otlaaly-groups-experience-v154.css');
- const kind=read('supabase/migrations/20261230160000_community_chat_group_profiles_v154.sql');
- const postGuard=read('supabase/migrations/20261230170000_v154_block_posts_in_chat_only_groups.sql');
+ const kind=read('supabase/migrations/20261230153650_community_chat_group_profiles_v154.sql');
+ const postGuard=read('supabase/migrations/20261230154420_v154_block_posts_in_chat_only_groups.sql');
  for(const [source,name] of [[live,'live-data'],[hub,'groups hub'],[access,'group access']])assert.doesNotThrow(()=>new Script(source,{filename:name}));
  assert.ok(html.includes('name="app-version" content="154"'));
  assert.ok(html.includes('/scripts/live-data-v90.js?v=154'));
@@ -117,4 +117,14 @@ test('v154 image editing refreshes the open community hub and signs media in bou
  assert.ok(live.includes("window.rimRefreshGroupHubV154"));
  assert.ok(hub.includes("window.rimRefreshGroupHubV154=async function(groupId)"));
  assert.ok(hub.includes('cur={...result.data,role:cur.role}'));
+});
+
+test('v154 chat-avatar RPC is a guarded private definer behind a public invoker wrapper',()=>{
+ const migration=read('supabase/migrations/20261230155200_v154_private_conversation_avatar_guard.sql');
+ assert.ok(migration.includes('CREATE OR REPLACE FUNCTION private.rim_update_conversation_avatar_v154'));
+ assert.ok(migration.includes('SECURITY DEFINER'));
+ assert.ok(migration.includes('CREATE OR REPLACE FUNCTION public.rim_update_conversation_avatar_v154'));
+ assert.ok(migration.includes('SECURITY INVOKER'));
+ assert.ok(migration.includes('REVOKE ALL ON FUNCTION private.rim_update_conversation_avatar_v154'));
+ assert.ok(migration.includes('GRANT EXECUTE ON FUNCTION public.rim_update_conversation_avatar_v154'));
 });
