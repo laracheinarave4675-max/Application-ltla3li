@@ -119,10 +119,10 @@ test('v150 personal shelves have working tab navigation, close control, live cou
  assert.ok(library.includes("view.hidden=!selected"));
  assert.ok(!library.includes("document.getElementById(button.dataset.libraryShelf)?.scrollIntoView({behavior:'smooth',block:'start'});libraryMenu.hidden=true"));
  assert.ok(css.includes('.rl150-shelf-tabs')&&css.includes('.rl150-shelf-view[hidden]'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v154'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v155'"));
  assert.ok(sw.includes("'/scripts/otlaaly-library-shelves-v150.js'"));
  assert.ok(sw.includes("'/otlaaly-library-shelves-v150.css'"));
- assert.ok(registration.includes("register('/sw.js?v=154'"));
+ assert.ok(registration.includes("register('/sw.js?v=155'"));
 });
 test('v153 discovery only displays records with real titles, verified covers and exact language',()=>{
  const source=read('scripts/otlaaly-library-discovery-v153.js'),css=read('otlaaly-library-discovery-v151.css'),html=read('index.html'),sw=read('sw.js'),registration=read('scripts/legacy-local-shell-v90.js');
@@ -134,13 +134,13 @@ test('v153 discovery only displays records with real titles, verified covers and
  assert.ok(source.includes("if(!validTitle(title,book.id))return null"));
  assert.ok(source.includes("state.allPage=page"));
  assert.ok(!source.includes("if(state.allPage===1)loadingCards(root,4)"));
- assert.ok(html.includes('name="app-version" content="154"'));
+ assert.ok(html.includes('name="app-version" content="155"'));
  assert.ok(html.includes('/scripts/otlaaly-library-discovery-v153.js?v=153'));
  assert.ok(html.includes('/otlaaly-library-discovery-v151.css?v=151'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v154'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v155'"));
  assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v153.js'"));
  assert.ok(sw.includes("'/otlaaly-library-discovery-v151.css'"));
- assert.ok(registration.includes("register('/sw.js?v=154'"));
+ assert.ok(registration.includes("register('/sw.js?v=155'"));
  assert.ok(css.includes('.rl148-sentinel.is-loading')&&css.includes('.rl148-loading-note'));
 });
 test('v153 preloads at startup and keeps verified library data in persistent IndexedDB cache',()=>{
@@ -153,11 +153,11 @@ test('v153 preloads at startup and keeps verified library data in persistent Ind
  assert.ok(source.includes("if(document.hidden||!canPrefetchAtStartup())return"));
  assert.ok(source.includes("renderBooks(root,cachedBooks.slice(0,8),false)"));
  assert.ok(source.includes("acceptedCount<target"));
- assert.ok(html.includes('name="app-version" content="154"'));
+ assert.ok(html.includes('name="app-version" content="155"'));
  assert.ok(html.includes('/scripts/otlaaly-library-discovery-v153.js?v=153'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v154'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v155'"));
  assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v153.js'"));
- assert.ok(registration.includes("register('/sw.js?v=154'"));
+ assert.ok(registration.includes("register('/sw.js?v=155'"));
 });
 test('Open Library language filtering is edition-specific and linked Archive identifiers are revalidated',()=>{
  const source=read('otlaaly-library-v152.js');
@@ -183,9 +183,9 @@ test('v153 library discovery builds curated shelves and enforces the exact selec
  assert.ok(html.includes('app-version\" content=\"154\"'));
  assert.ok(html.includes('/scripts/otlaaly-library-discovery-v153.js?v=153'));
  assert.ok(html.includes('/otlaaly-library-discovery-v151.css?v=151'));
- assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v154'"));
+ assert.ok(sw.includes("const CACHE_NAME='otlaaly-shell-v155'"));
  assert.ok(sw.includes("'/scripts/otlaaly-library-discovery-v153.js'"));
  assert.ok(sw.includes("'/otlaaly-library-discovery-v151.css'"));
- assert.ok(registration.includes("register('/sw.js?v=154'"));
+ assert.ok(registration.includes("register('/sw.js?v=155'"));
  assert.ok(css.includes('.rl148-rail')&&css.includes('.rl148-all-grid'));
 });
