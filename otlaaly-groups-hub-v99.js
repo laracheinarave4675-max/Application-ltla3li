@@ -122,12 +122,12 @@ async function openGroupPostComposer(){
  var id=cur&&cur.id,dialog=document.getElementById('postDialog'),audience=document.getElementById('postVisibility'),select=document.getElementById('postGroup');
  if(!id||!dialog||!audience||!select){toast('محرر المنشورات غير متاح الآن.');return}
  if(typeof window.rimSetActivePublisher==='function')window.rimSetActivePublisher(null);
- var membership=await sb.from('group_members').select('group_id,groups!group_members_group_id_fkey(name)').eq('user_id',uid).limit(200);
+ var membership=await sb.from('group_members').select('group_id,groups!group_members_group_id_fkey(name,group_kind)').eq('user_id',uid).limit(200);
  if(membership.error){toast('تعذر التحقق من عضوية المجتمع: '+membership.error.message);return}
  var mine=membership.data||[];
- if(!mine.some(function(item){return item.group_id===id})){toast('يجب الانضمام إلى المجتمع قبل النشر فيه.');return}
+ if(!mine.some(function(item){return item.group_id===id&&item.groups&&item.groups.group_kind==='community'})){toast('يجب الانضمام إلى المجتمع قبل النشر فيه.');return}
  select.replaceChildren(new Option('اختر مجموعة',''));
- mine.forEach(function(item){if(item.groups&&item.groups.name)select.add(new Option(item.groups.name,item.group_id))});
+ mine.forEach(function(item){if(item.groups&&item.groups.group_kind==='community'&&item.groups.name)select.add(new Option(item.groups.name,item.group_id))});
  audience.value='group';audience.dispatchEvent(new Event('change',{bubbles:true}));
  select.hidden=false;if(document.getElementById('postGroupLabel'))document.getElementById('postGroupLabel').hidden=false;
  select.value=id;
