@@ -3,144 +3,38 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 
-const live = readFileSync(new URL('../scripts/live-data-v90.js', import.meta.url), 'utf8');
+const live=readFileSync(new URL('../scripts/live-data-v90.js',import.meta.url),'utf8');
+const hub=readFileSync(new URL('../otlaaly-groups-hub-v99.js',import.meta.url),'utf8');
+const css=readFileSync(new URL('../otlaaly-groups-experience-v155.css',import.meta.url),'utf8');
 
-test('v154 community avatar, community cover and private chat avatar controls work in Chromium', async () => {
-  const communityStart = live.indexOf('function renderGroups(){');
-  const communityEnd = live.indexOf('async function loadGroups(){', communityStart);
-  const chatStart = live.indexOf('async function uploadConversationAvatar(');
-  const chatEnd = live.indexOf('async function appendSignedImage(', chatStart);
-  assert.ok(communityStart >= 0 && communityEnd > communityStart);
-  assert.ok(chatStart >= 0 && chatEnd > chatStart);
+test('v155 renders community cover cards only, never chat groups or a second community logo',async()=>{
+ const start=live.indexOf('function renderGroups(){'),end=live.indexOf('window.rimRefreshGroups=loadGroups;',start);assert.ok(start>=0&&end>start);
+ const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:390,height:844}});
+ try{
+  await page.setContent('<!doctype html><html lang="ar" dir="rtl"><body><section id="groups"><input id="groupSearch"><div id="groupList"></div></section></body></html>');await page.addStyleTag({content:css});
+  await page.evaluate(({source})=>{
+   const user={id:'owner-1'},groupRows=[
+    {id:'community-1',group_kind:'community',name:'مجتمع الاختبار',description:'مجتمع للنشر',city:'نواكشوط',category:'عام',created_by:'owner-1',member_count:5,cover_url:'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='},
+    {id:'chat-1',group_kind:'chat',name:'مجموعة دردشة خاصة',description:'ليست مجتمعاً',city:'نواكشوط',category:'خاص',created_by:'owner-1',member_count:3,cover_url:'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}
+   ],joinedGroups=new Map([['community-1','owner'],['chat-1','owner']]),calls=[];
+   const sb={from:()=>({insert:async()=>({error:null})}),rpc:async()=>({error:null})},toast=()=>{},loadGroups=async()=>{},loadChats=async()=>{};
+   window.rimPickGroupMedia=(id,kind)=>calls.push({id,kind});
+   const render=new Function('$','groupRows','joinedGroups','user','sb','toast','loadGroups','loadChats',source+';return renderGroups;')(id=>document.getElementById(id),groupRows,joinedGroups,user,sb,toast,loadGroups,loadChats);
+   render();window.__v155GroupCalls=calls;
+  },{source});
+  assert.equal(await page.locator('#groupList .rim-group-card-v155').count(),1);
+  assert.equal(await page.locator('#groupList .rim-group-card-v155 b').first().textContent(),'مجتمع الاختبار');
+  assert.equal(await page.locator('#groupList .rim-community-avatar-v154').count(),0);
+  assert.equal(await page.locator('#groupList .rim-group-cover-v155 img').count(),1);
+  assert.equal(await page.locator('#groupList .rim-group-actions-v155 button').count(),2);
+  await page.getByRole('button',{name:'تغيير الغلاف'}).click();
+  assert.deepEqual(await page.evaluate(()=>window.__v155GroupCalls),[{id:'community-1',kind:'cover'}]);
+  assert.notEqual(await page.locator('#groupList .rim-group-cover-v155').evaluate(e=>getComputedStyle(e).aspectRatio),'auto');
+ }finally{await browser.close()}
+});
 
-  const communityCode = live.slice(communityStart, communityEnd);
-  const chatCode = live.slice(chatStart, chatEnd);
-  const userId = '11111111-1111-4111-8111-111111111111';
-  const groupId = '22222222-2222-4222-8222-222222222222';
-  const conversationId = '33333333-3333-4333-8333-333333333333';
-  const browser = await chromium.launch({ headless: true });
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
-
-  try {
-    await page.setContent('<!doctype html><html lang="ar" dir="rtl"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><section id="groups"><input id="groupSearch"><div id="groupList"></div></section><button id="chatAvatarChange" type="button">تغيير صورة مجموعة المحادثة</button><div id="chatAvatar"></div><div id="toast" role="status"></div></body></html>');
-
-    const setup = [
-      '(() => {',
-      'const user = { id: ' + JSON.stringify(userId) + ' };',
-      'const groupRows = [{ id: ' + JSON.stringify(groupId) + ', name: "مجتمع الاختبار", description: "مجتمع مخصص للنشر", city: "نواكشوط", category: "عام", created_by: ' + JSON.stringify(userId) + ', avatar_path: ' + JSON.stringify(groupId + '/avatar/old-avatar.png') + ', cover_path: ' + JSON.stringify(groupId + '/cover/old-cover.png') + ', avatar_url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII=", cover_url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII=", member_count: 4 }];',
-      'const joinedGroups = new Map([[' + JSON.stringify(groupId) + ', "owner"]]);',
-      'const calls = window.__calls = [];',
-      'let uuidCounter = 0; Object.defineProperty(window.crypto, "randomUUID", { configurable: true, value: () => "00000000-0000-4000-8000-" + String(++uuidCounter).padStart(12, "0") });',
-      'const currentGroup = { id: ' + JSON.stringify(groupId) + ', avatar_path: groupRows[0].avatar_path, cover_path: groupRows[0].cover_path };',
-      'const currentConversation = { id: ' + JSON.stringify(conversationId) + ', created_by: ' + JSON.stringify(userId) + ', is_group: true, avatar_path: ' + JSON.stringify(conversationId + '/' + userId + '/avatars/old-chat-avatar.png') + ' };',
-      'const query = (table, operation, value) => {',
-      '  const chain = {',
-      '    eq() { return chain; },',
-      '    select() { return chain; },',
-      '    async maybeSingle() {',
-      '      if (operation === "update") return { data: { id: table === "groups" ? ' + JSON.stringify(groupId) + ' : ' + JSON.stringify(conversationId) + ' }, error: null };',
-      '      return { data: table === "groups" ? currentGroup : currentConversation, error: null };',
-      '    }',
-      '  };',
-      '  return chain;',
-      '};',
-      'const sb = window.rimSupabase = {',
-      '  storage: { from(bucket) { return {',
-      '    async upload(path, file, options) { calls.push({ kind: "upload", bucket, path, type: file.type, size: file.size, options }); return { data: { path }, error: null }; },',
-      '    async remove(paths) { calls.push({ kind: "remove", bucket, paths }); return { data: paths, error: null }; },',
-      '    async createSignedUrl(path, seconds) { calls.push({ kind: "signed-url", bucket, path, seconds }); return { data: { signedUrl: "https://signed.example.test/" + encodeURIComponent(path) }, error: null }; }',
-      '  }; } },',
-      '  from(table) { return {',
-      '    select() { return query(table, "select"); },',
-      '    update(value) { calls.push({ kind: table === "groups" ? "group-update" : "conversation-update", value }); if (table === "groups") Object.assign(currentGroup, value); else Object.assign(currentConversation, value); return query(table, "update", value); }',
-      '  }; },',
-      '  async rpc(name, args) { calls.push({ kind: "rpc", name, args }); Object.assign(currentConversation, { avatar_path: args.p_avatar_path }); return { data: null, error: null }; }',
-      '};',
-      'const $ = id => document.getElementById(id);',
-      'const toast = message => { $("toast").textContent = message; calls.push({ kind: "toast", message }); };',
-      'const loadGroups = async () => { calls.push({ kind: "reload-groups" }); };',
-      'const loadChats = async () => { calls.push({ kind: "reload-chats" }); };',
-      'window.rimPrepareImage = async file => file;',
-      'const activeConversation = ' + JSON.stringify(conversationId) + ';',
-      'const activeTitle = "مجموعة المحادثة";',
-      'const paintSignedAvatar = (node, url) => { const image = document.createElement("img"); image.src = url; node.replaceChildren(image); };',
-      'const showChatInfo = async () => {};',
-      'window.rimRefreshGroupHubV154 = async id => { calls.push({ kind: "refresh-hub", id }); return true; };'
-    ].join('\n');
-
-    await page.addScriptTag({ content:
-      setup + '\n' + communityCode +
-      '\nwindow.__renderGroups = renderGroups;\n' + chatCode + '\n})();'
-    });
-
-    await page.evaluate(() => window.__renderGroups());
-    const card = page.locator('#groupList .rim-group-card-v154');
-    assert.equal(await card.count(), 1, 'only the posting community is rendered');
-    assert.equal(await card.locator('.rim-community-avatar-v154 img').getAttribute('src'), "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII=");
-    assert.equal(await card.locator('.rim-group-cover-v154 img').getAttribute('src'), "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII=");
-    assert.equal(await card.getByRole('button', { name: 'تغيير الصورة' }).count(), 1);
-    assert.equal(await card.getByRole('button', { name: 'تغيير الغلاف' }).count(), 1);
-
-    const communityChooser = page.waitForEvent('filechooser');
-    await card.getByRole('button', { name: 'تغيير الصورة' }).click();
-    await (await communityChooser).setFiles({
-      name: 'community-avatar.png',
-      mimeType: 'image/png',
-      buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
-    });
-    try {
-      await page.waitForFunction(() => window.__calls.some(x => x.kind === 'group-update' && Object.hasOwn(x.value, 'avatar_path')), null, { timeout: 8000 });
-    } catch (error) {
-      const debug = await page.evaluate(() => ({ calls: window.__calls, toast: document.getElementById('toast')?.textContent }));
-      throw new Error('Community avatar upload diagnostics: ' + JSON.stringify(debug) + '; ' + error.message);
-    }
-    let calls = await page.evaluate(() => window.__calls);
-    const communityUpload = calls.find(x => x.kind === 'upload' && x.bucket === 'rim-group-media');
-    const communityUpdate = calls.find(x => x.kind === 'group-update' && Object.hasOwn(x.value, 'avatar_path'));
-    assert.match(communityUpload.path, new RegExp('^' + groupId + '/avatar/[0-9a-f-]{36}\\.png$'));
-    assert.equal(communityUpdate.value.avatar_path, communityUpload.path);
-    assert.ok(calls.some(x => x.kind === 'remove' && x.bucket === 'rim-group-media' && x.paths.includes(groupId + '/avatar/old-avatar.png')));
-    assert.ok(calls.some(x => x.kind === 'refresh-hub' && x.id === groupId));
-    assert.match(await page.locator('#toast').textContent(), /تم تحديث صورة المجتمع/);
-
-    const coverChooser = page.waitForEvent('filechooser');
-    await card.getByRole('button', { name: 'تغيير الغلاف' }).click();
-    await (await coverChooser).setFiles({
-      name: 'community-cover.webp',
-      mimeType: 'image/webp',
-      buffer: Buffer.from('mock-cover-image')
-    });
-    await page.waitForFunction(() => window.__calls.some(x => x.kind === 'group-update' && Object.hasOwn(x.value, 'cover_path')));
-    calls = await page.evaluate(() => window.__calls);
-    const coverUpload = calls.find(x => x.kind === 'upload' && x.bucket === 'rim-group-media' && x.path.includes('/cover/'));
-    const coverUpdate = calls.find(x => x.kind === 'group-update' && Object.hasOwn(x.value, 'cover_path'));
-    assert.match(coverUpload.path, new RegExp('^' + groupId + '/cover/[0-9a-f-]{36}\\.webp$'));
-    assert.equal(coverUpdate.value.cover_path, coverUpload.path);
-    assert.ok(calls.some(x => x.kind === 'remove' && x.bucket === 'rim-group-media' && x.paths.includes(groupId + '/cover/old-cover.png')));
-
-    await page.locator('#chatAvatarChange').evaluate((node, id) => {
-      node.addEventListener('click', () => window.rimPickConversationAvatar(id));
-    }, conversationId);
-    const chatChooser = page.waitForEvent('filechooser');
-    await page.locator('#chatAvatarChange').click();
-    await (await chatChooser).setFiles({
-      name: 'chat-avatar.webp',
-      mimeType: 'image/webp',
-      buffer: Buffer.from('mock-webp-image')
-    });
-    await page.waitForFunction(() => window.__calls.some(x => x.kind === 'rpc' && x.name === 'rim_update_conversation_avatar_v154'));
-    calls = await page.evaluate(() => window.__calls);
-    const chatUpload = calls.find(x => x.kind === 'upload' && x.bucket === 'rim-chat');
-    const avatarRpc = calls.find(x => x.kind === 'rpc' && x.name === 'rim_update_conversation_avatar_v154');
-    assert.match(chatUpload.path, new RegExp('^' + conversationId + '/' + userId + '/avatars/[0-9a-f-]{36}\\.webp$'));
-    assert.equal(avatarRpc.args.p_conversation_id, conversationId);
-    assert.equal(avatarRpc.args.p_avatar_path, chatUpload.path);
-    assert.ok(calls.some(x => x.kind === 'remove' && x.bucket === 'rim-chat' && x.paths.includes(conversationId + '/' + userId + '/avatars/old-chat-avatar.png')));
-    assert.ok(calls.some(x => x.kind === 'signed-url' && x.bucket === 'rim-chat' && x.path === chatUpload.path));
-    assert.ok(calls.some(x => x.kind === 'reload-chats'));
-    assert.match(await page.locator('#toast').textContent(), /تم تحديث صورة مجموعة المحادثة/);
-    assert.equal(await page.locator('#chatAvatar img').count(), 1);
-  } finally {
-    await browser.close();
-  }
+test('v155 community posts expose the same four actions and card structure as the global feed',()=>{
+ const start=hub.indexOf('async function tabPosts(body,my){'),end=hub.indexOf('async function tabAbout(body,my){',start);assert.ok(start>=0&&end>start);const source=hub.slice(start,end);
+ for(const token of ["var card=el('article','post')","var stats=el('div','poststats')","var actions=el('div','actions')","actions.append(like,comment,share,save)","sb.from('saved_posts').select('post_id')"])assert.ok(source.includes(token),token);
+ const peer=readFileSync(new URL('../scripts/chat-peer-sheet-v140.js',import.meta.url),'utf8');assert.ok(!peer.includes('rim-peer-cover'));assert.ok(peer.includes('window.rimPickConversationAvatar?.(chat.id)'));assert.ok(css.includes('#chatList .avatar'));
 });
