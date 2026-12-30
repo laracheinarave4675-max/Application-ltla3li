@@ -30,6 +30,7 @@ test('v154 community avatar, community cover and private chat avatar controls wo
       'const groupRows = [{ id: ' + JSON.stringify(groupId) + ', name: "مجتمع الاختبار", description: "مجتمع مخصص للنشر", city: "نواكشوط", category: "عام", created_by: ' + JSON.stringify(userId) + ', avatar_path: ' + JSON.stringify(groupId + '/avatar/old-avatar.png') + ', cover_path: ' + JSON.stringify(groupId + '/cover/old-cover.png') + ', avatar_url: "https://example.test/community-avatar.png", cover_url: "https://example.test/community-cover.png", member_count: 4 }];',
       'const joinedGroups = new Map([[' + JSON.stringify(groupId) + ', "owner"]]);',
       'const calls = window.__calls = [];',
+      'let uuidCounter = 0; Object.defineProperty(window.crypto, "randomUUID", { configurable: true, value: () => "00000000-0000-4000-8000-" + String(++uuidCounter).padStart(12, "0") });',
       'const currentGroup = { id: ' + JSON.stringify(groupId) + ', avatar_path: groupRows[0].avatar_path, cover_path: groupRows[0].cover_path };',
       'const currentConversation = { id: ' + JSON.stringify(conversationId) + ', created_by: ' + JSON.stringify(userId) + ', is_group: true, avatar_path: ' + JSON.stringify(conversationId + '/' + userId + '/avatars/old-chat-avatar.png') + ' };',
       'const query = (table, operation, value) => {',
@@ -87,7 +88,12 @@ test('v154 community avatar, community cover and private chat avatar controls wo
       mimeType: 'image/png',
       buffer: Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
     });
-    await page.waitForFunction(() => window.__calls.some(x => x.kind === 'group-update' && Object.hasOwn(x.value, 'avatar_path')));
+    try {
+      await page.waitForFunction(() => window.__calls.some(x => x.kind === 'group-update' && Object.hasOwn(x.value, 'avatar_path')), null, { timeout: 8000 });
+    } catch (error) {
+      const debug = await page.evaluate(() => ({ calls: window.__calls, toast: document.getElementById('toast')?.textContent }));
+      throw new Error('Community avatar upload diagnostics: ' + JSON.stringify(debug) + '; ' + error.message);
+    }
     let calls = await page.evaluate(() => window.__calls);
     const communityUpload = calls.find(x => x.kind === 'upload' && x.bucket === 'rim-group-media');
     const communityUpdate = calls.find(x => x.kind === 'group-update' && Object.hasOwn(x.value, 'avatar_path'));
