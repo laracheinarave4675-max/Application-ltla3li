@@ -68,8 +68,8 @@ test('group invitation and approval management uses the existing secure RPCs',()
 });
 test('chat information button loads actual conversation and group metadata',()=>{
  assert.match(live,/async function showChatInfo/);
- assert.match(live,/from\('conversations'\)\.select\('id,title,is_group,group_id,created_by,created_at'\)/);
- assert.match(live,/from\('groups'\)\.select\('id,name,description,city,category,visibility,created_by,created_at'\)/);
+ assert.match(live,/from\('conversations'\)\.select\('id,title,is_group,group_id,created_by,created_at,avatar_path'\)/);
+ assert.match(live,/from\('groups'\)\.select\('id,name,description,city,category,visibility,group_kind,created_by,created_at,avatar_path,cover_path'\)/);
  assert.match(live,/from\('group_members'\)\.select\('user_id,role,joined_at,profiles/);
  assert.match(html,/id="chatInfoSummary"/);
  assert.match(html,/id="chatInfoMembers"/);
