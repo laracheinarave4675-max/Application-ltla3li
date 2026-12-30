@@ -27,7 +27,7 @@ test('v154 community avatar, community cover and private chat avatar controls wo
     const setup = [
       '(() => {',
       'const user = { id: ' + JSON.stringify(userId) + ' };',
-      'const groupRows = [{ id: ' + JSON.stringify(groupId) + ', name: "مجتمع الاختبار", description: "مجتمع مخصص للنشر", city: "نواكشوط", category: "عام", created_by: ' + JSON.stringify(userId) + ', avatar_path: ' + JSON.stringify(groupId + '/avatar/old-avatar.png') + ', cover_path: ' + JSON.stringify(groupId + '/cover/old-cover.png') + ', avatar_url: "https://example.test/community-avatar.png", cover_url: "https://example.test/community-cover.png", member_count: 4 }];',
+      'const groupRows = [{ id: ' + JSON.stringify(groupId) + ', name: "مجتمع الاختبار", description: "مجتمع مخصص للنشر", city: "نواكشوط", category: "عام", created_by: ' + JSON.stringify(userId) + ', avatar_path: ' + JSON.stringify(groupId + '/avatar/old-avatar.png') + ', cover_path: ' + JSON.stringify(groupId + '/cover/old-cover.png') + ', avatar_url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII=", cover_url: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII=", member_count: 4 }];',
       'const joinedGroups = new Map([[' + JSON.stringify(groupId) + ', "owner"]]);',
       'const calls = window.__calls = [];',
       'let uuidCounter = 0; Object.defineProperty(window.crypto, "randomUUID", { configurable: true, value: () => "00000000-0000-4000-8000-" + String(++uuidCounter).padStart(12, "0") });',
@@ -76,8 +76,8 @@ test('v154 community avatar, community cover and private chat avatar controls wo
     await page.evaluate(() => window.__renderGroups());
     const card = page.locator('#groupList .rim-group-card-v154');
     assert.equal(await card.count(), 1, 'only the posting community is rendered');
-    assert.equal(await card.locator('.rim-community-avatar-v154 img').getAttribute('src'), 'https://example.test/community-avatar.png');
-    assert.equal(await card.locator('.rim-group-cover-v154 img').getAttribute('src'), 'https://example.test/community-cover.png');
+    assert.equal(await card.locator('.rim-community-avatar-v154 img').getAttribute('src'), "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII=");
+    assert.equal(await card.locator('.rim-group-cover-v154 img').getAttribute('src'), "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/qQoAAAAASUVORK5CYII=");
     assert.equal(await card.getByRole('button', { name: 'تغيير الصورة' }).count(), 1);
     assert.equal(await card.getByRole('button', { name: 'تغيير الغلاف' }).count(), 1);
 
