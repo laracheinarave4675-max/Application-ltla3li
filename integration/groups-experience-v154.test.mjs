@@ -58,7 +58,7 @@ test('v155 private chat-group avatar stays circular and updates through private 
    'const loadChats=async()=>calls.push({type:"reload-chats"});',
    'const showChatInfo=async()=>{};',
    'window.rimPrepareImage=async file=>file;',
-   'Object.defineProperty(window.crypto,"randomUUID",{configurable:true,value:()=>"44444444-4444-4444-8444-444444444444"});'
+   'Object.defineProperty(window.crypto,"randomUUID",{configurable:true,value:()=>"44444444-4444-4444-8444-444444444444"});',
    'const paintSignedAvatar=(host,url,title)=>{const image=document.createElement("img");image.className="rim-avatar-photo";image.alt=title;image.src=url;host.replaceChildren(image)};',
    'const sb=window.rimSupabase={',
    ' from(table){const q={eq(){return q},async maybeSingle(){return {data:current,error:null}}};return {select(){return q}}},',
