@@ -25,7 +25,9 @@ test('private group covers use signed URLs, not public URLs', () => {
   assert.ok(html.includes("createSignedUrlMap('rim-chat'"));
   assert.ok(html.includes("createSignedUrlMap('rim-group-media'"));
   assert.ok(html.includes('img.src=g.cover_url;'));
-  assert.ok(html.includes('image.src=g.avatar_url'));
+  assert.ok(html.includes("const avatarUrl=isGroupChat?(c.avatar_path?chatAvatarUrls.get(c.avatar_path):legacyGroupAvatarUrls.get(c.groupRow?.avatar_path)):null"));
+  assert.ok(html.includes("paintSignedAvatar(av,avatarUrl,title)"));
+  assert.ok(html.includes("createSignedUrlMap('rim-chat',convs.map(c=>c.avatar_path))"));
   assert.ok(!html.includes("avatarUrl(g.cover_path,'rim-group-media')"));
 });
 
