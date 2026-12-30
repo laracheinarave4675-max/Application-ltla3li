@@ -163,7 +163,7 @@ async function loadChats(){
  const convs=(membership.data||[]).map(x=>{const c=Array.isArray(x.conversations)?x.conversations[0]:x.conversations;if(!c)return null;const groupRow=Array.isArray(c.groups)?c.groups[0]:c.groups;return {...c,groupRow:groupRow||null}}).filter(Boolean);
  const ids=[...new Set(convs.map(x=>x.id))];plain($('chatTotal'),String(ids.length));
  if(!ids.length){host.innerHTML='<div class="empty">لا توجد محادثات بعد. ابدأ محادثة جديدة أو افتح محادثة إحدى مجموعاتك.</div>';return}
- const [readStates,members,messages]=await Promise.all([
+ const [readStates,members,messages,chatAvatarUrls,legacyGroupAvatarUrls]=await Promise.all([
   sb.from('conversation_read_state').select('conversation_id,last_read_at').eq('user_id',user.id).in('conversation_id',ids),
   sb.from('conversation_members').select('conversation_id,user_id,profiles(display_name,city,avatar_path)').in('conversation_id',ids).neq('user_id',user.id),
   sb.from('messages').select('conversation_id,body,created_at,sender_id,attachment_path').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250),
