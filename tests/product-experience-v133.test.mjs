@@ -88,7 +88,7 @@ test('group feed uses the shared rich composer and renders stored media',()=>{
  assert.match(groupHub,/openGroupPostComposer/);
  assert.match(groupHub,/postGroup/);
  assert.match(groupHub,/post_media\(id,media_path,media_type,mime_type,position\)/);
- const postFeed=read('scripts/community-features-v90.js');
+ const postFeed=read('../scripts/community-features-v90.js');
  assert.match(postFeed,/function renderPostAttachments/);
  assert.match(postFeed,/rimSetPostMedia/);
 });

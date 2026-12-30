@@ -28,6 +28,6 @@ test('posts published by a page are attributed to the page, not to the person be
   const feed = read('scripts/community-features-v90.js');
   assert.ok(feed.includes('pages!posts_page_id_fkey(name,handle)'));
   assert.ok(feed.includes("authorName.textContent=page?.name||p.profiles?.display_name"));
-  assert.ok(feed.includes('if(!p.pages){av.dataset.rimProfileId=p.author_id'));
-  assert.ok(feed.includes('paintProfileAvatar(av,p.pages?null:p.profiles?.avatar_path'));
+  assert.ok(feed.includes('if(!page){av.dataset.rimProfileId=p.author_id'));
+  assert.ok(feed.includes('paintProfileAvatar(av,page?null:p.profiles?.avatar_path'));
 });

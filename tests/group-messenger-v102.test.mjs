@@ -63,7 +63,7 @@ test('group announcement and mention notifications have copy and open the releva
   assert.ok(community.includes('window.rimOpenConversation(data.id'));
   assert.ok(community.includes("eq('group_id',groupId).eq('is_group',true)"));
   assert.ok(groups.includes('window.rimOpenGroupHubV99=async function(groupId,initialTab)'));
-  assert.ok(groups.includes('openHub({...group,role:member?member.role:null},member?initialTab:'posts')'));
+  assert.ok(groups.includes("openHub({...group,role:member?member.role:null},member?initialTab:'posts')"));
 });
 
 test('the current notification route still opens the invitations panel for invitation events', () => {
