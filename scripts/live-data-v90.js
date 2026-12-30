@@ -678,18 +678,70 @@ $('submitChatGroup')?.addEventListener('click',async()=>{
   plain($('chatGroupCreateStatus'),'تعذر إنشاء مجموعة المحادثة: '+(error?.message||'تحقق من اتصالك وعضوية الأصدقاء ثم حاول مجدداً.')+cleanup);
  }finally{button.disabled=false}
 });
+async function uploadConversationAvatar(conversationId,file){
+ if(!user||!conversationId||!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>10*1024*1024){toast('اختر صورة JPG أو PNG أو WebP لا تتجاوز 10 ميغابايت');return}
+ let uploadedPath=null;
+ try{
+  const before=await sb.from('conversations').select('id,created_by,is_group,avatar_path').eq('id',conversationId).maybeSingle();
+  if(before.error||!before.data||!before.data.is_group||before.data.created_by!==user.id){toast('تغيير صورة مجموعة المحادثة متاح لمنشئ المجموعة فقط.');return}
+  const oldPath=before.data.avatar_path||null;
+  const optimized=window.rimPrepareImage?await window.rimPrepareImage(file,{maxDimension:720,maxBytes:2*1024*1024}):file;
+  if(!['image/jpeg','image/png','image/webp'].includes(optimized.type)||optimized.size>5*1024*1024)throw new Error('حجم الصورة بعد التجهيز أكبر من الحد المسموح.');
+  const ext=optimized.type==='image/png'?'png':optimized.type==='image/webp'?'webp':'jpg';
+  uploadedPath=conversationId+'/'+user.id+'/avatars/'+crypto.randomUUID()+'.'+ext;
+  const upload=await sb.storage.from('rim-chat').upload(uploadedPath,optimized,{upsert:false,contentType:optimized.type});
+  if(upload.error)throw upload.error;
+  const saved=await sb.rpc('rim_update_conversation_avatar_v154',{p_conversation_id:conversationId,p_avatar_path:uploadedPath});
+  if(saved.error)throw saved.error;
+  const newPath=uploadedPath;uploadedPath=null;
+  if(oldPath&&oldPath!==newPath&&oldPath.startsWith(conversationId+'/'+user.id+'/avatars/')){
+   const removed=await sb.storage.from('rim-chat').remove([oldPath]);
+   if(removed.error)console.warn('[chat avatar] previous image cleanup failed',removed.error.message);
+  }
+  const signed=await sb.storage.from('rim-chat').createSignedUrl(newPath,3600);
+  if(signed.data?.signedUrl){
+   window.rimActiveConversationAvatarPath=newPath;
+   if(activeConversation===conversationId)paintSignedAvatar($('chatAvatar'),signed.data.signedUrl,activeTitle);
+  }
+  toast('تم تحديث صورة مجموعة المحادثة.');
+  await loadChats();
+  if($('chatInfoDialog')?.open)await showChatInfo();
+ }catch(error){
+  if(uploadedPath)await sb.storage.from('rim-chat').remove([uploadedPath]).catch(()=>{});
+  toast('تعذر تحديث صورة المجموعة: '+(error?.message||'حاول مجدداً.'));
+ }
+}
+window.rimPickConversationAvatar=function(conversationId){
+ if(!user||!conversationId){toast('تعذر فتح اختيار الصورة.');return}
+ const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
+ input.addEventListener('change',async()=>{const file=input.files?.[0];input.remove();if(file)await uploadConversationAvatar(conversationId,file)},{once:true});
+ document.body.append(input);input.click();
+};
+async function appendSignedImage(host,bucket,path,alt,fallback){
+ if(!host)return null;
+ const wrap=document.createElement('div');wrap.className='rim-chat-group-image-v154';
+ const label=document.createElement('span');label.textContent=fallback||'👥';wrap.append(label);
+ if(path){
+  const signed=await sb.storage.from(bucket).createSignedUrl(path,3600);
+  if(!signed.error&&signed.data?.signedUrl){
+   const image=document.createElement('img');image.alt=alt||'';image.loading='lazy';image.src=signed.data.signedUrl;
+   image.onerror=()=>image.remove();wrap.append(image);
+  }
+ }
+ host.append(wrap);return wrap;
+}
 async function showChatInfo(){
  const conversationId=activeConversation||window.rimActiveConversationId;
  if(!user||!conversationId){toast('افتح محادثة أولاً لعرض معلوماتها.');return}
  const dialog=$('chatInfoDialog'),summary=$('chatInfoSummary'),host=$('chatInfoMembers'),actions=$('chatInfoActions');
  if(!dialog||!summary||!host||!actions)return;
  summary.replaceChildren();host.replaceChildren(Object.assign(document.createElement('div'),{className:'empty',textContent:'جارٍ تحميل المعلومات والأعضاء...'}));actions.replaceChildren();
- const title=activeIsGroup?'معلومات المجموعة':'معلومات المحادثة';
- dialog.querySelector('.modalhead b').textContent=title;
+ dialog.querySelector('.modalhead b').textContent=activeIsGroup?'معلومات المجموعة':'معلومات المحادثة';
  if(!dialog.open)dialog.showModal();
  let conversationResult;
  try{
-  conversationResult=await sb.from('conversations').select('id,title,is_group,group_id,created_by,created_at').eq('id',conversationId).maybeSingle();
+  conversationResult=await sb.from('conversations').select('id,title,is_group,group_id,created_by,created_at,avatar_path').eq('id',conversationId).maybeSingle();
  }catch(error){
   console.error('[chat info] conversation lookup failed',error);
   host.textContent='تعذر الاتصال بقاعدة البيانات لتحميل المعلومات. حاول مجدداً.';
@@ -701,29 +753,46 @@ async function showChatInfo(){
  dialog.querySelector('.modalhead b').textContent=isConversationGroup?'معلومات المجموعة':'معلومات المحادثة';
  if(conversation.group_id){
   const [groupResult,membersResult]=await Promise.all([
-   sb.from('groups').select('id,name,description,city,category,visibility,created_by,created_at').eq('id',conversation.group_id).maybeSingle(),
+   sb.from('groups').select('id,name,description,city,category,visibility,group_kind,created_by,created_at,avatar_path,cover_path').eq('id',conversation.group_id).maybeSingle(),
    sb.from('group_members').select('user_id,role,joined_at,profiles(display_name,city,avatar_path)').eq('group_id',conversation.group_id).order('joined_at',{ascending:true})
   ]);
-  if(groupResult.error||!groupResult.data){host.textContent='تعذر تحميل بيانات المجتمع: '+(groupResult.error?.message||'المجتمع غير متاح.');return}
-  if(membersResult.error){host.textContent='تعذر تحميل الأعضاء: '+membersResult.error.message;return}
-  const group=groupResult.data;
+  if(groupResult.error||!groupResult.data){host.textContent='تعذر تحميل بيانات المجموعة: '+(groupResult.error?.message||'المجموعة غير متاحة.');return}
+  const group=groupResult.data,isCommunity=group.group_kind==='community';
+  if(membersResult.error&&isCommunity){host.textContent='تعذر تحميل الأعضاء: '+membersResult.error.message;return}
+  const memberRows=membersResult.data||[];
   const card=document.createElement('div');card.className='rim-chat-info-summary';
+  if(isCommunity)await appendSignedImage(card,'rim-group-media',group.avatar_path,'صورة '+group.name,group.name?.slice(0,1)||'م');
+  else if(conversation.avatar_path)await appendSignedImage(card,'rim-chat',conversation.avatar_path,'صورة مجموعة '+group.name,group.name?.slice(0,1)||'م');
+  else await appendSignedImage(card,'rim-group-media',group.avatar_path,'صورة مجموعة '+group.name,group.name?.slice(0,1)||'م');
   const name=document.createElement('b');name.textContent=group.name;
-  const about=document.createElement('p');about.textContent=group.description||'لا توجد نبذة لهذا المجتمع بعد.';
-  const meta=document.createElement('small');meta.textContent=[group.city||'موريتانيا',group.category||'عام',group.visibility==='private'?'مجتمع خاص':'مجتمع عام',(membersResult.data||[]).length.toLocaleString('ar-MR')+' أعضاء'].join(' · ');
+  const about=document.createElement('p');about.textContent=group.description|| (isCommunity?'لا توجد نبذة لهذا المجتمع بعد.':'مجموعة محادثة خاصة.');
+  const meta=document.createElement('small');meta.textContent=[group.city||'موريتانيا',group.category||'عام',group.visibility==='private'?'خاصة':'عامة',memberRows.length.toLocaleString('ar-MR')+' أعضاء',isCommunity?'مجتمع منشورات':'مجموعة محادثة'].join(' · ');
   card.append(name,about,meta);summary.append(card);
-  actions.append(Object.assign(document.createElement('button'),{type:'button',className:'primary',textContent:'فتح منشورات المجتمع',onclick:()=>{dialog.close();void window.rimOpenGroupHubV99?.(group.id,'about')} }));
-  renderChatInfoPeople(host,membersResult.data||[],true);
+  if(isCommunity){
+   actions.append(Object.assign(document.createElement('button'),{type:'button',className:'primary',textContent:'فتح منشورات المجتمع',onclick:()=>{dialog.close();void window.rimOpenGroupHubV99?.(group.id,'about')}}));
+   if(group.created_by===user.id)actions.append(Object.assign(document.createElement('button'),{type:'button',className:'ghost',textContent:'تغيير صورة المجتمع',onclick:()=>window.rimPickGroupMedia?.(group.id,'avatar')}));
+   renderChatInfoPeople(host,memberRows,true);
+  }else{
+   if(conversation.created_by===user.id){
+    actions.append(Object.assign(document.createElement('button'),{type:'button',className:'primary',textContent:'تغيير صورة المجموعة',onclick:()=>window.rimPickConversationAvatar?.(conversationId)}));
+   }
+   const chatMembers=await sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',conversationId).order('joined_at',{ascending:true});
+   if(chatMembers.error){host.textContent='تعذر تحميل أعضاء المجموعة: '+chatMembers.error.message;return}
+   if(conversation.created_by===user.id)actions.append(Object.assign(document.createElement('button'),{type:'button',className:'ghost',textContent:'＋ إضافة أعضاء',onclick:()=>window.rimOpenChatGroupAddMembers?.(conversationId)}));
+   renderChatInfoPeople(host,chatMembers.data||[],false);
+  }
  }else if(conversation.is_group){
   const membersResult=await sb.from('conversation_members').select('user_id,joined_at,profiles(display_name,city,avatar_path)').eq('conversation_id',conversationId).order('joined_at',{ascending:true});
   if(membersResult.error){host.textContent='تعذر تحميل أعضاء المجموعة: '+membersResult.error.message;return}
   const card=document.createElement('div');card.className='rim-chat-info-summary';
+  await appendSignedImage(card,'rim-chat',conversation.avatar_path,'صورة مجموعة '+(conversation.title||activeTitle||''),(conversation.title||activeTitle||'م').slice(0,1));
   const name=document.createElement('b');name.textContent=conversation.title||activeTitle||'مجموعة محادثة';
   const about=document.createElement('p');about.textContent='مجموعة مراسلة خاصة مستقلة عن مجتمعات المنشورات. أعضاؤها هم الأشخاص الذين أضفتهم عند إنشائها.';
-  const meta=document.createElement('small');meta.textContent=(membersResult.data||[]).length.toLocaleString('ar-MR')+' أعضاء · مجموعة خاصة';
+  const meta=document.createElement('small');meta.textContent=(membersResult.data||[]).length.toLocaleString('ar-MR')+' أعضاء · مجموعة محادثة خاصة';
   card.append(name,about,meta);summary.append(card);
   if(conversation.created_by===user.id){
-   actions.append(Object.assign(document.createElement('button'),{type:'button',className:'primary',textContent:'＋ إضافة أعضاء',onclick:()=>window.rimOpenChatGroupAddMembers?.(conversationId)}));
+   actions.append(Object.assign(document.createElement('button'),{type:'button',className:'primary',textContent:'تغيير صورة المجموعة',onclick:()=>window.rimPickConversationAvatar?.(conversationId)}));
+   actions.append(Object.assign(document.createElement('button'),{type:'button',className:'ghost',textContent:'＋ إضافة أعضاء',onclick:()=>window.rimOpenChatGroupAddMembers?.(conversationId)}));
   }
   renderChatInfoPeople(host,membersResult.data||[],false);
  }else{
