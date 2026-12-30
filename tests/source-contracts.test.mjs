@@ -21,7 +21,7 @@ test('PWA manifest references real icon assets, including maskable SVG', () => {
 
 test('private group covers use signed URLs, not public URLs', () => {
   const html = readApplicationSource(root);
-  assert.ok(html.includes("createSignedUrls(paths,3600)"));
+  assert.ok(html.includes("createSignedUrls(unique.slice(i,i+50),3600)"));
   assert.ok(html.includes("createSignedUrlMap('rim-chat'"));
   assert.ok(html.includes("createSignedUrlMap('rim-group-media'"));
   assert.ok(html.includes('img.src=g.cover_url;'));
