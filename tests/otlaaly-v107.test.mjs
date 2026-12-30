@@ -28,7 +28,9 @@ test('the group wall posts with visibility group, is the first tab, and only the
   assert.ok(js.includes("tab=['posts','announcements','polls','events','about']") && js.includes("[['posts','المنشورات'],['announcements'"));
   assert.ok(js.includes("audience.value='group'") && js.includes("select.value=id"));
   assert.ok(bootstrap.includes('group_id:groupId') && bootstrap.includes("(groupId?'group':"));
-  assert.ok(js.includes("if(p.author_id===uid)controls.append("), 'only the author receives a delete action');
+  assert.ok(js.includes("mine:p.author_id===uid"), 'the shared post menu receives author ownership');
+  const menu=read('otlaaly-post-menu-v108.js');
+  assert.ok(menu.includes("if(o.mine){") && menu.includes("حذف المنشور نهائياً"), 'only an author can delete through the common menu');
   assert.ok(js.includes("eq('group_id',cur.id).eq('status','published')"));
   assert.ok(!js.includes('innerHTML'));
 });
