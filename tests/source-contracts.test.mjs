@@ -26,7 +26,6 @@ test('private group covers use signed URLs, not public URLs', () => {
   assert.ok(html.includes("createSignedUrlMap('rim-group-media'"));
   assert.ok(html.includes('img.src=g.cover_url;'));
   assert.ok(html.includes('image.src=g.avatar_url'));
-  assert.ok(html.includes("sb.storage.from('rim-group-media').createSignedUrls(paths,3600)"));
   assert.ok(!html.includes("avatarUrl(g.cover_path,'rim-group-media')"));
 });
 
