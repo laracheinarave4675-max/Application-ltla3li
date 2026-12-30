@@ -8,7 +8,7 @@ const hub=readFileSync(new URL('../otlaaly-groups-hub-v99.js',import.meta.url),'
 const css=readFileSync(new URL('../otlaaly-groups-experience-v155.css',import.meta.url),'utf8');
 
 test('v155 renders community cover cards only, never chat groups or a second community logo',async()=>{
- const start=live.indexOf('function renderGroups(){'),end=live.indexOf('window.rimRefreshGroups=loadGroups;',start);assert.ok(start>=0&&end>start);
+ const start=live.indexOf('function renderGroups(){'),end=live.indexOf('window.rimRefreshGroups=loadGroups;',start);assert.ok(start>=0&&end>start);const source=live.slice(start,end);
  const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:390,height:844}});
  try{
   await page.setContent('<!doctype html><html lang="ar" dir="rtl"><body><section id="groups"><input id="groupSearch"><div id="groupList"></div></section></body></html>');await page.addStyleTag({content:css});
@@ -58,6 +58,7 @@ test('v155 private chat-group avatar stays circular and updates through private 
    'const loadChats=async()=>calls.push({type:"reload-chats"});',
    'const showChatInfo=async()=>{};',
    'window.rimPrepareImage=async file=>file;',
+   'Object.defineProperty(window.crypto,"randomUUID",{configurable:true,value:()=>"44444444-4444-4444-8444-444444444444"});'
    'const paintSignedAvatar=(host,url,title)=>{const image=document.createElement("img");image.className="rim-avatar-photo";image.alt=title;image.src=url;host.replaceChildren(image)};',
    'const sb=window.rimSupabase={',
    ' from(table){const q={eq(){return q},async maybeSingle(){return {data:current,error:null}}};return {select(){return q}}},',
@@ -69,8 +70,9 @@ test('v155 private chat-group avatar stays circular and updates through private 
   await page.locator('#changeAvatar').evaluate((node,id)=>node.addEventListener('click',()=>window.rimPickConversationAvatar(id)),conversationId);
   const chooser=page.waitForEvent('filechooser');await page.locator('#changeAvatar').click();
   await (await chooser).setFiles({name:'group.webp',mimeType:'image/webp',buffer:Buffer.from('mock-webp-image')});
-  await page.waitForFunction(()=>window.__chatAvatarCalls.some(x=>x.type==='rpc'&&x.name==='rim_update_conversation_avatar_v154'));
+  await page.waitForFunction(()=>window.__chatAvatarCalls.some(x=>x.type==='rpc'||x.type==='toast'),null,{timeout:10000});
   const calls=await page.evaluate(()=>window.__chatAvatarCalls),upload=calls.find(x=>x.type==='upload'&&x.bucket==='rim-chat'),rpc=calls.find(x=>x.type==='rpc');
+  assert.ok(rpc,'avatar upload flow stopped before its database update: '+JSON.stringify(calls));
   assert.match(upload.path,new RegExp('^'+conversationId+'/'+userId+'/avatars/[0-9a-f-]{36}\\.webp$'));
   assert.equal(rpc.args.p_conversation_id,conversationId);assert.equal(rpc.args.p_avatar_path,upload.path);
   assert.ok(calls.some(x=>x.type==='remove'&&x.bucket==='rim-chat'&&x.paths.includes(conversationId+'/'+userId+'/avatars/old.webp')));
