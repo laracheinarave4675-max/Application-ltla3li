@@ -707,6 +707,8 @@ async function uploadConversationAvatar(conversationId,file){
   toast('تم تحديث صورة مجموعة المحادثة.');
   await loadChats();
   if($('chatInfoDialog')?.open)await showChatInfo();
+  const groupInfoPage=$('rimChatGroupInfoPageV139');
+  if(groupInfoPage&&!groupInfoPage.hidden&&typeof window.rimOpenChatGroupDetailsV139==='function')await window.rimOpenChatGroupDetailsV139();
  }catch(error){
   if(uploadedPath)await sb.storage.from('rim-chat').remove([uploadedPath]).catch(()=>{});
   toast('تعذر تحديث صورة المجموعة: '+(error?.message||'حاول مجدداً.'));
@@ -2281,7 +2283,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)void rimV49
         if(group.created_by===user.id){
           const changeCommunityAvatar=document.createElement('button');changeCommunityAvatar.type='button';changeCommunityAvatar.className='ghost rim-group-info-primary-v139';changeCommunityAvatar.textContent='تغيير صورة المجتمع';
           changeCommunityAvatar.addEventListener('click',()=>window.rimPickGroupMedia?.(group.id,'avatar'));
-          content.append(changeCommunityAvatar);
+          const changeCommunityCover=document.createElement('button');changeCommunityCover.type='button';changeCommunityCover.className='ghost rim-group-info-primary-v139';changeCommunityCover.textContent='تغيير غلاف المجتمع';
+          changeCommunityCover.addEventListener('click',()=>window.rimPickGroupMedia?.(group.id,'cover'));
+          content.append(changeCommunityAvatar,changeCommunityCover);
         }
       }else if(conversation.created_by===user.id){
         const changeChatAvatar=document.createElement('button');changeChatAvatar.type='button';changeChatAvatar.className='primary rim-group-info-primary-v139';changeChatAvatar.textContent='تغيير صورة المجموعة';
